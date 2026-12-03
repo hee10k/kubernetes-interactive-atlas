@@ -84,3 +84,7 @@ test-results.txt     검증 결과
 ## Experimental Atlas — GNB comparison
 
 The default classic tab preserves v3 and all 71 original views. The experimental tab (`?atlas=experimental`) shares the same element and relationship data, provides a single continuous coordinate space with expandable logical and eight-node deployment regions, embeds all 15 existing C3 graphs, and plays all 20 existing scenarios. Its moving dot represents a conceptual exchange rather than a packet capture or exact physical route. Some participants do not have a separate map anchor; their explanations remain available. The original 71 diagrams remain the reference for full detail. Both tabs retain their in-session view state; direct experimental URLs choose the tab but do not persist the experimental camera. No independent technical or learner usability audit is implied.
+
+## Reference deployment context
+
+Classic C1-01, C1-02, SL-01 and C2-06 now illustrate one on-premises reference deployment: external DNS, edge firewall, service/API LBs, Kubernetes-hosted Gateway and shop workloads, internal PostgreSQL, and optionally external persistent-volume storage. External DB remains an alternative in DEP-11. C1 views combine context with explicit deployment location; diagram IDs are retained, but relation indices in the four redrawn views follow the new graph. The experimental rendering engine is unchanged; it consumes shared updated content. DYN-10 explicitly omits the external firewall to retain the existing scenario structure.
