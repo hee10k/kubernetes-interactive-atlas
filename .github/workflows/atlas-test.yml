@@ -1,7 +1,7 @@
 name: Atlas regression tests
 on:
   push:
-    branches: [atlas-experimental-gnb, main]
+    branches: [atlas-deployment-context, main]
   pull_request:
     branches: [main]
 permissions:
