@@ -110,11 +110,12 @@ const routes=[
  {name:'고객 서비스 진입',text:'고객 HTTPS 연결은 Service LB를 거쳐 이 예시의 WK-04 Gateway Proxy로 전달됩니다. 고객 요청은 API Server를 경유하지 않습니다.',ids:['DYN-10','C2-06']},
  {name:'Worker의 관리 경로',text:'각 Worker kubelet과 시스템 에이전트가 설정된 관리 API 접점을 사용하여 상태를 관측하거나 보고합니다. 실제 연결은 노드망에서 이루어집니다.',ids:['C2-02','C3-06']},
  {name:'노드 간 Pod 네트워크',text:'예시에서 다른 노드의 Web Pod와 API Pod는 Calico의 구성된 데이터 경로를 통해 통신합니다. Service VIP는 논리적 주소이며 VXLAN 터널은 노드 IP를 사용합니다.',ids:['DYN-09','DYN-11','AUX-09']},
- {name:'업무 데이터 저장',text:'Java API가 PostgreSQL로 SQL 연결을 사용합니다. PostgreSQL의 파일 I/O는 노드에서 준비된 영속 볼륨을 사용합니다. 이 DB는 단일 인스턴스 예시이며 HA가 보장되지 않습니다.',ids:['C2-06','DYN-12','AUX-07']}
+ {name:'업무 데이터 저장',text:'Java API가 PostgreSQL로 SQL 연결을 사용합니다. PostgreSQL의 파일 I/O는 노드에서 준비된 영속 볼륨을 사용합니다. 이 DB는 단일 인스턴스 예시이며 HA가 보장되지 않습니다.',ids:['C2-06','DYN-12','AUX-07']},
+ {name:'PostgreSQL 영속 볼륨 경로',text:'WK-05의 DB 프로세스가 마운트된 경로에서 파일 I/O를 수행합니다. CSI Node Plugin은 볼륨 사용 준비를 담당하고 실제 읽기·쓰기는 Linux의 파일시스템 및 저장소 연결 경로가 수행합니다.',ids:['C2-05','DYN-12','AUX-07']}
 ];
 renderDetail=function(){
  let v=view,d=selected,h='',ids=continuation[v.id]||[];
- if(!d){h='<span class="pill">'+esc(v.id)+'</span><h2>'+esc(v.title)+'</h2><p class="v3-explanation">'+esc(captions[v.id]||chapterSections(v).intro||v.summary)+'</p>';if(v.id==='C1-01')h+='<p><b>처음 접한다면</b> 아래 일반 서버 한 대의 구조에서 시작해 실행 환경이 왜 필요한지 확인할 수 있습니다.</p>';h+=relatedClean(ids)+guide(v,false);}
+ if(!d){h='<span class="pill">'+esc(v.id)+'</span><h2>'+esc(v.title)+'</h2><p class="v3-explanation">'+esc(chapterSections(v).intro||v.summary)+'</p>';if(v.id==='C1-01')h+='<p><b>처음 접한다면</b> 아래 일반 서버 한 대의 구조에서 시작해 실행 환경이 왜 필요한지 확인할 수 있습니다.</p>';h+=relatedClean(ids)+guide(v,false);}
  else if(d.type==='node'){
   let e=E[d.key];h='<span class="pill">'+esc(types[e.kind]||e.kind)+'</span><h2>'+esc(e.name)+'</h2>'+elementInfo(d.key)+linkList(v,d.key)+relatedClean([...(relViews[d.key]||[]),...C[d.key].related.filter(id=>id!==e.drill)])+guide(v);
  }else if(d.type==='edge'||d.type==='step'){
@@ -148,7 +149,7 @@ function localizeGraph(){
   let k=g.dataset.node,e=E[k],ts=[...g.querySelectorAll('text')].filter(t=>!t.closest('g[aria-hidden]')&&t.textContent!=='+');if(!e||!ts.length)return;
   const geom=g.querySelector('rect,path,polygon,ellipse');let w=geom?geom.getBBox().width-14:160;
   ts[0].setAttribute('font-weight','700');let category=ts.find(t=>/^\[.*\]$/.test(t.textContent));if(category){category.textContent=types[e.kind]||e.kind;category.setAttribute('fill','#526579');textFit(category,w);}
-  const description=ts.filter(t=>t!==ts[0]&&t!==category);
+  const description=category?ts.slice(ts.indexOf(category)+1):ts.slice(1);
   if(short[k]&&description.length){description[0].textContent=short[k];description.slice(1).forEach(t=>t.textContent='');textFit(description[0],w);}
   // Object is represented by a folded-corner symbol, internal functions by their enclosing boundary.
   if(e.kind==='API object'&&geom){let b=geom.getBBox(),p=document.createElementNS(NS,'path');p.setAttribute('d','M'+(b.x+b.width-15)+' '+(b.y+1)+' v13 h13');p.setAttribute('stroke','#8055a8');p.setAttribute('fill','none');p.setAttribute('pointer-events','none');g.append(p);}
@@ -165,7 +166,7 @@ function localizeSequence(){
 }
 function deploymentSvg(v){
  // Explicit instance identity in the 8-node reference topology. No extra deployment view.
- const W=1320,H=850,blocks=[],out=['<svg xmlns="'+NS+'" viewBox="0 0 '+W+' '+H+'" class="v3-deployment"><rect width="100%" height="100%" fill="white"/><defs><marker id="dep-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="context-stroke"/></marker></defs>'];
+ const W=1320,H=920,blocks=[],out=['<svg xmlns="'+NS+'" viewBox="0 0 '+W+' '+H+'" class="v3-deployment"><rect width="100%" height="100%" fill="white"/><defs><marker id="dep-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="context-stroke"/></marker></defs>'];
  const rect=(x,y,w,h,fill,stroke,rx=6)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+fill+'" stroke="'+stroke+'"/>';
  const txt=(x,y,s,n=14,b=false,anchor='middle')=>'<text x="'+x+'" y="'+y+'" font-family="Arial, sans-serif" font-size="'+n+'" font-weight="'+(b?'bold':'normal')+'" text-anchor="'+anchor+'" fill="#172e45">'+esc(s)+'</text>';
  const route=(i,d,c,label,x,y,dash=false)=>'<g data-route="'+i+'"><title>'+esc(routes[i].name)+'</title><path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="2.5" '+(dash?'stroke-dasharray="6 4"':'')+' marker-end="url(#dep-arrow)"/><path d="'+d+'" fill="none" stroke="transparent" stroke-width="17"/>'+txt(x,y,label,12,true)+'</g>';
@@ -189,10 +190,12 @@ function deploymentSvg(v){
  // Dedicated routing lanes avoid lines pretending to pass through unrelated programs.
  out.push(route(0,'M207 114 V130 H228 V172 M207 130 H660 V172 M660 130 H1092 V172','#235fa4','관리 연결',436,126));
  out.push(route(1,'M228 411 V436 H1092 V411 M660 411 V436','#9b6522','etcd 피어 합의 (TCP 2380)',660,453,true));
- out.push(route(2,'M1113 114 H1310 V459 H1054 V501','#168575','고객 진입',1200,454));
+ out.push(route(2,'M1113 114 H1310 V459 H914 V501','#168575','고객 진입',1200,454));
  out.push(route(3,'M142 501 V460 H21 V130 H207','#235fa4','노드 관리 경로 (대표)',170,454,true));
  out.push(route(4,'M394 762 V816 H910 V762 M650 762 V816','#168575','노드망 · Pod 간 통신 (대표 경로)',650,838,true));
- out.push(route(5,'M914 750 V782 H1168 V750','#9b6522','SQL / 볼륨',1045,796));
+ out.push(route(5,'M914 768 V782 H1168 V768','#9b6522','SQL :5432',1045,796));
+ out.push(rect(1020,864,284,38,'#fbefd9','#9b6522'),txt(1162,887,'Storage backend · 영속 볼륨',13,true));
+ out.push('<g data-route="6"><path d="M1168 768 V864" fill="none" stroke="#9b6522" stroke-width="2.5" stroke-dasharray="5 3" marker-end="url(#dep-arrow)"/><path d="M1168 768 V864" fill="none" stroke="transparent" stroke-width="17"/>'+txt(1240,848,'파일 / 볼륨 I/O',11,true)+'</g>');
  for(let i=0;i<3;i++)out.push(node(i,30+i*430,172,400,238));
  for(let i=0;i<5;i++)out.push(node(i+3,30+i*254,501,244,267));
  out.push('</svg>');return out.join('');
@@ -215,6 +218,8 @@ renderHeader=function(){
  if(view.id.startsWith('DEP')){$('layers').innerHTML=[['DEP-01','일반 서버'],['DEP-02','컨테이너'],['DEP-03','1노드'],['DEP-04','2노드'],['DEP-05','3노드'],['DEP-06','3노드 HA'],['DEP-07','4노드'],['DEP-08','5노드'],['DEP-09','8노드']].map(([id,t])=>'<button data-go="'+id+'" '+(id===view.id?'aria-current="page"':'')+'>'+t+'</button>').join('');}
 };
 const stateRows={
+ 'DYN-01':['인증서·Static Pod 매니페스트 준비','kubelet이 로컬 목표 상태 읽음','CRI 실행 요청','제어용 컨테이너 시작','API Server와 etcd 연결','제어 기능 준비 확인','초기 객체 및 Add-on 설정 적용'],
+ 'DYN-02':['접점·CA 신뢰 확인','kubelet 부트스트랩 설정','인증서 요청 생성','조건 충족 시 승인·서명','클라이언트 인증서 확보','Node 등록·Lease 갱신','런타임·네트워크 준비 확인','Node 상태 보고'],
  'DYN-03':['변경 요청 접수','신원·권한 확인','변경 정책 평가','허용 시 저장 진행','객체 상태 기록','저장 결과 반환','관리 API 응답 완료 ≠ 앱 실행','제어 루프가 변경 관측'],
  'DYN-04':['Deployment 목표 3 · RS 0 · Pod 0','목표와 기존 RS 비교','RS 목표 3 · Pod 0','RS 목표와 Pod 수 비교','Pod 객체 3 · 미배정','배치 후보 평가','예시: Pod 3개 배정 · 실제 실행 별도'],
  'DYN-05':['Pod 미배정 · 노드 정보 읽음','Request/정책 평가','적격 후보와 점수','후속 배정 조건 준비','spec.nodeName 기록','해당 노드 실행 준비'],
