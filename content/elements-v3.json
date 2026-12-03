@@ -21,7 +21,8 @@
       "related": [
         "C1-01",
         "SL-01",
-        "C2-01"
+        "C2-01",
+        "DEP-12"
       ]
     },
     "shop": {
@@ -32,7 +33,12 @@
       "related": [
         "C1-01",
         "C1-02",
-        "SL-01"
+        "SL-01",
+        "DEP-12",
+        "DEP-13",
+        "DEP-14",
+        "DEP-15",
+        "DEP-16"
       ]
     },
     "k8s": {
@@ -71,34 +77,43 @@
     },
     "extdns": {
       "summary": "클러스터 밖에서 공개 도메인 이름을 서비스 진입 주소로 해석",
-      "explanation": "고객 단말의 DNS 리졸버가 shop.example.test의 서비스 LB 공개 주소를 해석합니다. 이 도메인은 실습용 이름이므로 실제 DNS 설정이 필요합니다. DNS 응답 이후 브라우저는 별도의 HTTPS 연결을 시작합니다. DNS 서버는 주문 트래픽의 중계 장치가 아니며, 내부 서비스 이름을 해석하는 CoreDNS와 구별합니다.",
+      "explanation": "고객 단말의 DNS 리졸버가 shop.example.test의 서비스 LB 공개 주소를 해석합니다. 이 도메인은 실습용 이름이므로 실제 DNS 설정이 필요합니다. DNS 응답 이후 브라우저는 별도의 HTTPS 연결을 시작합니다. DNS 서버는 주문 트래픽의 중계 장치가 아니며, 내부 서비스 이름을 해석하는 CoreDNS와 구별합니다. 기준 예시의 A 레코드는 203.0.113.10이며 외부 방화벽이 이 주소를 수신합니다. 클라우드에서는 LB DNS 이름으로 Alias/CNAME을 구성할 수도 있습니다. ExternalDNS는 선택적 자동 등록 도구입니다.",
       "location": "클러스터 외부 · 공개 DNS 인프라",
       "detail": null,
       "related": [
         "C1-01",
         "C1-02",
-        "SL-01"
+        "SL-01",
+        "DEP-12",
+        "DEP-13",
+        "DEP-14",
+        "DEP-15",
+        "DEP-16",
+        "DEP-17"
       ]
     },
     "extlb": {
       "summary": "클러스터 외부에서 고객 연결을 정상 진입점으로 분산",
-      "explanation": "이 예시에서는 외부 네트워크 방화벽을 통과한 TCP 443 연결을 클러스터 내부 Gateway Proxy의 진입점으로 전달합니다. LB 자체가 고객 주문 업무를 수행하지 않습니다. 제품에 따라 LB 배치 및 TLS 종료 위치는 달라질 수 있습니다.",
+      "explanation": "이 예시에서는 외부 네트워크 방화벽을 통과한 TCP 443 연결을 클러스터 내부 Gateway Proxy의 진입점으로 전달합니다. LB 자체가 고객 주문 업무를 수행하지 않습니다. 제품에 따라 LB 배치 및 TLS 종료 위치는 달라질 수 있습니다. 기준 외부 L4 LB 주소 10.10.1.10:443, backend WK-04 10.10.20.14:30443. MetalLB 미사용. LB는 TLS를 종료하지 않으며 Gateway가 종료합니다.",
       "location": "클러스터 외부 · 고객 서비스 LB (기준 예시)",
       "detail": null,
       "related": [
         "C1-01",
         "C1-02",
-        "SL-01"
+        "SL-01",
+        "DEP-12",
+        "DEP-13"
       ]
     },
     "apilb": {
       "summary": "관리 API 요청을 정상 API Server 인스턴스로 전달",
-      "explanation": "운영자와 CI/CD는 관리망이나 허용된 접근 경로를 통해 관리 API LB의 TCP 6443으로 접근합니다. 고객 서비스 LB와 별개의 접점입니다. 정상 API Server로 관리 연결을 전달하지만 etcd 합의까지 보장하지는 않습니다.",
+      "explanation": "운영자와 CI/CD는 관리망이나 허용된 접근 경로를 통해 관리 API LB의 TCP 6443으로 접근합니다. 고객 서비스 LB와 별개의 접점입니다. 정상 API Server로 관리 연결을 전달하지만 etcd 합의까지 보장하지는 않습니다. 기준 관리 API LB는 10.10.10.10:6443이며 고객 서비스의 MetalLB 또는 Cloud LB와 별개의 접점입니다.",
       "location": "클러스터 외부 · 관리망 (기준 예시)",
       "detail": null,
       "related": [
         "C1-01",
-        "SL-01"
+        "SL-01",
+        "DEP-12"
       ]
     },
     "idp": {
@@ -133,6 +148,7 @@
         "C2-05",
         "C3-11",
         "C3-12",
+        "DEP-12",
         "AUX-07"
       ]
     },
@@ -169,7 +185,13 @@
       "location": "클러스터 외부 · 고객 단말",
       "detail": null,
       "related": [
-        "C2-06"
+        "C2-06",
+        "DEP-12",
+        "DEP-13",
+        "DEP-14",
+        "DEP-15",
+        "DEP-16",
+        "DEP-17"
       ]
     },
     "web": {
@@ -186,7 +208,8 @@
         "C1-02",
         "C2-04",
         "C2-06",
-        "C3-10"
+        "C3-10",
+        "DEP-17"
       ]
     },
     "app": {
@@ -202,7 +225,8 @@
       "related": [
         "C1-02",
         "C2-04",
-        "C2-06"
+        "C2-06",
+        "DEP-17"
       ]
     },
     "pg": {
@@ -218,7 +242,8 @@
       "related": [
         "C1-02",
         "C2-05",
-        "C2-06"
+        "C2-06",
+        "DEP-17"
       ]
     },
     "redis": {
@@ -257,7 +282,8 @@
         "C3-10",
         "C3-13",
         "C3-14",
-        "C3-15"
+        "C3-15",
+        "DEP-12"
       ]
     },
     "etcd": {
@@ -385,7 +411,7 @@
     },
     "proxy": {
       "summary": "Service와 EndpointSlice를 관측하여 커널 전달 규칙 갱신",
-      "explanation": "Pod가 교체되어 IP가 바뀌어도 Service의 안정적인 주소로 접근할 수 있게 규칙을 관리합니다. iptables 모드의 실제 패킷 변환과 전달은 Linux 커널이 수행합니다.",
+      "explanation": "Pod가 교체되어 IP가 바뀌어도 Service의 안정적인 주소로 접근할 수 있게 규칙을 관리합니다. iptables 모드의 실제 패킷 변환과 전달은 Linux 커널이 수행합니다. NodePort 및 MetalLB VIP의 실제 전달은 커널이 처리합니다. Cloud IP target은 NodePort를 생략할 수 있습니다.",
       "location": "노드별 DaemonSet (기준 구성)",
       "detail": [
         "Pod 주소가 바뀌어도 Service VIP를 통해 정상 백엔드에 연결해야 합니다.",
@@ -395,7 +421,8 @@
       ],
       "related": [
         "C2-01",
-        "C2-04"
+        "C2-04",
+        "DEP-13"
       ]
     },
     "cni": {
@@ -552,7 +579,7 @@
     },
     "gwd": {
       "summary": "클러스터 내부에서 외부 고객 트래픽을 받아 라우팅하는 실행 프록시",
-      "explanation": "외부 Service LB가 고객 연결을 클러스터 내부 Gateway Proxy에 전달하는 기준 환경입니다. 이 예시에서 Proxy가 TLS를 종료하고 Web Service로 HTTP 요청을 라우팅합니다. Gateway API는 설정 객체이고 실제 프록시는 요청을 처리하는 실행 프로그램입니다.",
+      "explanation": "외부 Service LB가 고객 연결을 클러스터 내부 Gateway Proxy에 전달하는 기준 환경입니다. 이 예시에서 Proxy가 TLS를 종료하고 Web Service로 HTTP 요청을 라우팅합니다. Gateway API는 설정 객체이고 실제 프록시는 요청을 처리하는 실행 프로그램입니다. 기준 Gateway Pod 주소 10.244.4.20:8443, NodePort 30443의 정상 백엔드입니다. 클라우드 L7 대안에서는 내부 Gateway Proxy를 생략할 수 있습니다.",
       "location": "Kubernetes 내부 · gateway-system · WK-04 (예시)",
       "detail": [
         "외부 고객 연결을 받아 HTTP 라우팅 등을 수행하는 실행 경로가 필요합니다.",
@@ -566,7 +593,12 @@
         "SL-01",
         "C2-01",
         "C2-06",
-        "C3-13"
+        "C3-13",
+        "DEP-12",
+        "DEP-13",
+        "DEP-14",
+        "DEP-15",
+        "DEP-16"
       ]
     },
     "metrics": {
@@ -1984,13 +2016,240 @@
     },
     "edgefw": {
       "summary": "외부 접속의 허용 IP와 포트 등을 제어하는 네트워크 방화벽",
-      "explanation": "이 온프레미스 예시에서는 Kubernetes 클러스터 외부의 고객 진입 경로에 방화벽을 배치합니다. 외부 고객의 HTTPS 443 연결을 허용된 서비스 LB 주소로 전달할 수 있게 정책을 구성합니다. DNS는 주소를 반환하며 고객 HTTP 패킷이 DNS 서버를 경유하지 않습니다. 방화벽은 Kubernetes 필수 컴포넌트가 아니고, 클러스터 내부 Pod 간 접근 제어는 지원하는 CNI가 구현하는 NetworkPolicy 등 별도의 정책으로 다룹니다.",
+      "explanation": "이 온프레미스 예시에서는 Kubernetes 클러스터 외부의 고객 진입 경로에 방화벽을 배치합니다. 외부 고객의 HTTPS 443 연결을 허용된 서비스 LB 주소로 전달할 수 있게 정책을 구성합니다. DNS는 주소를 반환하며 고객 HTTP 패킷이 DNS 서버를 경유하지 않습니다. 방화벽은 Kubernetes 필수 컴포넌트가 아니고, 클러스터 내부 Pod 간 접근 제어는 지원하는 CNI가 구현하는 NetworkPolicy 등 별도의 정책으로 다룹니다. 기준 DNAT: 203.0.113.10:443 → 10.10.1.10:443. 방화벽은 정책 및 NAT 장비이며 Service LB와 별개입니다.",
       "location": "클러스터 외부 · 네트워크 진입 구간 (예시)",
       "detail": null,
       "related": [
         "C1-01",
         "C1-02",
-        "SL-01"
+        "SL-01",
+        "DEP-12",
+        "DEP-13",
+        "DEP-14",
+        "DEP-15"
+      ]
+    },
+    "nodeport": {
+      "summary": "노드 IP의 고정 포트로 들어오는 Service 접근점",
+      "explanation": "NodePort Service는 노드 주소의 지정 포트에서 해당 Service의 정상 엔드포인트로 연결되도록 전달 규칙을 구성합니다. 기본 예시에서는 외부 L4 LB가 WK-04의 10.10.20.14:30443에 TCP 연결을 전달합니다. kube-proxy iptables 모드에서는 커널 netfilter가 Gateway Pod 10.244.4.20:8443으로 목적지를 변환합니다. NodePort 자체가 별도 프록시 프로그램이나 리스닝 프로세스라는 뜻은 아닙니다. externalTrafficPolicy: Local이면 로컬 정상 엔드포인트가 있는 노드를 LB 대상으로 삼아야 하며, Cluster이면 다른 노드의 엔드포인트로 전달할 수 있습니다.",
+      "location": "Worker Node의 네트워크 접근점 · gateway-system Service",
+      "detail": null,
+      "related": [
+        "C1-02",
+        "DEP-12",
+        "DEP-13"
+      ]
+    },
+    "ingressnode": {
+      "summary": "Worker의 NIC와 Linux 커널이 Service 패킷을 전달",
+      "explanation": "노드 IP 10.10.20.14를 예로 듭니다. 외부 LB 또는 라우터의 프레임을 NIC가 받고, 커널의 라우팅·netfilter 규칙이 Service의 목적지 IP 및 포트를 정상 Gateway Pod 주소로 변환합니다. 실제 패킷은 kube-proxy 프로세스를 통과하지 않습니다.",
+      "location": "기준 환경 WK-04 · Linux 네트워크 스택",
+      "detail": null,
+      "related": [
+        "DEP-13",
+        "DEP-14",
+        "DEP-15"
+      ]
+    },
+    "ingressnode2": {
+      "summary": "대체 진입 노드의 커널 전달 경로",
+      "explanation": "MetalLB L2에서는 같은 VIP의 대체 광고 후보, BGP에서는 적격 조건을 충족한 다른 next hop 예시입니다. 기본 8노드의 Gateway는 WK-04 단일 Pod이므로 Cluster 정책으로 원격 정상 엔드포인트에 전달하는 예시입니다. Local 정책에서는 로컬 정상 엔드포인트가 없는 노드를 광고 또는 LB 대상으로 사용하지 않도록 구성합니다.",
+      "location": "WK-03 · 10.10.20.13 · 대체 진입 노드",
+      "detail": null,
+      "related": [
+        "DEP-14",
+        "DEP-15"
+      ]
+    },
+    "router": {
+      "summary": "IP 라우팅과 다음 홉 선택",
+      "explanation": "라우터는 목적지 IP의 경로를 찾고 다음 홉으로 패킷을 전달합니다. L2 VIP의 경우 직접 연결된 VLAN에서 ARP/NDP로 MAC을 알아내고, BGP VIP의 경우 수신한 광고를 기반으로 경로와 next hop을 결정합니다. L2 스위치는 MAC 주소를 기준으로 프레임을 전달하며 BGP 경로를 계산하는 장치와 역할이 다릅니다.",
+      "location": "클러스터 외부 · 네트워크 라우팅 장비",
+      "detail": null,
+      "related": [
+        "DEP-14",
+        "DEP-15"
+      ]
+    },
+    "switch": {
+      "summary": "MAC 주소 기반 Ethernet 프레임 전달",
+      "explanation": "L2 스위치는 목적지 MAC과 학습한 MAC 테이블을 이용하여 같은 VLAN의 프레임을 적절한 포트로 전달합니다. IPv4 ARP 응답으로 VIP의 MAC이 결정되면 상위 라우터가 그 MAC으로 프레임을 전송합니다. 스위치가 Service의 Pod를 선택하는 것은 아닙니다.",
+      "location": "노드망 VLAN",
+      "detail": null,
+      "related": [
+        "DEP-14"
+      ]
+    },
+    "lbsvc": {
+      "summary": "외부 접근 주소를 구현체에 요청하는 선언",
+      "explanation": "type: LoadBalancer는 외부 접근 기능을 제공하도록 지원되는 구현체에 요청하는 API 객체입니다. MetalLB, 클라우드 컨트롤러 등 실제 구현체가 주소 또는 외부 LB를 할당하고, Service 상태에 기록합니다. Service 자체는 실행 프로세스가 아닙니다. 지원 구현이 없으면 EXTERNAL-IP가 Pending일 수 있습니다.",
+      "location": "클러스터 API 객체",
+      "detail": null,
+      "related": [
+        "DEP-14",
+        "DEP-15",
+        "DEP-16"
+      ]
+    },
+    "lbvip": {
+      "summary": "Service의 안정적인 논리 접근 주소",
+      "explanation": "MetalLB 예시의 사설 VIP는 IPAddressPool에서 할당된 주소입니다. L2 방식에서는 노드가 ARP/NDP로 응답하고 BGP 방식에서는 노드가 경로를 광고합니다. VIP는 독립 서버의 주소가 아니며, 광고와 커널의 Service 전달 규칙이 함께 동작해야 실제 Pod에 도달합니다. 공인 IP를 자동 발급하지 않습니다.",
+      "location": "MetalLB 할당 주소 · 외부 네트워크에서 라우팅 가능해야 함",
+      "detail": null,
+      "related": [
+        "DEP-14",
+        "DEP-15"
+      ]
+    },
+    "mlbctrl": {
+      "summary": "LoadBalancer Service에 VIP 할당",
+      "explanation": "MetalLB Controller는 Kubernetes API의 LoadBalancer Service와 주소 풀 설정을 관측해 사용할 IP를 결정하고 Service 상태를 갱신합니다. 외부 인터넷 공인 주소를 발급하거나 고객 패킷을 전달하지 않습니다.",
+      "location": "metallb-system · Controller Pod",
+      "detail": null,
+      "related": [
+        "DEP-14",
+        "DEP-15"
+      ]
+    },
+    "mlbspeaker": {
+      "summary": "L2 ARP/NDP 또는 BGP 경로 광고",
+      "explanation": "Speaker는 설정된 광고 방식과 노드·Service 적격 조건에 따라 VIP를 외부 네트워크에 알립니다. L2는 Service VIP당 한 노드가 응답하고 BGP는 여러 적격 노드가 광고할 수 있습니다. 실제 고객 데이터는 노드 NIC와 커널 데이터 경로에서 처리합니다.",
+      "location": "metallb-system · 노드별 Speaker DaemonSet",
+      "detail": null,
+      "related": [
+        "DEP-14",
+        "DEP-15"
+      ]
+    },
+    "mlbspeaker2": {
+      "summary": "L2 대체 광고 또는 BGP 추가 next hop",
+      "explanation": "L2 모드에서는 WK-04 광고가 사라질 때 적격 후보가 VIP 광고를 이어갈 수 있습니다. BGP에서는 정책과 라우터 설정에 따라 동시에 경로를 광고할 수 있습니다. 실제 트래픽 흐름은 Service 정책과 라우팅 상태에 의존합니다.",
+      "location": "metallb-system · WK-03의 Speaker",
+      "detail": null,
+      "related": [
+        "DEP-14",
+        "DEP-15"
+      ]
+    },
+    "ippool": {
+      "summary": "MetalLB가 할당할 주소 범위",
+      "explanation": "네트워크 관리자가 DHCP 등 다른 용도와 충돌하지 않도록 예약한 주소를 IPAddressPool 리소스로 선언합니다. 예시 L2 풀 10.10.20.200~210과 BGP 풀 10.10.40.200~210은 서로 다른 대안 구성입니다. BGP 풀은 노드 VLAN에 직접 연결된 범위일 필요는 없지만 라우팅·주소 할당이 일관되어야 합니다.",
+      "location": "metallb-system · CRD",
+      "detail": null,
+      "related": [
+        "DEP-14",
+        "DEP-15"
+      ]
+    },
+    "l2adv": {
+      "summary": "VIP의 L2 광고 범위·노드 조건 선언",
+      "explanation": "MetalLB가 지정된 IPAddressPool의 VIP에 대해 ARP/NDP 응답을 제공하도록 설정합니다. 광고 대상과 노드·인터페이스 선택 조건을 정의할 수 있습니다. VIP로 도달 가능한 동일 L2 구간 또는 해당 VLAN의 라우터가 필요합니다.",
+      "location": "metallb-system · CRD",
+      "detail": null,
+      "related": [
+        "DEP-14"
+      ]
+    },
+    "bgpadv": {
+      "summary": "BGP로 광고할 VIP 경로 선언",
+      "explanation": "BGPPeer로 상위 라우터와 피어링하고 BGPAdvertisement로 광고할 풀 또는 경로 조건을 정의합니다. 라우터가 광고 경로를 수락하고 ECMP를 지원·설정해야 여러 next hop으로 분산할 수 있습니다. BGP 세션은 제어 경로이지 고객 HTTPS 데이터 경로가 아닙니다.",
+      "location": "metallb-system · CRD",
+      "detail": null,
+      "related": [
+        "DEP-15"
+      ]
+    },
+    "bgppeer": {
+      "summary": "MetalLB Speaker와 상위 라우터의 BGP 피어 설정",
+      "explanation": "상위 라우터의 주소와 ASN, 노드 ASN 등을 선언합니다. TCP 179를 사용하는 BGP 세션이 맺어지고 라우팅 정책이 일치해야 VIP 광고를 수락할 수 있습니다. 고객 트래픽은 별도 데이터 경로를 사용합니다.",
+      "location": "metallb-system · CRD",
+      "detail": null,
+      "related": [
+        "DEP-15"
+      ]
+    },
+    "cloudctrl": {
+      "summary": "Service·Ingress 등을 읽어 클라우드 LB 구성",
+      "explanation": "AWS Load Balancer Controller 같은 구현체가 Kubernetes API의 Service 또는 Ingress 설정을 관측하고 권한을 가진 클라우드 API를 호출하여 LB, Listener, Target Group, 상태 확인 등을 관리합니다. 컨트롤러 Pod는 고객 패킷의 중계 장비가 아닙니다.",
+      "location": "클라우드 연동 제어 프로그램 · 구현에 따라 관리형",
+      "detail": null,
+      "related": [
+        "DEP-16",
+        "DEP-17"
+      ]
+    },
+    "cloudl4": {
+      "summary": "클라우드 사업자가 제공하는 TCP/UDP 연결 분산",
+      "explanation": "AWS EKS NLB를 예로 듭니다. 인터넷용 NLB의 DNS 이름을 공개 DNS에서 해석하고 TCP 443 리스너가 정상 인스턴스 또는 Pod IP 대상으로 연결을 전달합니다. Instance target은 NodePort 경유, IP target은 지원되는 VPC 라우팅의 Pod IP를 대상으로 합니다. 클라우드와 CNI에 따라 가능한 모드가 다릅니다.",
+      "location": "클러스터 외부 · 클라우드 네트워크의 관리형 리소스",
+      "detail": null,
+      "related": [
+        "DEP-16"
+      ]
+    },
+    "cloudl7": {
+      "summary": "클라우드에서 TLS 종료와 HTTP 라우팅",
+      "explanation": "AWS ALB를 대표 예시로 사용합니다. 공개 HTTPS 연결을 받아 인증서로 TLS를 종료하고 Host/Path 규칙에 따라 정상 대상 그룹으로 HTTP 또는 HTTPS 연결을 맺습니다. IP target 예시에서는 Nginx Pod로 직접 연결하여 별도 내부 Gateway Proxy가 필수적이지 않습니다. GKE Gateway나 Azure 계열 제품은 구현과 설정이 다릅니다.",
+      "location": "클러스터 외부 · 클라우드 관리형 L7 LB",
+      "detail": null,
+      "related": [
+        "DEP-17"
+      ]
+    },
+    "iptarget": {
+      "summary": "로드밸런서가 접근할 수 있는 Pod IP 대상",
+      "explanation": "AWS VPC CNI 등 지원되는 네트워크에서 LB Target Group에 Pod IP와 대상 포트를 등록할 수 있습니다. NodePort 전달 단계를 생략할 수 있지만 실제 패킷은 VPC 및 노드 네트워크를 이용합니다. 임의의 온프레미스 overlay Pod CIDR을 클라우드 LB가 직접 접근할 수 있다고 가정하지 않습니다.",
+      "location": "클라우드 네트워크에서 라우팅 가능한 Pod IP",
+      "detail": null,
+      "related": [
+        "DEP-16"
+      ]
+    },
+    "insttarget": {
+      "summary": "로드밸런서의 노드 IP·NodePort 대상",
+      "explanation": "클라우드 LB가 정상 노드의 사설 IP와 NodePort로 연결하는 방식입니다. 노드 전달 구현이 정상 Pod로 연결합니다. 트래픽 정책에 따라 추가 노드 간 전달이 발생할 수 있습니다.",
+      "location": "클라우드 Worker 노드 · NodePort",
+      "detail": null,
+      "related": [
+        "DEP-16"
+      ]
+    },
+    "httpconfig": {
+      "summary": "HTTP Host·Path와 대상 Service를 선언",
+      "explanation": "Ingress는 지원 컨트롤러가 해석하는 HTTP 라우팅 API이고 Gateway API의 HTTPRoute는 Gateway에 연결되는 라우팅 객체입니다. 두 API는 구현별 지원 범위가 다르며 같은 객체는 아닙니다. AWS ALB 예시는 Ingress를 사용하고 GKE Gateway는 Gateway/HTTPRoute를 사용할 수 있습니다. 객체 자체가 트래픽을 처리하지 않습니다.",
+      "location": "클러스터 API 객체",
+      "detail": null,
+      "related": [
+        "DEP-17"
+      ]
+    },
+    "dnsauto": {
+      "summary": "서비스 주소 변경을 DNS 레코드에 반영",
+      "explanation": "ExternalDNS는 지원 DNS 제공자의 API를 사용하여 Service/Ingress 등에서 읽은 주소에 맞춰 DNS 레코드를 자동 관리할 수 있습니다. DNS 서버가 아니며 공인 IP를 발급하거나 실제 HTTPS 패킷을 전달하지 않습니다. 수동 DNS 등록도 가능합니다.",
+      "location": "선택적 클러스터 운영 프로그램",
+      "detail": null,
+      "related": [
+        "DEP-16",
+        "DEP-17"
+      ]
+    },
+    "cloudnode": {
+      "summary": "클라우드 노드의 NIC·커널 전달",
+      "explanation": "클라우드 LB의 Instance target이면 노드 주소와 NodePort에 도달한 후 클러스터의 전달 구현이 Pod를 선택합니다. IP target의 경우 LB는 Pod IP를 직접 목적지로 사용하지만 물리적인 데이터 경로는 클라우드·노드 네트워크를 따릅니다.",
+      "location": "클라우드 VPC의 Worker",
+      "detail": null,
+      "related": [
+        "DEP-16"
+      ]
+    },
+    "cloudpolicy": {
+      "summary": "VPC 보안 그룹·방화벽 및 라우팅",
+      "explanation": "클라우드 LB가 인터넷에서 접속 가능하려면 공개 LB와 관련 네트워크 라우팅, 허용된 보안 정책이 필요합니다. 보안 그룹이나 방화벽 규칙은 패킷이 실제로 경유하는 독립 방화벽 장비와 동일하지 않습니다. 관리 API 접점은 별도로 제한합니다.",
+      "location": "클라우드 네트워크 설정",
+      "detail": null,
+      "related": [
+        "DEP-16",
+        "DEP-17"
       ]
     }
   }

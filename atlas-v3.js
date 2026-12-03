@@ -98,7 +98,7 @@ function guide(v,open=false){
 }
 function relatedClean(ids){let a=[...new Set(ids)].filter(id=>V[id]&&id!==view.id);return a.length?'<h3>이어서 볼 구조</h3>'+related(a.slice(0,8)):'';}
 const continuation={
- 'DEP-01':['DEP-02','C2-06'],'DEP-02':['DEP-03','C2-03'],'DEP-03':['C2-01','DEP-04'],'C1-01':['C1-02','SL-01','C2-01','DEP-09','DEP-01'],'C1-02':['C2-06','DYN-10','DEP-09','DEP-11'],'SL-01':['C1-01','C1-02','DEP-12','DEP-09'],'C2-06':['C1-02','DYN-10','DEP-09','DEP-11'],'C2-01':['C2-02','C2-03','C2-04','C2-05','DEP-09'],'DYN-03':['DYN-04'],'DYN-04':['DYN-05','DYN-06'],'DYN-05':['DYN-06'],'DYN-06':['DYN-07'],'DYN-07':['DYN-09'],'DYN-08':['DYN-09','DYN-10'],'DYN-09':['DYN-11','DYN-10'],'DYN-10':['C2-06','DYN-09'],'DYN-12':['AUX-07'],'DEP-09':['C2-02','C2-03','C2-04','DYN-04','DYN-10','DYN-12']
+ 'DEP-01':['DEP-02','C2-06'],'DEP-02':['DEP-03','C2-03'],'DEP-03':['C2-01','DEP-04'],'C1-01':['C1-02','SL-01','C2-01','DEP-09','DEP-01'],'C1-02':['DEP-13','DEP-14','DEP-15','DEP-16','DEP-17','DYN-10','C2-06','DEP-09'],'SL-01':['C1-01','C1-02','DEP-12','DEP-09'],'C2-06':['C1-02','DYN-10','DEP-09','DEP-11'],'C2-01':['C2-02','C2-03','C2-04','C2-05','DEP-09'],'DYN-03':['DYN-04'],'DYN-04':['DYN-05','DYN-06'],'DYN-05':['DYN-06'],'DYN-06':['DYN-07'],'DYN-07':['DYN-09'],'DYN-08':['DYN-09','DYN-10'],'DYN-09':['DYN-11','DYN-10'],'DYN-10':['DEP-13','C1-02','C2-06','DYN-09'],'DYN-12':['AUX-07'],'DEP-09':['DEP-13','DEP-14','DEP-15','DEP-16','DEP-17','DYN-10','DEP-12'],'DEP-12':['DEP-13','DEP-14','DEP-15','DEP-16','DEP-17','DEP-09'],'DEP-13':['DEP-14','DEP-15','DEP-16','DEP-17','DYN-10','DEP-09'],'DEP-14':['DEP-13','DEP-15','DEP-16','DEP-17'],'DEP-15':['DEP-13','DEP-14','DEP-16','DEP-17'],'DEP-16':['DEP-13','DEP-14','DEP-15','DEP-17'],'DEP-17':['DEP-13','DEP-14','DEP-15','DEP-16']
 };
 function deploymentKeys(label){
  let out=[];const items=[[/API Server/i,'api'],[/\betcd\b/i,'etcd'],[/Scheduler/i,'sched'],[/Controller Manager/i,'cm'],[/kubelet/i,'kl'],[/containerd/i,'ct'],[/kube-proxy/i,'proxy'],[/calico-node/i,'felix'],[/CoreDNS/i,'dns'],[/CSI controller/i,'csic'],[/CSI node/i,'csin'],[/gateway-system.*controller/i,'gwc'],[/gateway-system.*proxy/i,'gwd'],[/Nginx|\bWeb\b/i,'web'],[/Java API|shop:.*\bAPI\b/i,'app'],[/PostgreSQL|\bDB Pod\b|\bDB\*/i,'pg']];
@@ -107,7 +107,7 @@ function deploymentKeys(label){
 const routes=[
  {name:'관리 API 연결',text:'운영자와 kubelet 등 관리 클라이언트는 API LB 또는 구성된 관리 접점의 TCP 6443으로 연결합니다. API LB는 정상 API Server로 전달합니다.',ids:['C2-02','DYN-03']},
  {name:'etcd 멤버 간 합의',text:'Control Plane의 세 etcd 멤버가 피어 연결(기준 포트 2380)로 Raft 로그를 복제합니다. 두 멤버의 정상 통신 등 과반수 조건이 필요합니다.',ids:['AUX-11','DYN-16']},
- {name:'고객 서비스 진입',text:'고객 HTTPS 연결은 Service LB를 거쳐 이 예시의 WK-04 Gateway Proxy로 전달됩니다. 고객 요청은 API Server를 경유하지 않습니다.',ids:['DYN-10','C2-06']},
+ {name:'고객 서비스 진입',text:'기준 고객 경로: 203.0.113.10:443 → 10.10.1.10:443 → 10.10.20.14:30443 → 10.244.4.20:8443. 외부 방화벽에서 DNAT하고 외부 L4 LB가 WK-04 NodePort를 선택합니다. 커널이 Gateway Pod로 변환합니다. MetalLB 미사용.',ids:['DEP-13','DYN-10','C2-06']},
  {name:'Worker의 관리 경로',text:'각 Worker kubelet과 시스템 에이전트가 설정된 관리 API 접점을 사용하여 상태를 관측하거나 보고합니다. 실제 연결은 노드망에서 이루어집니다.',ids:['C2-02','C3-06']},
  {name:'노드 간 Pod 네트워크',text:'예시에서 다른 노드의 Web Pod와 API Pod는 Calico의 구성된 데이터 경로를 통해 통신합니다. Service VIP는 논리적 주소이며 VXLAN 터널은 노드 IP를 사용합니다.',ids:['DYN-09','DYN-11','AUX-09']},
  {name:'업무 데이터 저장',text:'Java API가 PostgreSQL로 SQL 연결을 사용합니다. PostgreSQL의 파일 I/O는 노드에서 준비된 영속 볼륨을 사용합니다. 이 DB는 단일 인스턴스 예시이며 HA가 보장되지 않습니다.',ids:['C2-06','DYN-12','AUX-07']},
@@ -171,8 +171,8 @@ function deploymentSvg(v){
  const txt=(x,y,s,n=14,b=false,anchor='middle')=>'<text x="'+x+'" y="'+y+'" font-family="Arial, sans-serif" font-size="'+n+'" font-weight="'+(b?'bold':'normal')+'" text-anchor="'+anchor+'" fill="#172e45">'+esc(s)+'</text>';
  const route=(i,d,c,label,x,y,dash=false)=>'<g data-route="'+i+'"><title>'+esc(routes[i].name)+'</title><path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="2.5" '+(dash?'stroke-dasharray="6 4"':'')+' marker-end="url(#dep-arrow)"/><path d="'+d+'" fill="none" stroke="transparent" stroke-width="17"/>'+txt(x,y,label,12,true)+'</g>';
  out.push(rect(16,8,1288,49,'#f5f8fc','#c5d2e2'),txt(660,27,'kubeadm · stacked etcd · Calico VXLAN · iptables',16,true),txt(660,44,'3 Control Plane + 5 Worker · 예시 배치 (DB와 Gateway는 단일 인스턴스)',12));
- out.push(rect(42,70,330,44,'#e3f1fc','#235fa4'),txt(207,88,'관리 API LB :6443',15,true),txt(207,105,'운영자·노드 관리 프로그램',11));
- out.push(rect(948,70,330,44,'#e0f3ef','#168575'),txt(1113,88,'고객 Service LB :443',15,true),txt(1113,105,'Browser → Gateway',11));
+ out.push(rect(42,70,330,44,'#e3f1fc','#235fa4'),txt(207,88,'관리 API LB 10.10.10.10:6443',15,true),txt(207,105,'운영자·노드 관리 프로그램',11));
+ out.push(rect(948,70,330,44,'#e0f3ef','#168575'),txt(1113,88,'외부 L4 LB 10.10.1.10:443',15,true),txt(1113,105,'공인 203.0.113.10 → Firewall DNAT → LB',11));
  out.push(rect(18,142,1284,282,'#f4f7fc','#9bb1c3'),txt(35,161,'Control Plane · 공통 클러스터 상태 관리',15,true,'start'));
  out.push(rect(18,466,1284,336,'#f2f9f7','#9abbb1'),txt(35,488,'Worker pool · 고객 프로그램 실행',15,true,'start'));
  const node=(i,x,y,w,h)=>{
@@ -190,7 +190,7 @@ function deploymentSvg(v){
  // Dedicated routing lanes avoid lines pretending to pass through unrelated programs.
  out.push(route(0,'M207 114 V130 H228 V172 M207 130 H660 V172 M660 130 H1092 V172','#235fa4','관리 연결',436,126));
  out.push(route(1,'M228 411 V436 H1092 V411 M660 411 V436','#9b6522','etcd 피어 합의 (TCP 2380)',660,453,true));
- out.push(route(2,'M1113 114 H1310 V459 H914 V501','#168575','고객 진입',1200,454));
+ out.push(route(2,'M1113 114 H1310 V459 H914 V501','#168575','WK-04 10.10.20.14:30443 → Pod :8443',1100,454));
  out.push(route(3,'M142 501 V460 H21 V130 H207','#235fa4','노드 관리 경로 (대표)',170,454,true));
  out.push(route(4,'M394 762 V816 H910 V762 M650 762 V816','#168575','노드망 · Pod 간 통신 (대표 경로)',650,838,true));
  out.push(route(5,'M914 768 V782 H1168 V768','#9b6522','SQL :5432',1045,796));
@@ -203,11 +203,11 @@ function deploymentSvg(v){
 renderDiagram=function(){
  let old=view.svg,custom=view.id==='DEP-09';if(custom)view.svg=deploymentSvg(view);
  try{B.diagram()}finally{view.svg=old}
- if(view.typ==='graph'&&!view.contextLayout)localizeGraph();else if(view.typ==='sequence')localizeSequence();
+ if(view.typ==='graph'&&!view.contextLayout)localizeGraph();else if(view.typ==='sequence'&&!view.contextLayout)localizeSequence();
  const svg=world.querySelector('svg');svg.querySelectorAll('[data-deploy]').forEach(g=>{let [i,j,k]=g.dataset.deploy.split(':'),row=view.layout[+i];g.setAttribute('aria-label',row[0]+' · '+(k?eName(k):+j<0?'노드':row[1][+j]));});
  // Keep the full graph available; don't shrink text below a practical starting scale.
  if(pos.z<.86&&!view.contextLayout){pos.z=.86;pos.x=Math.max(12,(canvas.clientWidth-size.w*pos.z)/2);pos.y=Math.max(16,(canvas.clientHeight-size.h*pos.z)/2);transform();}
- $('legend').textContent=view.typ==='graph'?'실선: 동작·통신　점선: 관측·논리·의존　선 선택: 상세 의미':view.typ==='sequence'?'번호 순서: 대표적인 인과관계 (실제는 비동기)':'노드와 내부 항목을 선택해 실행 위치 확인';
+ $('legend').textContent=view.typ==='graph'?'실선: 동작·통신　점선: 관측·설정·논리·의존　선 선택: 상세 의미':view.typ==='sequence'?'번호 순서: 대표적인 인과관계 (실제는 비동기)':'노드와 내부 항목을 선택해 실행 위치 확인';
 };
 renderHeader=function(){
  B.header();const c=trail.length?trail:ancestors(view.id);
@@ -215,7 +215,7 @@ renderHeader=function(){
  $('scope').textContent=({C1:'전체 시스템',C2:'실행 프로그램',C3:'내부 기능',DEP:'실제 배치',DYN:'동작 흐름',AUX:'보조 개념',SL:'전체 인프라'})[view.id.split('-')[0]]+' · '+view.id;
  $('subtitle').textContent=captions[view.id]||view.summary;
  document.querySelector('.layerbar').hidden=false;$('layers').hidden=!view.id.startsWith('DEP');
- if(view.id.startsWith('DEP')){$('layers').innerHTML=[['DEP-01','일반 서버'],['DEP-02','컨테이너'],['DEP-03','1노드'],['DEP-04','2노드'],['DEP-05','3노드'],['DEP-06','3노드 HA'],['DEP-07','4노드'],['DEP-08','5노드'],['DEP-09','8노드']].map(([id,t])=>'<button data-go="'+id+'" '+(id===view.id?'aria-current="page"':'')+'>'+t+'</button>').join('');}
+ if(view.id.startsWith('DEP')){$('layers').innerHTML=[['DEP-01','일반 서버'],['DEP-02','컨테이너'],['DEP-03','1노드'],['DEP-04','2노드'],['DEP-05','3노드'],['DEP-06','3노드 HA'],['DEP-07','4노드'],['DEP-08','5노드'],['DEP-09','8노드'],['DEP-13','외부 진입 비교']].map(([id,t])=>'<button data-go="'+id+'" '+(id===view.id?'aria-current="page"':'')+'>'+t+'</button>').join('');}
 };
 const stateRows={
  'DYN-01':['인증서·Static Pod 매니페스트 준비','kubelet이 로컬 목표 상태 읽음','CRI 실행 요청','제어용 컨테이너 시작','API Server와 etcd 연결','제어 기능 준비 확인','초기 객체 및 Add-on 설정 적용'],
@@ -227,7 +227,7 @@ const stateRows={
  'DYN-07':['컨테이너 실행 · 준비 여부 검사','준비 검사 결과','Pod Ready 조건 변경','Service와 Pod 상태 관측','EndpointSlice 조건 반영','전달 구현이 변경 관측','규칙 반영 · 새 연결 대상 가능'],
  'DYN-08':['DNS 이름 질의 생성','DNS Pod에 도달','API 정보는 백그라운드에서 갱신','이름·캐시 조회','외부 이름일 때만 상위 DNS','DNS 응답 생성','주소 획득 · 실제 연결은 다음'],
  'DYN-09':['Service/EndpointSlice 상태 읽음','커널 규칙 구성','목적지 10.96.0.100:8080','목적지 → 선택된 Pod IP:8080','백엔드 Pod로 TCP 전달','백엔드 응답','conntrack 역변환 후 응답'],
- 'DYN-10':['shop.example.test 이름 조회','서비스 진입 IP 반환','TCP/TLS 443 연결','Gateway Proxy에 TLS 연결 전달','HTTP 라우팅 · Nginx 또는 API','Java API → PostgreSQL SQL 연결','주문 트랜잭션 커밋 결과','업무 HTTP 201 생성','TLS 응답 전달','브라우저 주문 결과 표시'],
+ 'DYN-10':["DNS: shop.example.test","A → 203.0.113.10","TCP/TLS → 공인 IP:443","DNAT → 10.10.1.10:443","LB → 10.10.20.14:30443","DNAT → 10.244.4.20:8443","TLS 종료 → Web Service","/api → API Service :8080","SQL 트랜잭션 :5432","DB 커밋 결과","HTTP 201","HTTP 응답","TLS 응답 패킷","NodePort 연결 응답","LB 응답","공인 IP:443 → 고객"],
  'DYN-11':['내부 Pod 패킷 생성','목적지 원격 노드 선택','외부 UDP/IP에 내부 프레임 캡슐화','목적 노드에서 터널 해제','목적 Pod IP로 전달','역방향 응답'],
  'DYN-12':['PVC 요구사항 확인','볼륨 생성 요청','볼륨 식별자 확보','PV/PVC 연결 · 마운트 별도','필요할 때 노드 연결 대상 관측','노드 연결 요청','연결 상태 반영','kubelet이 볼륨 사용 준비','지원 시 공용 경로 준비','Pod 대상 경로 게시'],
  'DYN-13':['v2 템플릿으로 변경','롤아웃 조정 시작','새 RS 목표 설정','새 Pod 객체 생성','배정된 Pod 실행 준비','Ready 관측','가용 복제 수 평가','기존 RS 목표 감소','기존 Pod 종료 진행'],

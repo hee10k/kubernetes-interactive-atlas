@@ -7,41 +7,41 @@
         "id": "C1-01:0",
         "source": "user",
         "target": "extdns",
-        "label": "① 이름 조회",
-        "labelKo": "① 이름 조회",
+        "label": "DNS → 203.0.113.10",
+        "labelKo": "DNS → 203.0.113.10",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "explanation": "브라우저 측 DNS 리졸버가 공개 서비스 주소를 조회합니다. DNS는 이후 HTTPS 연결의 중계 장치가 아닙니다."
+        "explanation": "DNS는 공개 접속 주소를 반환할 뿐 고객 HTTPS 패킷을 중계하지 않습니다."
       },
       {
         "id": "C1-01:1",
         "source": "user",
         "target": "edgefw",
-        "label": "② HTTPS :443",
-        "labelKo": "② HTTPS :443",
+        "label": "203.0.113.10:443",
+        "labelKo": "203.0.113.10:443",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "explanation": "DNS로 확인한 서비스 주소에 별도 HTTPS 연결을 시작합니다. 이 예시에서는 고객 연결이 외부 방화벽을 지나갑니다."
+        "explanation": "DNS 응답 203.0.113.10은 외부 방화벽이 수신하는 공인 서비스 주소입니다. 브라우저가 별도의 TCP 443 연결을 시작합니다."
       },
       {
         "id": "C1-01:2",
         "source": "edgefw",
         "target": "extlb",
-        "label": "허용된 연결",
-        "labelKo": "허용된 연결",
+        "label": "DNAT → 10.10.1.10:443",
+        "labelKo": "DNAT → 10.10.1.10:443",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "explanation": "외부 방화벽 정책이 허용한 고객 TCP 443 연결이 Service LB에 도달합니다. 방화벽은 Kubernetes 구성 요소가 아닙니다."
+        "explanation": "방화벽은 허용된 TCP 443 연결의 목적지를 공인 IP에서 사설 주소로 DNAT합니다. 실제 인터넷 라우팅과 반환 경로 및 NAT 정책은 별도로 구성되어야 합니다."
       },
       {
         "id": "C1-01:3",
         "source": "extlb",
         "target": "gwd",
-        "label": "고객 트래픽",
-        "labelKo": "고객 트래픽",
+        "label": "NodePort :30443 경유",
+        "labelKo": "NodePort :30443 경유",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "explanation": "Service LB가 클러스터 내부의 Gateway Proxy 진입점으로 고객 연결을 전달합니다. 세부 LB/Service 연결은 구현에 따릅니다."
+        "explanation": "외부 L4 LB의 backend pool은 WK-04의 10.10.20.14:30443입니다. 예시에서는 단일 Gateway가 있는 노드로 전달하며 TLS를 종료하지 않습니다. HA 구성에는 여러 정상 백엔드와 헬스 체크가 필요합니다. NodePort를 받은 Linux 커널이 kube-proxy가 구성한 iptables 규칙으로 정상 Gateway Pod 10.244.4.20:8443에 목적지를 변환합니다. NodePort는 주소·포트와 전달 규칙이며 별도 프록시 프로세스가 아닙니다. 상세 전달 도식은 DEP-13입니다."
       },
       {
         "id": "C1-01:4",
@@ -133,37 +133,37 @@
         "labelKo": "① DNS 조회",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "explanation": "고객 측 DNS 리졸버가 공개 도메인의 진입 주소를 해석합니다. DNS는 고객 HTTPS 요청의 경유지가 아닙니다."
+        "explanation": "DNS는 공개 접속 주소를 반환할 뿐 고객 HTTPS 패킷을 중계하지 않습니다."
       },
       {
         "id": "C1-02:1",
         "source": "user",
         "target": "edgefw",
-        "label": "② HTTPS :443",
-        "labelKo": "② HTTPS :443",
+        "label": "② 공인 IP:443",
+        "labelKo": "② 공인 IP:443",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "explanation": "고객이 DNS로 얻은 서비스 주소에 HTTPS 연결을 시작합니다."
+        "explanation": "고객은 DNS가 반환한 203.0.113.10의 TCP 443에 연결합니다."
       },
       {
         "id": "C1-02:2",
         "source": "edgefw",
         "target": "extlb",
-        "label": "허용된 연결",
-        "labelKo": "허용된 연결",
+        "label": "③ DNAT",
+        "labelKo": "③ DNAT",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "explanation": "예시의 외부 네트워크 방화벽 정책을 통과한 연결이 서비스 LB에 도달합니다."
+        "explanation": "방화벽은 허용된 TCP 443 연결의 목적지를 공인 IP에서 사설 주소로 DNAT합니다. 실제 인터넷 라우팅과 반환 경로 및 NAT 정책은 별도로 구성되어야 합니다."
       },
       {
         "id": "C1-02:3",
         "source": "extlb",
-        "target": "gwd",
-        "label": "③ TLS 연결 전달",
-        "labelKo": "③ TLS 연결 전달",
+        "target": "nodeport",
+        "label": "④ TCP :30443",
+        "labelKo": "④ TCP :30443",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "explanation": "외부 서비스 LB가 클러스터 내부 Gateway Proxy의 정상 진입점에 연결을 전달합니다."
+        "explanation": "외부 L4 LB의 backend pool은 WK-04의 10.10.20.14:30443입니다. 예시에서는 단일 Gateway가 있는 노드로 전달하며 TLS를 종료하지 않습니다. HA 구성에는 여러 정상 백엔드와 헬스 체크가 필요합니다."
       },
       {
         "id": "C1-02:4",
@@ -173,47 +173,57 @@
         "labelKo": "배포 · 실행 관리",
         "kind": "의존·물리 배치",
         "kindCode": "P",
-        "explanation": "쇼핑몰 업무 프로그램은 Kubernetes의 shop Namespace에 배포되고 제어 프로그램이 실행 상태를 관리합니다. Namespace는 물리 서버를 구분하는 구역이 아닙니다."
+        "explanation": "쇼핑몰 Web/API/DB는 shop Namespace에 배포됩니다. Control Plane은 고객 트래픽 경유지가 아닙니다."
       },
       {
         "id": "C1-02:5",
         "source": "gwd",
         "target": "web",
-        "label": "④ Web Service 경유",
-        "labelKo": "④ Web Service 경유",
+        "label": "⑥ Web Service",
+        "labelKo": "⑥ Web Service",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "explanation": "Gateway Proxy가 TLS를 종료한 뒤 HTTP 요청을 Web Service에 연결된 Nginx 백엔드로 라우팅합니다. Service는 논리적 접근점이고 실제 전달은 데이터 경로 구현이 수행합니다."
+        "explanation": "Gateway Proxy가 TLS를 종료하고 새 HTTP 연결로 Web Service의 정상 Nginx 백엔드에 요청을 전달합니다."
       },
       {
         "id": "C1-02:6",
         "source": "web",
         "target": "app",
-        "label": "⑤ /api :8080",
-        "labelKo": "⑤ /api :8080",
+        "label": "⑦ HTTP :8080",
+        "labelKo": "⑦ HTTP :8080",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "explanation": "Nginx가 내부 API Service를 통해 Java API 백엔드에 HTTP 요청을 전달합니다."
+        "explanation": "Nginx가 /api 경로를 내부 API Service에 전달하고 선택된 Java API Pod가 HTTP 요청을 처리합니다."
       },
       {
         "id": "C1-02:7",
         "source": "app",
         "target": "pg",
-        "label": "⑥ SQL :5432",
-        "labelKo": "⑥ SQL :5432",
+        "label": "⑧ SQL :5432",
+        "labelKo": "⑧ SQL :5432",
         "kind": "저장·합의",
         "kindCode": "S",
-        "explanation": "Java API는 클러스터 내부 PostgreSQL의 접근 주소로 SQL 연결을 맺습니다. 기본 DB는 외부 DB가 아닙니다."
+        "explanation": "Java API가 내부 PostgreSQL Service 또는 설정된 DB 주소의 TCP 5432에 별도 SQL 연결을 맺습니다."
       },
       {
         "id": "C1-02:8",
         "source": "pg",
         "target": "store",
-        "label": "⑦ 볼륨 I/O",
-        "labelKo": "⑦ 볼륨 I/O",
+        "label": "⑨ 볼륨 I/O",
+        "labelKo": "⑨ 볼륨 I/O",
         "kind": "저장·합의",
         "kindCode": "S",
-        "explanation": "PostgreSQL 프로세스는 클러스터 내부에서 실행되고 마운트된 영속 볼륨에 파일을 기록합니다. 이 예시에서는 저장소 백엔드만 외부입니다."
+        "explanation": "DB 프로세스는 클러스터 내부에서 실행되고 영속 볼륨의 실제 백엔드는 클러스터 외부일 수 있습니다."
+      },
+      {
+        "id": "C1-02:9",
+        "source": "nodeport",
+        "target": "gwd",
+        "label": "⑤ DNAT :8443",
+        "labelKo": "⑤ DNAT :8443",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "NodePort를 받은 Linux 커널이 kube-proxy가 구성한 iptables 규칙으로 정상 Gateway Pod 10.244.4.20:8443에 목적지를 변환합니다. NodePort는 주소·포트와 전달 규칙이며 별도 프록시 프로세스가 아닙니다."
       }
     ],
     "SL-01": [
@@ -221,41 +231,41 @@
         "id": "SL-01:0",
         "source": "user",
         "target": "extdns",
-        "label": "① 이름 조회",
-        "labelKo": "① 이름 조회",
+        "label": "DNS → 203.0.113.10",
+        "labelKo": "DNS → 203.0.113.10",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "explanation": "브라우저 측 DNS 리졸버가 공개 서비스 주소를 조회합니다. DNS는 이후 HTTPS 연결의 중계 장치가 아닙니다."
+        "explanation": "DNS는 공개 접속 주소를 반환할 뿐 고객 HTTPS 패킷을 중계하지 않습니다."
       },
       {
         "id": "SL-01:1",
         "source": "user",
         "target": "edgefw",
-        "label": "② HTTPS :443",
-        "labelKo": "② HTTPS :443",
+        "label": "203.0.113.10:443",
+        "labelKo": "203.0.113.10:443",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "explanation": "DNS로 확인한 서비스 주소에 별도 HTTPS 연결을 시작합니다. 이 예시에서는 고객 연결이 외부 방화벽을 지나갑니다."
+        "explanation": "DNS 응답 203.0.113.10은 외부 방화벽이 수신하는 공인 서비스 주소입니다. 브라우저가 별도의 TCP 443 연결을 시작합니다."
       },
       {
         "id": "SL-01:2",
         "source": "edgefw",
         "target": "extlb",
-        "label": "허용된 연결",
-        "labelKo": "허용된 연결",
+        "label": "DNAT → 10.10.1.10:443",
+        "labelKo": "DNAT → 10.10.1.10:443",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "explanation": "외부 방화벽 정책이 허용한 고객 TCP 443 연결이 Service LB에 도달합니다. 방화벽은 Kubernetes 구성 요소가 아닙니다."
+        "explanation": "방화벽은 허용된 TCP 443 연결의 목적지를 공인 IP에서 사설 주소로 DNAT합니다. 실제 인터넷 라우팅과 반환 경로 및 NAT 정책은 별도로 구성되어야 합니다."
       },
       {
         "id": "SL-01:3",
         "source": "extlb",
         "target": "gwd",
-        "label": "고객 트래픽",
-        "labelKo": "고객 트래픽",
+        "label": "NodePort :30443 경유",
+        "labelKo": "NodePort :30443 경유",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "explanation": "Service LB가 클러스터 내부의 Gateway Proxy 진입점으로 고객 연결을 전달합니다. 세부 LB/Service 연결은 구현에 따릅니다."
+        "explanation": "외부 L4 LB의 backend pool은 WK-04의 10.10.20.14:30443입니다. 예시에서는 단일 Gateway가 있는 노드로 전달하며 TLS를 종료하지 않습니다. HA 구성에는 여러 정상 백엔드와 헬스 체크가 필요합니다. NodePort를 받은 Linux 커널이 kube-proxy가 구성한 iptables 규칙으로 정상 Gateway Pod 10.244.4.20:8443에 목적지를 변환합니다. NodePort는 주소·포트와 전달 규칙이며 별도 프록시 프로세스가 아닙니다. 상세 전달 도식은 DEP-13입니다."
       },
       {
         "id": "SL-01:4",
@@ -2865,101 +2875,161 @@
         "id": "DYN-10:0",
         "source": "0",
         "target": "1",
-        "label": "Resolve shop.example.test",
-        "explanation": "고객 측 리졸버가 쇼핑몰 도메인 이름을 조회합니다.",
+        "label": "DNS: shop.example.test",
+        "labelKo": "DNS: shop.example.test",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "labelKo": "외부 도메인 조회"
+        "explanation": "브라우저 측 DNS 리졸버가 공개 도메인의 A 레코드를 질의합니다."
       },
       {
         "id": "DYN-10:1",
         "source": "1",
         "target": "0",
-        "label": "Return service VIP",
-        "explanation": "DNS가 서비스 진입점의 주소를 반환합니다.",
+        "label": "A → 203.0.113.10",
+        "labelKo": "A → 203.0.113.10",
         "kind": "응답",
         "kindCode": "R",
-        "labelKo": "서비스 주소 반환"
+        "explanation": "DNS는 공개 접속 주소를 반환할 뿐 고객 HTTPS 패킷을 중계하지 않습니다. 이 주소는 방화벽에서 수신하는 문서용 공개 주소 예시입니다."
       },
       {
         "id": "DYN-10:2",
         "source": "0",
         "target": "2",
-        "label": "HTTPS :443",
-        "explanation": "브라우저가 서비스 LB의 HTTPS 포트 443에 연결합니다.",
+        "label": "TCP/TLS → 공인 IP:443",
+        "labelKo": "TCP/TLS → 공인 IP:443",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "labelKo": "HTTPS 443 연결"
+        "explanation": "브라우저가 203.0.113.10:443에 별도 HTTPS 연결을 시작합니다. 이 단계의 TCP/TLS 핸드셰이크 세부 메시지는 생략합니다."
       },
       {
         "id": "DYN-10:3",
         "source": "2",
         "target": "3",
-        "label": "Forward TLS connection",
-        "explanation": "서비스 LB가 정상 Gateway 프록시로 TLS 연결을 전달하는 예시입니다.",
+        "label": "DNAT → 10.10.1.10:443",
+        "labelKo": "DNAT → 10.10.1.10:443",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "labelKo": "TLS 연결 전달"
+        "explanation": "방화벽은 허용된 TCP 443 연결의 목적지를 공인 IP에서 사설 주소로 DNAT합니다. 실제 인터넷 라우팅과 반환 경로 및 NAT 정책은 별도로 구성되어야 합니다."
       },
       {
         "id": "DYN-10:4",
         "source": "3",
         "target": "4",
-        "label": "Terminate TLS / route HTTP",
-        "explanation": "Gateway 프록시가 TLS를 종료하고 HTTP 요청을 앱으로 라우팅합니다. 실제 Web/API 경로는 설정에 따릅니다.",
-        "kind": "업무 데이터 통신",
-        "kindCode": "D",
-        "labelKo": "TLS 종료·HTTP 라우팅"
+        "label": "LB → 10.10.20.14:30443",
+        "labelKo": "LB → 10.10.20.14:30443",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "외부 L4 LB의 backend pool은 WK-04의 10.10.20.14:30443입니다. 예시에서는 단일 Gateway가 있는 노드로 전달하며 TLS를 종료하지 않습니다. HA 구성에는 여러 정상 백엔드와 헬스 체크가 필요합니다."
       },
       {
         "id": "DYN-10:5",
         "source": "4",
         "target": "5",
-        "label": "SQL transaction",
-        "explanation": "Java API가 PostgreSQL에 SQL 트랜잭션을 요청합니다.",
-        "kind": "업무 데이터 통신",
-        "kindCode": "D",
-        "labelKo": "SQL 트랜잭션"
+        "label": "DNAT → 10.244.4.20:8443",
+        "labelKo": "DNAT → 10.244.4.20:8443",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "NodePort를 받은 Linux 커널이 kube-proxy가 구성한 iptables 규칙으로 정상 Gateway Pod 10.244.4.20:8443에 목적지를 변환합니다. NodePort는 주소·포트와 전달 규칙이며 별도 프록시 프로세스가 아닙니다."
       },
       {
         "id": "DYN-10:6",
         "source": "5",
-        "target": "4",
-        "label": "Commit result",
-        "explanation": "DB가 트랜잭션 처리 결과를 API에 반환합니다.",
-        "kind": "응답",
-        "kindCode": "R",
-        "labelKo": "DB 커밋 결과"
+        "target": "6",
+        "label": "TLS 종료 → Web Service",
+        "labelKo": "TLS 종료 → Web Service",
+        "kind": "업무 데이터 통신",
+        "kindCode": "D",
+        "explanation": "Gateway Proxy가 TLS를 종료하고 새 HTTP 연결로 Web Service의 정상 Nginx 백엔드에 요청을 전달합니다."
       },
       {
         "id": "DYN-10:7",
-        "source": "4",
-        "target": "3",
-        "label": "HTTP 201",
-        "explanation": "성공한 주문 예시에서 Java API가 HTTP 201 응답을 만듭니다.",
-        "kind": "응답",
-        "kindCode": "R",
-        "labelKo": "업무 HTTP 201"
+        "source": "6",
+        "target": "7",
+        "label": "/api → API Service :8080",
+        "labelKo": "/api → API Service :8080",
+        "kind": "업무 데이터 통신",
+        "kindCode": "D",
+        "explanation": "Nginx가 /api 경로를 내부 API Service에 전달하고 선택된 Java API Pod가 HTTP 요청을 처리합니다."
       },
       {
         "id": "DYN-10:8",
-        "source": "3",
-        "target": "2",
-        "label": "TLS response",
-        "explanation": "Gateway가 응답을 TLS 연결을 통해 전달합니다.",
-        "kind": "응답",
-        "kindCode": "R",
-        "labelKo": "TLS 응답"
+        "source": "7",
+        "target": "8",
+        "label": "SQL 트랜잭션 :5432",
+        "labelKo": "SQL 트랜잭션 :5432",
+        "kind": "저장·합의",
+        "kindCode": "S",
+        "explanation": "Java API가 내부 PostgreSQL Service 또는 설정된 DB 주소의 TCP 5432에 별도 SQL 연결을 맺습니다."
       },
       {
         "id": "DYN-10:9",
-        "source": "2",
-        "target": "0",
-        "label": "Return response",
-        "explanation": "브라우저가 응답을 받아 주문 결과를 표시합니다.",
+        "source": "8",
+        "target": "7",
+        "label": "DB 커밋 결과",
+        "labelKo": "DB 커밋 결과",
         "kind": "응답",
         "kindCode": "R",
-        "labelKo": "고객 응답 반환"
+        "explanation": "PostgreSQL이 트랜잭션 성공 결과를 Java API에 반환합니다."
+      },
+      {
+        "id": "DYN-10:10",
+        "source": "7",
+        "target": "6",
+        "label": "HTTP 201",
+        "labelKo": "HTTP 201",
+        "kind": "응답",
+        "kindCode": "R",
+        "explanation": "Java API가 주문 성공 결과를 Nginx로 반환합니다."
+      },
+      {
+        "id": "DYN-10:11",
+        "source": "6",
+        "target": "5",
+        "label": "HTTP 응답",
+        "labelKo": "HTTP 응답",
+        "kind": "응답",
+        "kindCode": "R",
+        "explanation": "Nginx가 Gateway에 HTTP 응답을 돌려줍니다."
+      },
+      {
+        "id": "DYN-10:12",
+        "source": "5",
+        "target": "4",
+        "label": "TLS 응답 패킷",
+        "labelKo": "TLS 응답 패킷",
+        "kind": "응답",
+        "kindCode": "R",
+        "explanation": "Gateway가 고객 TLS 연결에 응답합니다. 커널·conntrack이 Service 경로의 필요한 역변환을 수행합니다."
+      },
+      {
+        "id": "DYN-10:13",
+        "source": "4",
+        "target": "3",
+        "label": "NodePort 연결 응답",
+        "labelKo": "NodePort 연결 응답",
+        "kind": "응답",
+        "kindCode": "R",
+        "explanation": "노드가 외부 LB의 연결에 맞는 응답을 전달합니다. 원본 소스 주소와 SNAT 동작은 LB 및 Service 정책에 따라 다릅니다."
+      },
+      {
+        "id": "DYN-10:14",
+        "source": "3",
+        "target": "2",
+        "label": "LB 응답",
+        "labelKo": "LB 응답",
+        "kind": "응답",
+        "kindCode": "R",
+        "explanation": "L4 LB가 연결의 응답을 외부 방화벽 방향으로 반환합니다. 예시는 대칭적인 연결 및 NAT 상태를 전제합니다."
+      },
+      {
+        "id": "DYN-10:15",
+        "source": "2",
+        "target": "0",
+        "label": "공인 IP:443 → 고객",
+        "labelKo": "공인 IP:443 → 고객",
+        "kind": "응답",
+        "kindCode": "R",
+        "explanation": "방화벽의 연결 추적이 DNAT의 역변환을 수행하여 브라우저가 공개 주소에 연결한 TCP/TLS 세션의 응답을 받습니다."
       }
     ],
     "DYN-11": [
@@ -4528,6 +4598,668 @@
         "kind": "의존·물리 배치",
         "kindCode": "P",
         "labelKo": "DB 저장소 정상 필요"
+      }
+    ],
+    "DEP-13": [
+      {
+        "id": "DEP-13:0",
+        "source": "browser",
+        "target": "extdns",
+        "label": "DNS 조회",
+        "labelKo": "DNS 조회",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "DNS는 공개 접속 주소를 반환할 뿐 고객 HTTPS 패킷을 중계하지 않습니다."
+      },
+      {
+        "id": "DEP-13:1",
+        "source": "browser",
+        "target": "edgefw",
+        "label": "203.0.113.10:443",
+        "labelKo": "203.0.113.10:443",
+        "kind": "업무 데이터 통신",
+        "kindCode": "D",
+        "explanation": "DNS 응답 주소로 별도 TCP/TLS 연결을 시작합니다."
+      },
+      {
+        "id": "DEP-13:2",
+        "source": "edgefw",
+        "target": "extlb",
+        "label": "10.10.1.10:443",
+        "labelKo": "10.10.1.10:443",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "방화벽은 허용된 TCP 443 연결의 목적지를 공인 IP에서 사설 주소로 DNAT합니다. 실제 인터넷 라우팅과 반환 경로 및 NAT 정책은 별도로 구성되어야 합니다."
+      },
+      {
+        "id": "DEP-13:3",
+        "source": "extlb",
+        "target": "nodeport",
+        "label": "10.10.20.14:30443",
+        "labelKo": "10.10.20.14:30443",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "외부 L4 LB의 backend pool은 WK-04의 10.10.20.14:30443입니다. 예시에서는 단일 Gateway가 있는 노드로 전달하며 TLS를 종료하지 않습니다. HA 구성에는 여러 정상 백엔드와 헬스 체크가 필요합니다."
+      },
+      {
+        "id": "DEP-13:4",
+        "source": "nodeport",
+        "target": "ingressnode",
+        "label": "NodePort 규칙",
+        "labelKo": "NodePort 규칙",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "NodePort를 받은 Linux 커널이 kube-proxy가 구성한 iptables 규칙으로 정상 Gateway Pod 10.244.4.20:8443에 목적지를 변환합니다. NodePort는 주소·포트와 전달 규칙이며 별도 프록시 프로세스가 아닙니다."
+      },
+      {
+        "id": "DEP-13:5",
+        "source": "proxy",
+        "target": "ingressnode",
+        "label": "규칙 설치",
+        "labelKo": "규칙 설치",
+        "kind": "실행·설정",
+        "kindCode": "C",
+        "explanation": "kube-proxy는 API의 Service·EndpointSlice를 관측하여 규칙을 구성합니다. 고객 패킷이 kube-proxy 프로세스를 통과하지 않습니다."
+      },
+      {
+        "id": "DEP-13:6",
+        "source": "ingressnode",
+        "target": "gwd",
+        "label": "10.244.4.20:8443",
+        "labelKo": "10.244.4.20:8443",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "NodePort를 받은 Linux 커널이 kube-proxy가 구성한 iptables 규칙으로 정상 Gateway Pod 10.244.4.20:8443에 목적지를 변환합니다. NodePort는 주소·포트와 전달 규칙이며 별도 프록시 프로세스가 아닙니다."
+      },
+      {
+        "id": "DEP-13:7",
+        "source": "gwd",
+        "target": "shop",
+        "label": "HTTP · Web Service",
+        "labelKo": "HTTP · Web Service",
+        "kind": "업무 데이터 통신",
+        "kindCode": "D",
+        "explanation": "Gateway Proxy가 TLS를 종료하고 새 HTTP 연결로 Web Service의 정상 Nginx 백엔드에 요청을 전달합니다."
+      }
+    ],
+    "DEP-14": [
+      {
+        "id": "DEP-14:0",
+        "source": "browser",
+        "target": "extdns",
+        "label": "DNS 조회",
+        "labelKo": "DNS 조회",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "DNS는 공개 접속 주소를 반환할 뿐 고객 HTTPS 패킷을 중계하지 않습니다."
+      },
+      {
+        "id": "DEP-14:1",
+        "source": "browser",
+        "target": "edgefw",
+        "label": "공인 IP:443",
+        "labelKo": "공인 IP:443",
+        "kind": "업무 데이터 통신",
+        "kindCode": "D",
+        "explanation": "고객은 DNS에서 반환받은 공인 주소로 연결합니다."
+      },
+      {
+        "id": "DEP-14:2",
+        "source": "edgefw",
+        "target": "router",
+        "label": "10.10.20.200:443",
+        "labelKo": "10.10.20.200:443",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "방화벽이 외부에서 확보한 공인 주소를 MetalLB가 할당한 사설 VIP로 DNAT합니다. 외부 LB는 이 대안에 포함하지 않습니다."
+      },
+      {
+        "id": "DEP-14:3",
+        "source": "ippool",
+        "target": "mlbctrl",
+        "label": "주소 풀 참조",
+        "labelKo": "주소 풀 참조",
+        "kind": "논리 관계",
+        "kindCode": "L",
+        "explanation": "Controller가 예약된 주소 풀의 사용 가능한 IP를 선택합니다."
+      },
+      {
+        "id": "DEP-14:4",
+        "source": "mlbctrl",
+        "target": "lbsvc",
+        "label": "VIP 할당·상태 기록",
+        "labelKo": "VIP 할당·상태 기록",
+        "kind": "관리 API 요청·변경",
+        "kindCode": "A",
+        "explanation": "Controller가 LoadBalancer Service에 주소를 할당해 상태를 기록합니다. 실제 패킷은 처리하지 않습니다."
+      },
+      {
+        "id": "DEP-14:5",
+        "source": "lbsvc",
+        "target": "mlbspeaker",
+        "label": "Service 상태 관측",
+        "labelKo": "Service 상태 관측",
+        "kind": "상태 관측",
+        "kindCode": "O",
+        "explanation": "Speaker가 Service 및 EndpointSlice, 노드 상태 등을 관측하여 광고 적격성을 판단합니다."
+      },
+      {
+        "id": "DEP-14:6",
+        "source": "l2adv",
+        "target": "mlbspeaker",
+        "label": "광고 설정",
+        "labelKo": "광고 설정",
+        "kind": "실행·설정",
+        "kindCode": "C",
+        "explanation": "광고 CRD는 해당 VIP에 어떤 프로토콜을 사용하여 광고할지 설정합니다."
+      },
+      {
+        "id": "DEP-14:7",
+        "source": "l2adv",
+        "target": "mlbspeaker2",
+        "label": "광고 설정",
+        "labelKo": "광고 설정",
+        "kind": "실행·설정",
+        "kindCode": "C",
+        "explanation": "동일 설정을 관측하지만 광고 참여 여부는 Service 정책과 노드 적격 조건에 따라 결정됩니다."
+      },
+      {
+        "id": "DEP-14:8",
+        "source": "mlbspeaker",
+        "target": "router",
+        "label": "ARP 응답",
+        "labelKo": "ARP 응답",
+        "kind": "상태 관측",
+        "kindCode": "O",
+        "explanation": "선출된 WK-04 Speaker가 IPv4 VIP에 대한 ARP 요청에 노드 MAC으로 응답합니다. Speaker가 HTTPS 패킷을 직접 프록시하지 않습니다."
+      },
+      {
+        "id": "DEP-14:9",
+        "source": "router",
+        "target": "switch",
+        "label": "VIP 목적지 · 노드 MAC",
+        "labelKo": "VIP 목적지 · 노드 MAC",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "라우터가 ARP로 찾은 VIP의 노드 MAC으로 프레임을 보냅니다."
+      },
+      {
+        "id": "DEP-14:10",
+        "source": "switch",
+        "target": "ingressnode",
+        "label": "선출 노드 MAC",
+        "labelKo": "선출 노드 MAC",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "스위치가 Ethernet 목적지 MAC에 따라 WK-04의 NIC에 프레임을 전달합니다. VIP 자체는 아직 DNAT되지 않았습니다."
+      },
+      {
+        "id": "DEP-14:11",
+        "source": "ingressnode",
+        "target": "gwd",
+        "label": "Service DNAT :8443",
+        "labelKo": "Service DNAT :8443",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "VIP:443로 들어온 데이터가 노드의 Service 전달 규칙을 통해 Gateway Pod 10.244.4.20:8443으로 변환됩니다. Speaker는 실제 데이터 경로가 아닙니다."
+      },
+      {
+        "id": "DEP-14:12",
+        "source": "gwd",
+        "target": "shop",
+        "label": "HTTP · Web Service",
+        "labelKo": "HTTP · Web Service",
+        "kind": "업무 데이터 통신",
+        "kindCode": "D",
+        "explanation": "Gateway Proxy가 TLS를 종료하고 새 HTTP 연결로 Web Service의 정상 Nginx 백엔드에 요청을 전달합니다."
+      }
+    ],
+    "DEP-15": [
+      {
+        "id": "DEP-15:0",
+        "source": "browser",
+        "target": "extdns",
+        "label": "DNS 조회",
+        "labelKo": "DNS 조회",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "DNS는 공개 접속 주소를 반환할 뿐 고객 HTTPS 패킷을 중계하지 않습니다."
+      },
+      {
+        "id": "DEP-15:1",
+        "source": "browser",
+        "target": "edgefw",
+        "label": "공인 IP:443",
+        "labelKo": "공인 IP:443",
+        "kind": "업무 데이터 통신",
+        "kindCode": "D",
+        "explanation": "고객은 DNS에서 반환받은 공인 주소로 연결합니다."
+      },
+      {
+        "id": "DEP-15:2",
+        "source": "edgefw",
+        "target": "router",
+        "label": "10.10.40.200:443",
+        "labelKo": "10.10.40.200:443",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "방화벽이 외부에서 확보한 공인 주소를 MetalLB가 할당한 사설 VIP로 DNAT합니다. 외부 LB는 이 대안에 포함하지 않습니다."
+      },
+      {
+        "id": "DEP-15:3",
+        "source": "ippool",
+        "target": "mlbctrl",
+        "label": "주소 풀 참조",
+        "labelKo": "주소 풀 참조",
+        "kind": "논리 관계",
+        "kindCode": "L",
+        "explanation": "Controller가 예약된 주소 풀의 사용 가능한 IP를 선택합니다."
+      },
+      {
+        "id": "DEP-15:4",
+        "source": "mlbctrl",
+        "target": "lbsvc",
+        "label": "VIP 할당·상태 기록",
+        "labelKo": "VIP 할당·상태 기록",
+        "kind": "관리 API 요청·변경",
+        "kindCode": "A",
+        "explanation": "Controller가 LoadBalancer Service에 주소를 할당해 상태를 기록합니다. 실제 패킷은 처리하지 않습니다."
+      },
+      {
+        "id": "DEP-15:5",
+        "source": "lbsvc",
+        "target": "mlbspeaker",
+        "label": "Service 상태 관측",
+        "labelKo": "Service 상태 관측",
+        "kind": "상태 관측",
+        "kindCode": "O",
+        "explanation": "Speaker가 Service 및 EndpointSlice, 노드 상태 등을 관측하여 광고 적격성을 판단합니다."
+      },
+      {
+        "id": "DEP-15:6",
+        "source": "bgpadv",
+        "target": "mlbspeaker",
+        "label": "광고 설정",
+        "labelKo": "광고 설정",
+        "kind": "실행·설정",
+        "kindCode": "C",
+        "explanation": "광고 CRD는 해당 VIP에 어떤 프로토콜을 사용하여 광고할지 설정합니다."
+      },
+      {
+        "id": "DEP-15:7",
+        "source": "bgpadv",
+        "target": "mlbspeaker2",
+        "label": "광고 설정",
+        "labelKo": "광고 설정",
+        "kind": "실행·설정",
+        "kindCode": "C",
+        "explanation": "동일 설정을 관측하지만 광고 참여 여부는 Service 정책과 노드 적격 조건에 따라 결정됩니다."
+      },
+      {
+        "id": "DEP-15:8",
+        "source": "mlbspeaker",
+        "target": "router",
+        "label": "BGP VIP 광고",
+        "labelKo": "BGP VIP 광고",
+        "kind": "상태 관측",
+        "kindCode": "O",
+        "explanation": "WK-04 Speaker가 BGP 세션을 통해 VIP 경로를 광고합니다. TCP 179는 BGP 제어 세션이며 고객 TCP 443과 구분합니다."
+      },
+      {
+        "id": "DEP-15:9",
+        "source": "bgppeer",
+        "target": "mlbspeaker2",
+        "label": "피어 설정",
+        "labelKo": "피어 설정",
+        "kind": "실행·설정",
+        "kindCode": "C",
+        "explanation": "BGPPeer로 피어 IP와 ASN을 설정합니다. 실제 라우터의 수락 정책이 필요합니다."
+      },
+      {
+        "id": "DEP-15:10",
+        "source": "mlbspeaker2",
+        "target": "router",
+        "label": "추가 BGP 광고",
+        "labelKo": "추가 BGP 광고",
+        "kind": "상태 관측",
+        "kindCode": "O",
+        "explanation": "적격 WK-03의 경로도 광고될 수 있습니다. 라우터가 수락한 equal-cost 경로가 있으면 ECMP로 연결을 분산할 수 있습니다."
+      },
+      {
+        "id": "DEP-15:11",
+        "source": "router",
+        "target": "ingressnode",
+        "label": "VIP 패킷 → WK-04",
+        "labelKo": "VIP 패킷 → WK-04",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "라우터가 수신한 경로 중 next hop을 선택합니다. 목적지 IP는 아직 Service VIP입니다."
+      },
+      {
+        "id": "DEP-15:12",
+        "source": "router",
+        "target": "ingressnode2",
+        "label": "다른 next hop 가능",
+        "labelKo": "다른 next hop 가능",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "ECMP와 적격 조건이 만족된 경우 별도 연결은 WK-03을 next hop으로 사용할 수 있습니다. 동일 연결의 패킷을 의도적으로 임의 분산한다는 의미는 아닙니다."
+      },
+      {
+        "id": "DEP-15:13",
+        "source": "ingressnode",
+        "target": "gwd",
+        "label": "Service DNAT :8443",
+        "labelKo": "Service DNAT :8443",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "VIP:443로 들어온 데이터가 노드의 Service 전달 규칙을 통해 Gateway Pod 10.244.4.20:8443으로 변환됩니다. Speaker는 실제 데이터 경로가 아닙니다."
+      },
+      {
+        "id": "DEP-15:14",
+        "source": "ingressnode2",
+        "target": "gwd",
+        "label": "Cluster 정책 · 원격 Pod",
+        "labelKo": "Cluster 정책 · 원격 Pod",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "externalTrafficPolicy: Cluster 예시에서 WK-03은 원격 Gateway Pod로 전달할 수 있습니다. Local 정책이라면 정상 로컬 엔드포인트가 있어야 합니다."
+      },
+      {
+        "id": "DEP-15:15",
+        "source": "gwd",
+        "target": "shop",
+        "label": "HTTP · Web Service",
+        "labelKo": "HTTP · Web Service",
+        "kind": "업무 데이터 통신",
+        "kindCode": "D",
+        "explanation": "Gateway Proxy가 TLS를 종료하고 새 HTTP 연결로 Web Service의 정상 Nginx 백엔드에 요청을 전달합니다."
+      }
+    ],
+    "DEP-16": [
+      {
+        "id": "DEP-16:0",
+        "source": "browser",
+        "target": "extdns",
+        "label": "DNS 조회",
+        "labelKo": "DNS 조회",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "공개 DNS는 AWS NLB의 DNS 이름을 Alias/CNAME 등으로 연결합니다. 주소는 클라우드가 관리하며 예시 이름과 IP는 실제 배포 값이 아닙니다."
+      },
+      {
+        "id": "DEP-16:1",
+        "source": "browser",
+        "target": "cloudl4",
+        "label": "HTTPS / TCP :443",
+        "labelKo": "HTTPS / TCP :443",
+        "kind": "업무 데이터 통신",
+        "kindCode": "D",
+        "explanation": "브라우저는 DNS가 해석한 공개 NLB 주소로 별도 연결합니다."
+      },
+      {
+        "id": "DEP-16:2",
+        "source": "lbsvc",
+        "target": "cloudctrl",
+        "label": "Service 관측",
+        "labelKo": "Service 관측",
+        "kind": "상태 관측",
+        "kindCode": "O",
+        "explanation": "지원 컨트롤러가 LoadBalancer Service를 관측합니다."
+      },
+      {
+        "id": "DEP-16:3",
+        "source": "cloudctrl",
+        "target": "cloudl4",
+        "label": "Cloud API로 LB 구성",
+        "labelKo": "Cloud API로 LB 구성",
+        "kind": "실행·설정",
+        "kindCode": "C",
+        "explanation": "Controller가 클라우드 API로 LB, Listener, Target Group, health check를 설정합니다. 실제 패킷을 처리하지 않습니다."
+      },
+      {
+        "id": "DEP-16:4",
+        "source": "cloudpolicy",
+        "target": "cloudl4",
+        "label": "허용 정책 적용",
+        "labelKo": "허용 정책 적용",
+        "kind": "의존·물리 배치",
+        "kindCode": "P",
+        "explanation": "보안 그룹 및 방화벽 규칙과 라우팅을 구성합니다. 보안 정책을 독립 패킷 프록시로 간주하지 않습니다."
+      },
+      {
+        "id": "DEP-16:5",
+        "source": "cloudl4",
+        "target": "insttarget",
+        "label": "A · 노드 대상",
+        "labelKo": "A · 노드 대상",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "Instance target 모드에서는 정상 노드의 NodePort를 Target Group에 등록합니다."
+      },
+      {
+        "id": "DEP-16:6",
+        "source": "insttarget",
+        "target": "cloudnode",
+        "label": "NodePort",
+        "labelKo": "NodePort",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "노드 커널이 Service의 정상 Pod로 전달합니다."
+      },
+      {
+        "id": "DEP-16:7",
+        "source": "cloudnode",
+        "target": "gwd",
+        "label": "Pod 전달",
+        "labelKo": "Pod 전달",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "NodePort 전달 구현이 Gateway Pod의 실제 포트로 연결합니다."
+      },
+      {
+        "id": "DEP-16:8",
+        "source": "cloudl4",
+        "target": "iptarget",
+        "label": "B · Pod IP 대상",
+        "labelKo": "B · Pod IP 대상",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "IP target 모드는 클라우드 네트워크가 직접 라우팅 가능한 Pod 주소를 등록합니다. 임의의 overlay CIDR 접근을 가정하지 않습니다."
+      },
+      {
+        "id": "DEP-16:9",
+        "source": "iptarget",
+        "target": "gwd",
+        "label": "NodePort 생략",
+        "labelKo": "NodePort 생략",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "LB의 목적지 주소가 Pod IP이므로 NodePort 전달 단계가 필요하지 않습니다. 기반 VPC 및 노드 네트워크는 이용합니다."
+      },
+      {
+        "id": "DEP-16:10",
+        "source": "gwd",
+        "target": "shop",
+        "label": "HTTP 요청",
+        "labelKo": "HTTP 요청",
+        "kind": "업무 데이터 통신",
+        "kindCode": "D",
+        "explanation": "Gateway Proxy가 TLS를 종료하고 새 HTTP 연결로 Web Service의 정상 Nginx 백엔드에 요청을 전달합니다."
+      }
+    ],
+    "DEP-17": [
+      {
+        "id": "DEP-17:0",
+        "source": "browser",
+        "target": "extdns",
+        "label": "DNS 조회",
+        "labelKo": "DNS 조회",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "공개 DNS 레코드가 인터넷용 ALB의 DNS 이름을 가리킵니다."
+      },
+      {
+        "id": "DEP-17:1",
+        "source": "browser",
+        "target": "cloudl7",
+        "label": "HTTPS :443",
+        "labelKo": "HTTPS :443",
+        "kind": "업무 데이터 통신",
+        "kindCode": "D",
+        "explanation": "DNS로 해석된 클라우드 ALB 주소에 브라우저가 HTTPS 연결을 맺습니다."
+      },
+      {
+        "id": "DEP-17:2",
+        "source": "cloudpolicy",
+        "target": "cloudl7",
+        "label": "보안 정책",
+        "labelKo": "보안 정책",
+        "kind": "의존·물리 배치",
+        "kindCode": "P",
+        "explanation": "보안 그룹과 라우팅이 ALB와 대상 연결을 허용하도록 구성합니다. WAF 등은 별도 선택 사항입니다."
+      },
+      {
+        "id": "DEP-17:3",
+        "source": "httpconfig",
+        "target": "cloudctrl",
+        "label": "설정 관측",
+        "labelKo": "설정 관측",
+        "kind": "상태 관측",
+        "kindCode": "O",
+        "explanation": "Ingress를 컨트롤러가 관측하고 참조 Service의 정상 엔드포인트를 확인합니다."
+      },
+      {
+        "id": "DEP-17:4",
+        "source": "cloudctrl",
+        "target": "cloudl7",
+        "label": "LB·Listener·Target 설정",
+        "labelKo": "LB·Listener·Target 설정",
+        "kind": "실행·설정",
+        "kindCode": "C",
+        "explanation": "Controller는 Cloud API를 통해 ALB 리스너, Host/Path 규칙 및 정상 대상을 구성합니다."
+      },
+      {
+        "id": "DEP-17:5",
+        "source": "cloudl7",
+        "target": "web",
+        "label": "HTTP → Pod IP",
+        "labelKo": "HTTP → Pod IP",
+        "kind": "업무 데이터 통신",
+        "kindCode": "D",
+        "explanation": "ALB가 TLS 종료 후 새 HTTP 연결을 정상 Web Pod IP에 전달하는 예시입니다. backend protocol을 HTTPS로 설정하는 구성도 가능합니다."
+      },
+      {
+        "id": "DEP-17:6",
+        "source": "web",
+        "target": "app",
+        "label": "API :8080",
+        "labelKo": "API :8080",
+        "kind": "업무 데이터 통신",
+        "kindCode": "D",
+        "explanation": "Nginx가 /api 경로를 내부 API Service에 전달하고 선택된 Java API Pod가 HTTP 요청을 처리합니다."
+      },
+      {
+        "id": "DEP-17:7",
+        "source": "app",
+        "target": "pg",
+        "label": "SQL :5432",
+        "labelKo": "SQL :5432",
+        "kind": "저장·합의",
+        "kindCode": "S",
+        "explanation": "Java API가 내부 PostgreSQL Service 또는 설정된 DB 주소의 TCP 5432에 별도 SQL 연결을 맺습니다."
+      }
+    ],
+    "DEP-12": [
+      {
+        "id": "DEP-12:0",
+        "source": "browser",
+        "target": "extdns",
+        "label": "DNS 조회",
+        "labelKo": "DNS 조회",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "DNS는 공개 접속 주소를 반환할 뿐 고객 HTTPS 패킷을 중계하지 않습니다."
+      },
+      {
+        "id": "DEP-12:1",
+        "source": "browser",
+        "target": "edgefw",
+        "label": "공인 IP:443",
+        "labelKo": "공인 IP:443",
+        "kind": "업무 데이터 통신",
+        "kindCode": "D",
+        "explanation": "고객은 공개 주소로 HTTPS 연결을 시작합니다."
+      },
+      {
+        "id": "DEP-12:2",
+        "source": "edgefw",
+        "target": "extlb",
+        "label": "DNAT · 사설 LB",
+        "labelKo": "DNAT · 사설 LB",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "방화벽은 허용된 TCP 443 연결의 목적지를 공인 IP에서 사설 주소로 DNAT합니다. 실제 인터넷 라우팅과 반환 경로 및 NAT 정책은 별도로 구성되어야 합니다."
+      },
+      {
+        "id": "DEP-12:3",
+        "source": "extlb",
+        "target": "nodeport",
+        "label": "TCP 30443",
+        "labelKo": "TCP 30443",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "외부 L4 LB의 backend pool은 WK-04의 10.10.20.14:30443입니다. 예시에서는 단일 Gateway가 있는 노드로 전달하며 TLS를 종료하지 않습니다. HA 구성에는 여러 정상 백엔드와 헬스 체크가 필요합니다."
+      },
+      {
+        "id": "DEP-12:4",
+        "source": "ops",
+        "target": "apilb",
+        "label": "관리 :6443",
+        "labelKo": "관리 :6443",
+        "kind": "관리 API 요청·변경",
+        "kindCode": "A",
+        "explanation": "운영자는 허용된 관리망으로 API LB에 연결합니다. 고객 공개 주소와 다릅니다."
+      },
+      {
+        "id": "DEP-12:5",
+        "source": "apilb",
+        "target": "api",
+        "label": "API backend",
+        "labelKo": "API backend",
+        "kind": "관리 API 요청·변경",
+        "kindCode": "A",
+        "explanation": "API LB는 정상 CP API Server로 관리 요청을 전달합니다. 네트워크 간 방화벽이 필요한 포트를 허용해야 합니다."
+      },
+      {
+        "id": "DEP-12:6",
+        "source": "nodeport",
+        "target": "gwd",
+        "label": "커널 DNAT",
+        "labelKo": "커널 DNAT",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "NodePort를 받은 Linux 커널이 kube-proxy가 구성한 iptables 규칙으로 정상 Gateway Pod 10.244.4.20:8443에 목적지를 변환합니다. NodePort는 주소·포트와 전달 규칙이며 별도 프록시 프로세스가 아닙니다."
+      },
+      {
+        "id": "DEP-12:7",
+        "source": "gwd",
+        "target": "shop",
+        "label": "HTTP",
+        "labelKo": "HTTP",
+        "kind": "업무 데이터 통신",
+        "kindCode": "D",
+        "explanation": "Gateway Proxy가 TLS를 종료하고 새 HTTP 연결로 Web Service의 정상 Nginx 백엔드에 요청을 전달합니다."
+      },
+      {
+        "id": "DEP-12:8",
+        "source": "shop",
+        "target": "store",
+        "label": "볼륨 I/O · 백업",
+        "labelKo": "볼륨 I/O · 백업",
+        "kind": "저장·합의",
+        "kindCode": "S",
+        "explanation": "DB Pod의 실제 영속 볼륨은 외부 저장소망의 백엔드를 사용할 수 있습니다. 외부 DB는 기본 구성에 포함되지 않습니다."
       }
     ]
   }

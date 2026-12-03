@@ -92,3 +92,7 @@ Classic C1-01, C1-02, SL-01 and C2-06 now illustrate one on-premises reference d
 ### Public build: classic only
 
 The experimental implementation and its regression tests are preserved. The default `python scripts/build_learning.py` omits its UI and assets, so the published index has no version-switching tabs and only shows the classic Atlas. Use `python scripts/build_learning.py --experimental` for local comparison, then rebuild without the flag before publishing. CI tests both configurations.
+
+## External network ingress patterns
+
+Default reference: public DNS → firewall DNAT → external L4 load balancer → Worker NodePort → Gateway Pod. No MetalLB in the baseline. DEP-13–17 compare the baseline, MetalLB L2, MetalLB BGP, cloud L4 (AWS NLB instance/IP targets), and cloud L7 (AWS ALB IP target, without a required internal proxy). DEP-12 and DYN-10 now show concrete addresses and forwarding steps. DNS is not on the customer data path. All addresses and names are illustrative; cloud Pod addressing is provider-specific. Existing classic deployment and experiments are retained, with the experimental build still opt-in. DYN-10 step indices changed because previously omitted hops are now explicit.

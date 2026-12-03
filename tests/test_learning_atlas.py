@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parents[1]
 m=json.loads((root/"data.json").read_text())
 e=json.loads((root/"content/elements-v3.json").read_text())["records"]
 r=json.loads((root/"content/relationships.json").read_text())["records"]
-assert len(m["views"])==71 and len(e)==197 and set(e)==set(m["elements"])
+assert len(m["views"])==76 and len(e)==220 and set(e)==set(m["elements"])
 for v in m["views"]:
     a=v.get("edges") if v["typ"]=="graph" else v.get("steps") if v["typ"]=="sequence" else None
     if a is not None:
@@ -21,8 +21,8 @@ with sync_playwright() as p:
     page.on("pageerror",lambda error:errors.append(str(error)))
     page.goto((root/"index.html").as_uri())
     page.wait_for_function("window.atlasV3 && window.atlasV3.version===3")
-    assert page.evaluate("window.atlasV3.coverage")==441
-    assert page.evaluate("window.atlasV3.elements")==197
+    assert page.evaluate("window.atlasV3.coverage")==513
+    assert page.evaluate("window.atlasV3.elements")==220
     assert not page.locator("#modal").evaluate("(e)=>e.open")
     assert page.locator(".atlas-gnb, #exp-atlas").count()==0
     assert page.evaluate("typeof window.atlasExperimental === 'undefined'")
@@ -48,10 +48,23 @@ with sync_playwright() as p:
       }
       return counts;
     }""")
-    assert result["views"]==71 and result["edges"]==285 and result["steps"]==156 and result["instances"]>30,result
+    assert result["views"]==76 and result["edges"]==351 and result["steps"]==162 and result["instances"]>30,result
     for id in ["C1-01","C1-02","SL-01","C2-06"]:
         page.evaluate("id=>go(id)",id)
         assert page.locator("#world svg[data-context-layout]").count()==1
+    for id in ["DEP-12","DEP-13","DEP-14","DEP-15","DEP-16","DEP-17"]:
+        page.evaluate("id=>go(id)",id)
+        assert page.locator("#world svg[data-context-layout]").count()==1
+    page.evaluate("go('C1-02')")
+    assert page.locator("#world [data-node='nodeport']").count()==1
+    page.evaluate("select({type:'node',key:'nodeport'})")
+    assert "30443" in page.locator("#detail-content").inner_text()
+    page.evaluate("go('DYN-10');setStep(4)")
+    assert "30443" in page.locator("#v3-state").inner_text()
+    page.evaluate("go('DEP-14')")
+    assert page.locator("#world [data-node='mlbspeaker']").count()==1
+    page.evaluate("go('DEP-17')")
+    assert page.locator("#world [data-node='gwd']").count()==0
     page.evaluate("go('C1-02')")
     assert page.locator("#world [data-node='pg']").count()==1
     assert page.locator("#world [data-node='edgefw']").count()==1
