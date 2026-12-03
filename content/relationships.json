@@ -1,0 +1,3141 @@
+{
+  "version": 2,
+  "notes": "원본 모델의 관계 및 단계별 ID와 정렬 순서를 고정하여 직접 작성한 해설. 공식 문서와 원본 장별 참고 자료는 기존 데이터 모델을 참조. 수작업 독립 기술 검수는 별도 필요.",
+  "records": {
+    "C1-01": [
+      {
+        "id": "C1-01:0",
+        "source": "ops",
+        "target": "k8s",
+        "label": "Manages workloads [HTTPS]",
+        "explanation": "운영자가 HTTPS API로 배포나 설정을 변경합니다. 고객 요청과는 별개입니다."
+      },
+      {
+        "id": "C1-01:1",
+        "source": "user",
+        "target": "shop",
+        "label": "Browses / orders [HTTPS]",
+        "explanation": "고객이 HTTPS로 상품을 조회하거나 주문합니다. 업무 로직은 쇼핑몰이 처리합니다."
+      },
+      {
+        "id": "C1-01:2",
+        "source": "k8s",
+        "target": "shop",
+        "label": "Orchestrates workload lifecycle",
+        "explanation": "쿠버네티스가 앱의 배치·복제·복구를 관리합니다. 상품 조회 자체를 처리하지 않습니다."
+      },
+      {
+        "id": "C1-01:3",
+        "source": "k8s",
+        "target": "reg",
+        "label": "Pulls OCI images [HTTPS]",
+        "explanation": "노드의 컨테이너 런타임이 Registry에서 이미지와 레이어를 내려받습니다."
+      },
+      {
+        "id": "C1-01:4",
+        "source": "k8s",
+        "target": "store",
+        "label": "Provisions storage [driver API]",
+        "explanation": "볼륨 요청을 받은 저장소 드라이버가 외부 저장소에 공급을 요청합니다. 모든 구성에 필요한 것은 아닙니다."
+      },
+      {
+        "id": "C1-01:5",
+        "source": "k8s",
+        "target": "idp",
+        "label": "Validates identity (optional)",
+        "explanation": "OIDC를 사용하는 경우 API Server가 외부 인증 제공자의 서명과 발급자 정보를 검증합니다."
+      },
+      {
+        "id": "C1-01:6",
+        "source": "monitor",
+        "target": "k8s",
+        "label": "Observes health [API / metrics]",
+        "explanation": "모니터링 시스템이 API 또는 메트릭 엔드포인트에서 상태를 읽어 경보를 생성합니다."
+      }
+    ],
+    "C1-02": [
+      {
+        "id": "C1-02:0",
+        "source": "user",
+        "target": "shop",
+        "label": "Uses service [HTTPS]",
+        "explanation": "고객의 웹 요청이 쇼핑몰 애플리케이션으로 전달됩니다."
+      },
+      {
+        "id": "C1-02:1",
+        "source": "user",
+        "target": "extdns",
+        "label": "Resolves shop.example.test [DNS]",
+        "explanation": "고객 측 DNS 리졸버가 도메인 이름을 서비스 주소로 해석합니다. 이후 HTTPS 연결은 별도입니다."
+      },
+      {
+        "id": "C1-02:2",
+        "source": "ops",
+        "target": "shop",
+        "label": "Operates application",
+        "explanation": "운영자가 앱의 버전과 설정, 배포 상태를 관리합니다."
+      },
+      {
+        "id": "C1-02:3",
+        "source": "k8s",
+        "target": "shop",
+        "label": "Hosts / manages workloads",
+        "explanation": "쿠버네티스가 쇼핑몰 프로그램의 실행 환경을 제공하고 선언된 상태를 유지합니다."
+      },
+      {
+        "id": "C1-02:4",
+        "source": "shop",
+        "target": "extdb",
+        "label": "Reads / writes (alternative) [SQL]",
+        "explanation": "외부 DB를 선택한 경우 앱이 SQL로 상품·주문 데이터를 읽고 기록합니다."
+      },
+      {
+        "id": "C1-02:5",
+        "source": "ci",
+        "target": "reg",
+        "label": "Publishes image [OCI]",
+        "explanation": "CI가 빌드한 이미지 레이어와 manifest를 Registry에 발행합니다."
+      },
+      {
+        "id": "C1-02:6",
+        "source": "ci",
+        "target": "k8s",
+        "label": "Applies manifests [HTTPS]",
+        "explanation": "CD가 매니페스트를 Kubernetes API에 제출합니다. 적용 성공과 앱 준비 완료는 다릅니다."
+      }
+    ],
+    "SL-01": [
+      {
+        "id": "SL-01:0",
+        "source": "user",
+        "target": "extdns",
+        "label": "DNS query",
+        "explanation": "도메인에 대응하는 IP 주소를 DNS에 질의합니다."
+      },
+      {
+        "id": "SL-01:1",
+        "source": "user",
+        "target": "extlb",
+        "label": "HTTPS :443",
+        "explanation": "DNS에서 얻은 서비스 진입 주소의 TCP 443에 HTTPS 연결을 시작합니다."
+      },
+      {
+        "id": "SL-01:2",
+        "source": "extlb",
+        "target": "shop",
+        "label": "Forwards service traffic",
+        "explanation": "서비스 LB가 설정된 정상 백엔드로 고객 트래픽을 전달합니다."
+      },
+      {
+        "id": "SL-01:3",
+        "source": "ops",
+        "target": "apilb",
+        "label": "HTTPS :6443",
+        "explanation": "운영자가 관리 API의 TCP 6443 진입점으로 연결합니다."
+      },
+      {
+        "id": "SL-01:4",
+        "source": "apilb",
+        "target": "k8s",
+        "label": "Forwards API traffic",
+        "explanation": "API LB가 관리 요청을 정상 API Server 인스턴스로 전달합니다."
+      },
+      {
+        "id": "SL-01:5",
+        "source": "ci",
+        "target": "reg",
+        "label": "Push image",
+        "explanation": "CI가 빌드한 컨테이너 이미지를 Registry에 올립니다."
+      },
+      {
+        "id": "SL-01:6",
+        "source": "ci",
+        "target": "k8s",
+        "label": "Apply manifests",
+        "explanation": "CD가 원하는 리소스 상태를 API에 등록합니다."
+      },
+      {
+        "id": "SL-01:7",
+        "source": "k8s",
+        "target": "reg",
+        "label": "Pull image",
+        "explanation": "실제로는 배정 노드의 런타임이 필요한 이미지를 내려받습니다."
+      },
+      {
+        "id": "SL-01:8",
+        "source": "k8s",
+        "target": "shop",
+        "label": "Manage workload",
+        "explanation": "쿠버네티스가 앱 실행 상태를 목표와 비교하고 조정합니다."
+      },
+      {
+        "id": "SL-01:9",
+        "source": "shop",
+        "target": "store",
+        "label": "Persistent data I/O",
+        "explanation": "앱 또는 DB가 볼륨이나 저장소를 통해 데이터를 읽고 기록합니다."
+      },
+      {
+        "id": "SL-01:10",
+        "source": "monitor",
+        "target": "k8s",
+        "label": "Observe",
+        "explanation": "모니터링이 상태·메트릭을 관측합니다. 실제 수집 방법은 제품별로 다릅니다."
+      },
+      {
+        "id": "SL-01:11",
+        "source": "shop",
+        "target": "backup",
+        "label": "Backup data",
+        "explanation": "업무 데이터의 백업 사본을 별도 저장소에 보관합니다. etcd 백업과는 다른 대상입니다."
+      }
+    ],
+    "C2-01": [
+      {
+        "id": "C2-01:0",
+        "source": "ops",
+        "target": "api",
+        "label": "Manage [HTTPS]",
+        "explanation": "운영자가 관리 API로 리소스를 생성·조회·변경합니다."
+      },
+      {
+        "id": "C2-01:1",
+        "source": "api",
+        "target": "etcd",
+        "label": "Read / write [gRPC TLS]",
+        "explanation": "API Server 저장 계층이 TLS gRPC로 etcd에 객체 상태를 읽거나 기록합니다."
+      },
+      {
+        "id": "C2-01:2",
+        "source": "cm",
+        "target": "api",
+        "label": "List/watch; update [HTTPS]",
+        "explanation": "Controller가 List/Watch로 객체를 읽고 목표와 차이가 있으면 API에 변경을 요청합니다."
+      },
+      {
+        "id": "C2-01:3",
+        "source": "sched",
+        "target": "api",
+        "label": "Watch; bind [HTTPS]",
+        "explanation": "Scheduler가 미배정 Pod와 Node를 관측하고 선택한 Node를 Binding에 기록합니다."
+      },
+      {
+        "id": "C2-01:4",
+        "source": "kl",
+        "target": "api",
+        "label": "Watch; report [HTTPS]",
+        "explanation": "kubelet이 배정된 Pod를 관측하고 실제 상태와 Lease 등을 보고합니다."
+      },
+      {
+        "id": "C2-01:5",
+        "source": "kl",
+        "target": "ct",
+        "label": "CRI [gRPC / Unix socket]",
+        "explanation": "kubelet이 로컬 CRI 소켓을 통해 런타임에 Sandbox·컨테이너 관리를 요청합니다."
+      },
+      {
+        "id": "C2-01:6",
+        "source": "proxy",
+        "target": "api",
+        "label": "Watch Services / EndpointSlices",
+        "explanation": "kube-proxy가 Service와 EndpointSlice를 읽어 커널 전달 규칙을 갱신합니다."
+      },
+      {
+        "id": "C2-01:7",
+        "source": "felix",
+        "target": "api",
+        "label": "Watch network state",
+        "explanation": "Felix가 네트워크 정책과 엔드포인트 상태를 관측합니다."
+      },
+      {
+        "id": "C2-01:8",
+        "source": "dns",
+        "target": "api",
+        "label": "Watch DNS objects",
+        "explanation": "CoreDNS가 서비스와 엔드포인트 등 DNS 해석에 필요한 API 객체를 관측합니다."
+      },
+      {
+        "id": "C2-01:9",
+        "source": "ct",
+        "target": "reg",
+        "label": "Pull OCI [HTTPS]",
+        "explanation": "containerd가 필요한 이미지 콘텐츠를 Registry에서 HTTPS로 가져옵니다."
+      },
+      {
+        "id": "C2-01:10",
+        "source": "csic",
+        "target": "store",
+        "label": "Manage volumes [driver API]",
+        "explanation": "CSI Controller가 저장소 백엔드에 볼륨 생성·연결을 요청합니다. 연결 필요 여부는 구현에 따릅니다."
+      },
+      {
+        "id": "C2-01:11",
+        "source": "kl",
+        "target": "csin",
+        "label": "CSI [gRPC]",
+        "explanation": "kubelet이 CSI 노드 소켓으로 볼륨 준비와 게시를 요청합니다."
+      },
+      {
+        "id": "C2-01:12",
+        "source": "gwc",
+        "target": "api",
+        "label": "Watch routes",
+        "explanation": "Gateway Controller가 Gateway와 Route 등 관련 객체 변경을 읽습니다."
+      },
+      {
+        "id": "C2-01:13",
+        "source": "gwc",
+        "target": "gwd",
+        "label": "Configure proxy [implementation API]",
+        "explanation": "Gateway Controller가 구현체별 방식으로 실제 프록시 설정을 갱신합니다."
+      },
+      {
+        "id": "C2-01:14",
+        "source": "metrics",
+        "target": "kl",
+        "label": "Scrape resource metrics",
+        "explanation": "Metrics Server가 kubelet의 자원 메트릭 엔드포인트를 조회합니다."
+      }
+    ],
+    "C2-02": [
+      {
+        "id": "C2-02:0",
+        "source": "kubectl",
+        "target": "api",
+        "label": "HTTPS API",
+        "explanation": "kubectl이 HTTPS API 요청을 제출합니다."
+      },
+      {
+        "id": "C2-02:1",
+        "source": "cm",
+        "target": "api",
+        "label": "Observe / reconcile",
+        "explanation": "Controller가 API 객체를 관측하고 자신의 책임에 해당하는 상태를 조정합니다."
+      },
+      {
+        "id": "C2-02:2",
+        "source": "sched",
+        "target": "api",
+        "label": "Observe / bind",
+        "explanation": "Scheduler가 미배정 Pod를 관측하고 실행 노드를 API에 기록합니다."
+      },
+      {
+        "id": "C2-02:3",
+        "source": "kl",
+        "target": "api",
+        "label": "Observe / update status",
+        "explanation": "kubelet이 배정 상태를 읽고 실제 Pod 상태 등을 API에 기록합니다."
+      },
+      {
+        "id": "C2-02:4",
+        "source": "api",
+        "target": "etcd",
+        "label": "gRPC TLS :2379",
+        "explanation": "API Server가 etcd의 클라이언트 포트 2379를 통해 객체 상태를 읽거나 기록합니다."
+      }
+    ],
+    "C2-03": [
+      {
+        "id": "C2-03:0",
+        "source": "kl",
+        "target": "api",
+        "label": "Watch assigned Pods",
+        "explanation": "kubelet이 자신에게 배정된 Pod의 변경을 관측합니다."
+      },
+      {
+        "id": "C2-03:1",
+        "source": "kl",
+        "target": "ct",
+        "label": "CRI gRPC",
+        "explanation": "kubelet이 CRI gRPC로 런타임의 이미지 및 컨테이너 기능을 호출합니다."
+      },
+      {
+        "id": "C2-03:2",
+        "source": "ct",
+        "target": "reg",
+        "label": "Pull image",
+        "explanation": "런타임이 Registry에서 필요한 이미지를 가져옵니다."
+      },
+      {
+        "id": "C2-03:3",
+        "source": "ct",
+        "target": "shim",
+        "label": "Runtime v2 / task RPC",
+        "explanation": "containerd가 runtime v2 인터페이스로 shim과 태스크를 관리합니다."
+      },
+      {
+        "id": "C2-03:4",
+        "source": "shim",
+        "target": "runc",
+        "label": "Create / start task",
+        "explanation": "shim이 runc 등 OCI 런타임을 통해 컨테이너 프로세스를 생성·시작합니다."
+      },
+      {
+        "id": "C2-03:5",
+        "source": "runc",
+        "target": "kernel",
+        "label": "Namespace / cgroup / exec",
+        "explanation": "runc가 Linux namespace와 cgroup을 설정하고 프로세스를 실행합니다."
+      },
+      {
+        "id": "C2-03:6",
+        "source": "ct",
+        "target": "cni",
+        "label": "CNI ADD / DEL",
+        "explanation": "런타임이 CNI ADD/DEL을 호출하여 Pod 네트워크를 구성하거나 제거합니다."
+      }
+    ],
+    "C2-04": [
+      {
+        "id": "C2-04:0",
+        "source": "proxy",
+        "target": "api",
+        "label": "Watch Service / EndpointSlice",
+        "explanation": "kube-proxy가 Service와 EndpointSlice 변경을 관측합니다."
+      },
+      {
+        "id": "C2-04:1",
+        "source": "felix",
+        "target": "api",
+        "label": "Watch network policy / state",
+        "explanation": "Felix가 정책과 엔드포인트 등 네트워크 상태를 관측합니다."
+      },
+      {
+        "id": "C2-04:2",
+        "source": "calctrl",
+        "target": "api",
+        "label": "Reconcile Calico resources",
+        "explanation": "Calico Controller가 관련 API 리소스의 상태를 조정합니다."
+      },
+      {
+        "id": "C2-04:3",
+        "source": "ct",
+        "target": "cni",
+        "label": "CNI ADD / DEL",
+        "explanation": "런타임이 CNI에 네트워크 생성 또는 정리를 요청합니다."
+      },
+      {
+        "id": "C2-04:4",
+        "source": "cni",
+        "target": "api",
+        "label": "Read Pod; allocate IP (Calico)",
+        "explanation": "Calico CNI/IPAM이 Pod 정보와 IPAM 상태를 읽고 주소를 할당합니다."
+      },
+      {
+        "id": "C2-04:5",
+        "source": "cni",
+        "target": "kernel",
+        "label": "Configure veth / route",
+        "explanation": "CNI가 veth와 주소, 경로 등 Linux 네트워크 상태를 설정합니다."
+      },
+      {
+        "id": "C2-04:6",
+        "source": "proxy",
+        "target": "rules",
+        "label": "Program Service rules",
+        "explanation": "kube-proxy가 Service VIP와 백엔드에 대응하는 전달 규칙을 커널에 반영합니다."
+      },
+      {
+        "id": "C2-04:7",
+        "source": "felix",
+        "target": "rules",
+        "label": "Program routes / policies",
+        "explanation": "Felix가 라우팅 및 정책 규칙을 커널에 반영합니다."
+      },
+      {
+        "id": "C2-04:8",
+        "source": "web",
+        "target": "rules",
+        "label": "TCP connection to API VIP",
+        "explanation": "Web Pod가 API의 Service VIP와 포트로 TCP 연결을 시작합니다."
+      },
+      {
+        "id": "C2-04:9",
+        "source": "rules",
+        "target": "app",
+        "label": "Forward to backend",
+        "explanation": "커널 데이터 경로가 선택된 백엔드 Pod IP로 패킷을 전달합니다."
+      },
+      {
+        "id": "C2-04:10",
+        "source": "web",
+        "target": "dns",
+        "label": "Resolve name [UDP/TCP :53]",
+        "explanation": "Web Pod가 CoreDNS 서비스의 UDP 또는 TCP 53으로 이름 조회를 보냅니다."
+      },
+      {
+        "id": "C2-04:11",
+        "source": "dns",
+        "target": "api",
+        "label": "Watch Services / EndpointSlices",
+        "explanation": "CoreDNS가 Service와 EndpointSlice 등을 관측하여 DNS 응답에 사용할 정보를 유지합니다."
+      },
+      {
+        "id": "C2-04:12",
+        "source": "dns",
+        "target": "updns",
+        "label": "Forward other names",
+        "explanation": "클러스터 외부 이름은 설정에 따라 상위 DNS로 전달합니다."
+      }
+    ],
+    "C2-05": [
+      {
+        "id": "C2-05:0",
+        "source": "prov",
+        "target": "api",
+        "label": "Watch PVC / create PV",
+        "explanation": "external-provisioner가 PVC를 관측하고 CSI 볼륨 공급 결과를 PV 객체에 기록합니다."
+      },
+      {
+        "id": "C2-05:1",
+        "source": "attach",
+        "target": "api",
+        "label": "Watch VolumeAttachment / report",
+        "explanation": "external-attacher가 VolumeAttachment를 관측하고 연결 결과를 API에 기록합니다."
+      },
+      {
+        "id": "C2-05:2",
+        "source": "prov",
+        "target": "csic",
+        "label": "CreateVolume [CSI gRPC]",
+        "explanation": "provisioner가 CSI Controller에 요구 용량·조건의 볼륨 생성을 요청합니다."
+      },
+      {
+        "id": "C2-05:3",
+        "source": "attach",
+        "target": "csic",
+        "label": "ControllerPublishVolume [CSI gRPC]",
+        "explanation": "attacher가 필요한 경우 CSI Controller에 특정 노드 연결을 요청합니다."
+      },
+      {
+        "id": "C2-05:4",
+        "source": "csic",
+        "target": "store",
+        "label": "Provision / attach [backend API]",
+        "explanation": "CSI 드라이버가 저장소 제품의 API를 호출하여 볼륨을 생성하거나 연결합니다."
+      },
+      {
+        "id": "C2-05:5",
+        "source": "registrar",
+        "target": "kl",
+        "label": "Register driver socket",
+        "explanation": "registrar가 드라이버의 소켓을 kubelet에 알려 사용 가능하게 합니다."
+      },
+      {
+        "id": "C2-05:6",
+        "source": "kl",
+        "target": "csin",
+        "label": "NodeStage / NodePublish [CSI gRPC]",
+        "explanation": "kubelet이 CSI Node RPC로 노드 준비 및 Pod 경로 게시를 요청합니다."
+      },
+      {
+        "id": "C2-05:7",
+        "source": "csin",
+        "target": "store",
+        "label": "Prepare / mount",
+        "explanation": "CSI Node 드라이버가 실제 장치나 파일시스템을 준비하고 마운트합니다."
+      },
+      {
+        "id": "C2-05:8",
+        "source": "pg",
+        "target": "kernel",
+        "label": "File I/O",
+        "explanation": "PostgreSQL 프로세스가 파일 읽기·쓰기를 운영체제에 요청합니다."
+      },
+      {
+        "id": "C2-05:9",
+        "source": "kernel",
+        "target": "store",
+        "label": "Volume I/O",
+        "explanation": "Linux의 블록 또는 파일시스템 계층이 실제 볼륨으로 I/O를 전달합니다."
+      }
+    ],
+    "C2-06": [
+      {
+        "id": "C2-06:0",
+        "source": "user",
+        "target": "browser",
+        "label": "Interacts",
+        "explanation": "고객이 브라우저에서 상품을 선택하고 요청을 발생시킵니다."
+      },
+      {
+        "id": "C2-06:1",
+        "source": "browser",
+        "target": "web",
+        "label": "HTTPS / HTTP",
+        "explanation": "브라우저가 웹 진입점에 HTTPS/HTTP 요청을 보내고 응답을 받습니다."
+      },
+      {
+        "id": "C2-06:2",
+        "source": "web",
+        "target": "app",
+        "label": "HTTP :8080 /api",
+        "explanation": "Nginx가 /api 요청을 Java API의 HTTP 8080으로 전달합니다."
+      },
+      {
+        "id": "C2-06:3",
+        "source": "app",
+        "target": "pg",
+        "label": "SQL :5432",
+        "explanation": "Java API가 PostgreSQL의 SQL 포트 5432로 업무 데이터를 읽고 씁니다."
+      },
+      {
+        "id": "C2-06:4",
+        "source": "app",
+        "target": "redis",
+        "label": "RESP :6379 (optional)",
+        "explanation": "선택적 Redis에 캐시 데이터를 조회·저장합니다. 원본 주문 데이터는 PostgreSQL입니다."
+      }
+    ],
+    "C2-07": [
+      {
+        "id": "C2-07:0",
+        "source": "metrics",
+        "target": "kl",
+        "label": "Scrape resource metrics",
+        "explanation": "Metrics Server가 kubelet에서 CPU·메모리 자원 메트릭을 수집합니다."
+      },
+      {
+        "id": "C2-07:1",
+        "source": "api",
+        "target": "metrics",
+        "label": "Proxy resource metrics API",
+        "explanation": "API Server의 aggregation 계층이 Resource Metrics API 요청을 Metrics Server로 전달합니다."
+      },
+      {
+        "id": "C2-07:2",
+        "source": "cm",
+        "target": "api",
+        "label": "Read metrics; update scale",
+        "explanation": "HPA Controller가 메트릭을 읽고 계산한 목표 복제 수를 scale subresource에 기록합니다."
+      },
+      {
+        "id": "C2-07:3",
+        "source": "ccm",
+        "target": "api",
+        "label": "Watch Nodes / Services",
+        "explanation": "선택적 Cloud Controller가 Node 및 Service 객체를 관측합니다."
+      },
+      {
+        "id": "C2-07:4",
+        "source": "ccm",
+        "target": "cloud",
+        "label": "Provision cloud resources",
+        "explanation": "Cloud Controller가 지원되는 클라우드 API로 인프라 리소스를 관리합니다."
+      },
+      {
+        "id": "C2-07:5",
+        "source": "api",
+        "target": "idp",
+        "label": "OIDC discovery / key retrieval",
+        "explanation": "OIDC를 설정하면 API Server가 발급자 메타데이터와 서명 검증 키를 가져옵니다."
+      },
+      {
+        "id": "C2-07:6",
+        "source": "obs",
+        "target": "kl",
+        "label": "Collect metrics / logs",
+        "explanation": "관측 에이전트가 kubelet 등의 엔드포인트에서 지원되는 메트릭이나 로그를 수집합니다."
+      },
+      {
+        "id": "C2-07:7",
+        "source": "obs",
+        "target": "monitor",
+        "label": "Export telemetry",
+        "explanation": "관측 에이전트가 수집 데이터를 모니터링 백엔드로 전송합니다."
+      }
+    ],
+    "C3-01": [
+      {
+        "id": "C3-01:0",
+        "source": "kubectl",
+        "target": "C3-01_auth",
+        "label": "HTTPS request",
+        "explanation": "kubectl의 HTTPS 요청이 API Server에 들어오고 인증 단계에서 신원을 확인합니다."
+      },
+      {
+        "id": "C3-01:1",
+        "source": "C3-01_auth",
+        "target": "C3-01_az",
+        "label": "Identity + request",
+        "explanation": "확인된 사용자 정보와 요청 속성이 인가 판단에 사용됩니다."
+      },
+      {
+        "id": "C3-01:2",
+        "source": "C3-01_az",
+        "target": "C3-01_rest",
+        "label": "Authorized request",
+        "explanation": "인가된 요청이 대상 리소스의 REST 처리 경로로 진행합니다."
+      },
+      {
+        "id": "C3-01:3",
+        "source": "C3-01_rest",
+        "target": "C3-01_ad",
+        "label": "Mutating requests",
+        "explanation": "객체 변경 요청에는 해당하는 Admission 정책과 검증이 적용됩니다."
+      },
+      {
+        "id": "C3-01:4",
+        "source": "C3-01_ad",
+        "target": "C3-01_storage",
+        "label": "Accepted object",
+        "explanation": "변경 요청이 정책과 검증을 통과하면 저장 처리에 필요한 객체가 전달됩니다."
+      },
+      {
+        "id": "C3-01:5",
+        "source": "C3-01_rest",
+        "target": "C3-01_storage",
+        "label": "Read / write path",
+        "explanation": "조회 요청은 조회 경로로 진행합니다. 변경 요청이 Admission을 우회한다는 뜻은 아닙니다."
+      },
+      {
+        "id": "C3-01:6",
+        "source": "C3-01_storage",
+        "target": "etcd",
+        "label": "gRPC TLS",
+        "explanation": "저장 계층이 TLS gRPC를 통해 etcd의 객체 상태를 읽고 기록합니다."
+      },
+      {
+        "id": "C3-01:7",
+        "source": "C3-01_storage",
+        "target": "C3-01_watch",
+        "label": "State changes",
+        "explanation": "저장된 객체의 변경이 Watch Cache 갱신에 반영됩니다."
+      },
+      {
+        "id": "C3-01:8",
+        "source": "C3-01_watch",
+        "target": "cm",
+        "label": "List / watch results",
+        "explanation": "Controller의 List/Watch 요청에 객체 목록과 변경 정보를 제공합니다. Watch 연결은 클라이언트가 시작합니다."
+      }
+    ],
+    "C3-02": [
+      {
+        "id": "C3-02:0",
+        "source": "api",
+        "target": "C3-02_rpc",
+        "label": "KV requests",
+        "explanation": "API Server가 etcd KV API로 읽기·쓰기 요청을 전달합니다."
+      },
+      {
+        "id": "C3-02:1",
+        "source": "C3-02_rpc",
+        "target": "C3-02_raft",
+        "label": "Propose write",
+        "explanation": "쓰기 요청이 Raft 합의 대상 로그 항목으로 제안됩니다."
+      },
+      {
+        "id": "C3-02:2",
+        "source": "C3-02_raft",
+        "target": "C3-02_wal",
+        "label": "Persist log",
+        "explanation": "Raft 로그 항목과 상태를 WAL에 기록하여 장애 후 복구에 사용합니다."
+      },
+      {
+        "id": "C3-02:3",
+        "source": "C3-02_raft",
+        "target": "C3-02_mvcc",
+        "label": "Apply committed entry",
+        "explanation": "과반수 합의로 커밋된 로그 항목이 상태 머신의 KV 변경으로 적용됩니다."
+      },
+      {
+        "id": "C3-02:4",
+        "source": "C3-02_mvcc",
+        "target": "C3-02_back",
+        "label": "Persist state",
+        "explanation": "MVCC의 키·리비전 상태를 디스크 백엔드에 저장합니다."
+      },
+      {
+        "id": "C3-02:5",
+        "source": "C3-02_raft",
+        "target": "C3-02_snap",
+        "label": "Snapshot metadata / state",
+        "explanation": "Raft의 로그 압축과 복구에 필요한 스냅샷 관련 상태를 관리합니다."
+      },
+      {
+        "id": "C3-02:6",
+        "source": "C3-02_back",
+        "target": "C3-02_snap",
+        "label": "Snapshot data",
+        "explanation": "저장된 상태를 기반으로 일관된 스냅샷 데이터를 만듭니다."
+      },
+      {
+        "id": "C3-02:7",
+        "source": "C3-02_rpc",
+        "target": "C3-02_mvcc",
+        "label": "Read / watch",
+        "explanation": "조회와 Watch가 MVCC의 키·리비전 정보를 이용합니다."
+      }
+    ],
+    "C3-03": [
+      {
+        "id": "C3-03:0",
+        "source": "C3-03_inf",
+        "target": "api",
+        "label": "List / watch",
+        "explanation": "Informer가 API에 List/Watch를 시작하고 로컬 캐시를 유지합니다."
+      },
+      {
+        "id": "C3-03:1",
+        "source": "C3-03_inf",
+        "target": "C3-03_queue",
+        "label": "Enqueue changed keys",
+        "explanation": "변경 알림에 해당하는 객체 키를 작업 대기열에 넣습니다. 이벤트 자체를 반드시 한 번씩 실행하는 것은 아닙니다."
+      },
+      {
+        "id": "C3-03:2",
+        "source": "C3-03_queue",
+        "target": "C3-03_dep",
+        "label": "Reconcile key",
+        "explanation": "Deployment Controller가 키를 꺼내 Deployment와 ReplicaSet의 현재 상태를 비교합니다."
+      },
+      {
+        "id": "C3-03:3",
+        "source": "C3-03_queue",
+        "target": "C3-03_rs",
+        "label": "Reconcile key",
+        "explanation": "ReplicaSet Controller가 관련 Pod 수를 목표 복제 수와 비교합니다."
+      },
+      {
+        "id": "C3-03:4",
+        "source": "C3-03_queue",
+        "target": "C3-03_end",
+        "label": "Reconcile key",
+        "explanation": "EndpointSlice Controller가 Service와 Pod의 연결 대상 상태를 비교합니다."
+      },
+      {
+        "id": "C3-03:5",
+        "source": "C3-03_queue",
+        "target": "C3-03_node",
+        "label": "Reconcile key",
+        "explanation": "Node lifecycle Controller가 노드 생존 상태와 관련 정책을 판단합니다."
+      },
+      {
+        "id": "C3-03:6",
+        "source": "C3-03_dep",
+        "target": "api",
+        "label": "Manage RS",
+        "explanation": "Deployment Controller가 필요한 ReplicaSet을 생성하거나 복제 수를 조정합니다."
+      },
+      {
+        "id": "C3-03:7",
+        "source": "C3-03_rs",
+        "target": "api",
+        "label": "Manage Pods",
+        "explanation": "ReplicaSet Controller가 부족한 Pod를 생성하거나 초과 Pod를 제거합니다."
+      },
+      {
+        "id": "C3-03:8",
+        "source": "C3-03_end",
+        "target": "api",
+        "label": "Update EndpointSlices",
+        "explanation": "EndpointSlice Controller가 선택된 백엔드 주소와 조건을 API에 반영합니다."
+      },
+      {
+        "id": "C3-03:9",
+        "source": "C3-03_node",
+        "target": "api",
+        "label": "Update node status / taints",
+        "explanation": "Node lifecycle Controller가 상태와 taint를 관련 조건에 맞게 변경합니다."
+      }
+    ],
+    "C3-04": [
+      {
+        "id": "C3-04:0",
+        "source": "C3-04_obs",
+        "target": "api",
+        "label": "Read objects",
+        "explanation": "Controller가 Deployment와 관련 ReplicaSet 및 Pod 객체를 읽습니다."
+      },
+      {
+        "id": "C3-04:1",
+        "source": "C3-04_obs",
+        "target": "C3-04_plan",
+        "label": "Templates / counts",
+        "explanation": "Pod 템플릿과 현재·목표 복제 수를 배포 계획 계산에 전달합니다."
+      },
+      {
+        "id": "C3-04:2",
+        "source": "C3-04_plan",
+        "target": "C3-04_mut",
+        "label": "Desired RS sizes",
+        "explanation": "롤아웃 정책을 고려해 각 ReplicaSet이 가져야 할 복제 수를 계산합니다."
+      },
+      {
+        "id": "C3-04:3",
+        "source": "C3-04_mut",
+        "target": "api",
+        "label": "Create / update RS",
+        "explanation": "새 ReplicaSet 생성이나 기존 ReplicaSet 크기 변경을 API에 요청합니다."
+      },
+      {
+        "id": "C3-04:4",
+        "source": "C3-04_obs",
+        "target": "C3-04_status",
+        "label": "Observed replicas",
+        "explanation": "관측된 복제 수와 준비 상태를 Deployment 상태 계산에 전달합니다."
+      },
+      {
+        "id": "C3-04:5",
+        "source": "C3-04_status",
+        "target": "api",
+        "label": "Update status",
+        "explanation": "Deployment의 상태 필드에 관측 결과를 기록합니다."
+      }
+    ],
+    "C3-05": [
+      {
+        "id": "C3-05:0",
+        "source": "C3-05_cache",
+        "target": "api",
+        "label": "List / watch",
+        "explanation": "Scheduler가 Pod와 Node 객체를 List/Watch하여 캐시를 유지합니다."
+      },
+      {
+        "id": "C3-05:1",
+        "source": "C3-05_cache",
+        "target": "C3-05_queue",
+        "label": "Queue unbound Pod",
+        "explanation": "노드가 정해지지 않은 Pod를 스케줄링 대기열에 넣습니다."
+      },
+      {
+        "id": "C3-05:2",
+        "source": "C3-05_queue",
+        "target": "C3-05_filter",
+        "label": "Next Pod",
+        "explanation": "대기열의 Pod를 꺼내 스케줄링 사이클을 시작합니다."
+      },
+      {
+        "id": "C3-05:3",
+        "source": "C3-05_cache",
+        "target": "C3-05_filter",
+        "label": "Node snapshot",
+        "explanation": "노드별 Allocatable과 기존 요청량, 정책 등 배치 판단에 필요한 정보를 제공받습니다."
+      },
+      {
+        "id": "C3-05:4",
+        "source": "C3-05_filter",
+        "target": "C3-05_score",
+        "label": "Feasible nodes",
+        "explanation": "필수 조건을 통과한 노드만 점수 평가 단계로 넘깁니다."
+      },
+      {
+        "id": "C3-05:5",
+        "source": "C3-05_score",
+        "target": "C3-05_reserve",
+        "label": "Selected node",
+        "explanation": "점수 평가와 선택 규칙에 따라 후보 노드 하나를 결정합니다."
+      },
+      {
+        "id": "C3-05:6",
+        "source": "C3-05_reserve",
+        "target": "C3-05_bind",
+        "label": "Proceed / approve",
+        "explanation": "예약 및 필요한 승인·사전 검사를 진행한 뒤 Binding 절차로 넘깁니다."
+      },
+      {
+        "id": "C3-05:7",
+        "source": "C3-05_bind",
+        "target": "api",
+        "label": "Binding request",
+        "explanation": "선택된 노드를 API의 Pod Binding에 기록합니다. 컨테이너는 아직 시작되지 않았을 수 있습니다."
+      }
+    ],
+    "C3-06": [
+      {
+        "id": "C3-06:0",
+        "source": "C3-06_source",
+        "target": "api",
+        "label": "Watch assigned Pods",
+        "explanation": "Pod 설정 소스가 API에서 배정된 Pod를 관측합니다. Static Pod는 로컬 설정에서도 읽습니다."
+      },
+      {
+        "id": "C3-06:1",
+        "source": "C3-06_source",
+        "target": "C3-06_worker",
+        "label": "Desired Pod",
+        "explanation": "목표 Pod 설정을 해당 Pod의 작업 처리 루프에 전달합니다."
+      },
+      {
+        "id": "C3-06:2",
+        "source": "C3-06_worker",
+        "target": "C3-06_runtime",
+        "label": "Sync runtime state",
+        "explanation": "Pod Worker가 목표 상태와 런타임 상태를 비교해 필요한 실행 작업을 요청합니다."
+      },
+      {
+        "id": "C3-06:3",
+        "source": "C3-06_worker",
+        "target": "C3-06_vol",
+        "label": "Ensure volumes",
+        "explanation": "Pod에 필요한 볼륨이 준비되었는지 확인하고 준비를 요청합니다."
+      },
+      {
+        "id": "C3-06:4",
+        "source": "C3-06_runtime",
+        "target": "ct",
+        "label": "CRI gRPC",
+        "explanation": "Runtime Manager가 CRI로 Sandbox 및 컨테이너 실행 상태를 관리합니다."
+      },
+      {
+        "id": "C3-06:5",
+        "source": "C3-06_vol",
+        "target": "csin",
+        "label": "CSI node calls",
+        "explanation": "Volume Manager가 필요한 CSI 노드 드라이버 호출을 수행합니다."
+      },
+      {
+        "id": "C3-06:6",
+        "source": "C3-06_probe",
+        "target": "C3-06_runtime",
+        "label": "Inspect / execute probe (as needed)",
+        "explanation": "Probe가 필요에 따라 런타임의 exec 등 검사 방식이나 상태를 사용합니다."
+      },
+      {
+        "id": "C3-06:7",
+        "source": "C3-06_probe",
+        "target": "C3-06_status",
+        "label": "Probe results",
+        "explanation": "Probe 성공·실패를 Pod 상태 갱신에 사용할 수 있도록 전달합니다."
+      },
+      {
+        "id": "C3-06:8",
+        "source": "C3-06_worker",
+        "target": "C3-06_status",
+        "label": "Observed state",
+        "explanation": "Pod Worker가 실제로 관측한 실행 상태를 상태 관리 계층에 전달합니다."
+      },
+      {
+        "id": "C3-06:9",
+        "source": "C3-06_status",
+        "target": "api",
+        "label": "Update Pod status / Lease",
+        "explanation": "kubelet이 Pod 상태를 API에 보고합니다. Lease 갱신은 별도 노드 생존 신호입니다."
+      }
+    ],
+    "C3-07": [
+      {
+        "id": "C3-07:0",
+        "source": "kl",
+        "target": "C3-07_cri",
+        "label": "CRI gRPC",
+        "explanation": "kubelet이 containerd의 CRI 서비스에 런타임 요청을 보냅니다."
+      },
+      {
+        "id": "C3-07:1",
+        "source": "C3-07_cri",
+        "target": "C3-07_image",
+        "label": "Resolve image",
+        "explanation": "CRI 요청의 이미지 이름을 실제 이미지 콘텐츠와 연결합니다."
+      },
+      {
+        "id": "C3-07:2",
+        "source": "C3-07_image",
+        "target": "reg",
+        "label": "Pull OCI content",
+        "explanation": "필요한 이미지 manifest와 레이어를 Registry에서 가져옵니다."
+      },
+      {
+        "id": "C3-07:3",
+        "source": "C3-07_image",
+        "target": "C3-07_content",
+        "label": "Store blobs",
+        "explanation": "다운로드된 콘텐츠를 digest 기반 Content Store에 보관합니다."
+      },
+      {
+        "id": "C3-07:4",
+        "source": "C3-07_content",
+        "target": "C3-07_snap",
+        "label": "Unpack layers",
+        "explanation": "이미지 레이어를 Snapshotter가 사용할 파일시스템 스냅샷으로 풀어냅니다."
+      },
+      {
+        "id": "C3-07:5",
+        "source": "C3-07_cri",
+        "target": "C3-07_snap",
+        "label": "Prepare rootfs",
+        "explanation": "Snapshotter를 사용해 컨테이너 rootfs의 읽기·쓰기 계층을 준비합니다."
+      },
+      {
+        "id": "C3-07:6",
+        "source": "C3-07_cri",
+        "target": "C3-07_runtime",
+        "label": "Create / start task",
+        "explanation": "런타임 태스크의 생성·시작을 실행 관리 계층에 요청합니다."
+      },
+      {
+        "id": "C3-07:7",
+        "source": "C3-07_runtime",
+        "target": "shim",
+        "label": "Runtime v2 RPC",
+        "explanation": "containerd가 runtime v2 방식으로 shim과 태스크 관리 요청을 주고받습니다."
+      },
+      {
+        "id": "C3-07:8",
+        "source": "C3-07_cri",
+        "target": "cni",
+        "label": "Configure sandbox network",
+        "explanation": "일반 Pod Sandbox의 네트워크를 위해 CNI 설정을 호출합니다."
+      }
+    ],
+    "C3-08": [
+      {
+        "id": "C3-08:0",
+        "source": "C3-08_watch",
+        "target": "api",
+        "label": "List / watch",
+        "explanation": "kube-proxy가 Service와 EndpointSlice의 List/Watch를 시작합니다."
+      },
+      {
+        "id": "C3-08:1",
+        "source": "C3-08_watch",
+        "target": "C3-08_cache",
+        "label": "Update state",
+        "explanation": "관측한 객체의 변경 정보를 내부 상태에 반영합니다."
+      },
+      {
+        "id": "C3-08:2",
+        "source": "C3-08_cache",
+        "target": "C3-08_sync",
+        "label": "Desired rules",
+        "explanation": "내부 상태를 바탕으로 설치해야 할 Service 전달 규칙을 계산합니다."
+      },
+      {
+        "id": "C3-08:3",
+        "source": "C3-08_sync",
+        "target": "C3-08_ipt",
+        "label": "Apply changes",
+        "explanation": "현재 규칙과 목표 규칙의 차이를 적용합니다."
+      },
+      {
+        "id": "C3-08:4",
+        "source": "C3-08_ipt",
+        "target": "rules",
+        "label": "iptables rules",
+        "explanation": "iptables 모드에서는 netfilter 규칙을 커널에 반영합니다. 실제 패킷은 커널이 처리합니다."
+      }
+    ],
+    "C3-09": [
+      {
+        "id": "C3-09:0",
+        "source": "ct",
+        "target": "C3-09_conf",
+        "label": "CNI ADD / DEL",
+        "explanation": "런타임이 CNI 설정을 전달하여 ADD 또는 DEL 작업을 호출합니다."
+      },
+      {
+        "id": "C3-09:1",
+        "source": "C3-09_conf",
+        "target": "C3-09_ipam",
+        "label": "Request IP",
+        "explanation": "CNI가 IPAM에 Pod 주소 할당이나 해제를 요청합니다."
+      },
+      {
+        "id": "C3-09:2",
+        "source": "C3-09_ipam",
+        "target": "api",
+        "label": "Calico IPAM state",
+        "explanation": "Calico IPAM의 할당 상태를 Kubernetes 데이터 저장소에서 읽고 변경합니다."
+      },
+      {
+        "id": "C3-09:3",
+        "source": "C3-09_ipam",
+        "target": "C3-09_veth",
+        "label": "Allocated address",
+        "explanation": "할당된 IP 주소와 네트워크 정보를 인터페이스 설정에 사용합니다."
+      },
+      {
+        "id": "C3-09:4",
+        "source": "C3-09_veth",
+        "target": "kernel",
+        "label": "Configure interface",
+        "explanation": "Pod와 호스트의 veth·주소·경로를 Linux에 설정합니다."
+      },
+      {
+        "id": "C3-09:5",
+        "source": "C3-09_veth",
+        "target": "C3-09_end",
+        "label": "Endpoint details",
+        "explanation": "구성된 인터페이스와 주소 정보를 엔드포인트 메타데이터에 반영할 수 있게 전달합니다."
+      },
+      {
+        "id": "C3-09:6",
+        "source": "C3-09_end",
+        "target": "api",
+        "label": "Update endpoint metadata",
+        "explanation": "Calico 구현이 관련 엔드포인트 정보를 데이터 저장소에 기록합니다."
+      },
+      {
+        "id": "C3-09:7",
+        "source": "felix",
+        "target": "api",
+        "label": "Watch policy / endpoints",
+        "explanation": "Felix가 정책과 엔드포인트 상태를 관측하고 데이터 경로를 갱신합니다."
+      }
+    ],
+    "C3-10": [
+      {
+        "id": "C3-10:0",
+        "source": "web",
+        "target": "C3-10_server",
+        "label": "DNS query",
+        "explanation": "Web Pod가 DNS 질의를 CoreDNS 서버로 전달합니다."
+      },
+      {
+        "id": "C3-10:1",
+        "source": "C3-10_server",
+        "target": "C3-10_chain",
+        "label": "Dispatch",
+        "explanation": "DNS 서버가 설정된 플러그인 체인으로 질의를 넘깁니다."
+      },
+      {
+        "id": "C3-10:2",
+        "source": "C3-10_chain",
+        "target": "C3-10_cache",
+        "label": "Cache lookup",
+        "explanation": "캐시된 응답이 유효한지 확인하여 재질의 비용을 줄입니다."
+      },
+      {
+        "id": "C3-10:3",
+        "source": "C3-10_chain",
+        "target": "C3-10_kube",
+        "label": "Cluster zone lookup",
+        "explanation": "클러스터 도메인 이름을 Kubernetes 플러그인에서 해석합니다."
+      },
+      {
+        "id": "C3-10:4",
+        "source": "C3-10_kube",
+        "target": "api",
+        "label": "List / watch objects",
+        "explanation": "Kubernetes 플러그인이 Service 등 DNS 응답에 필요한 객체를 관측합니다."
+      },
+      {
+        "id": "C3-10:5",
+        "source": "C3-10_chain",
+        "target": "C3-10_forward",
+        "label": "Non-cluster lookup",
+        "explanation": "클러스터 도메인 밖 이름은 설정된 forward 경로로 넘깁니다."
+      },
+      {
+        "id": "C3-10:6",
+        "source": "C3-10_forward",
+        "target": "updns",
+        "label": "DNS query",
+        "explanation": "forward 플러그인이 상위 DNS 리졸버에 질의를 보냅니다."
+      }
+    ],
+    "C3-11": [
+      {
+        "id": "C3-11:0",
+        "source": "prov",
+        "target": "C3-11_grpc",
+        "label": "CreateVolume",
+        "explanation": "external-provisioner가 CSI CreateVolume 요청을 드라이버의 RPC 접점으로 전달합니다."
+      },
+      {
+        "id": "C3-11:1",
+        "source": "attach",
+        "target": "C3-11_grpc",
+        "label": "ControllerPublishVolume",
+        "explanation": "필요한 경우 external-attacher가 ControllerPublishVolume을 호출합니다."
+      },
+      {
+        "id": "C3-11:2",
+        "source": "C3-11_grpc",
+        "target": "C3-11_create",
+        "label": "Dispatch",
+        "explanation": "RPC 접점이 볼륨 생성 요청을 해당 핸들러로 분기합니다."
+      },
+      {
+        "id": "C3-11:3",
+        "source": "C3-11_grpc",
+        "target": "C3-11_publish",
+        "label": "Dispatch",
+        "explanation": "RPC 접점이 노드 연결 요청을 publish 핸들러로 분기합니다."
+      },
+      {
+        "id": "C3-11:4",
+        "source": "C3-11_create",
+        "target": "C3-11_backend",
+        "label": "Create / delete",
+        "explanation": "생성 핸들러가 백엔드의 볼륨 생성·삭제 기능을 사용합니다."
+      },
+      {
+        "id": "C3-11:5",
+        "source": "C3-11_publish",
+        "target": "C3-11_backend",
+        "label": "Attach / detach",
+        "explanation": "연결 핸들러가 필요한 장치 연결·해제 기능을 사용합니다."
+      },
+      {
+        "id": "C3-11:6",
+        "source": "C3-11_backend",
+        "target": "store",
+        "label": "Storage API",
+        "explanation": "드라이버가 저장소 구현에 맞는 외부 API를 호출합니다."
+      }
+    ],
+    "C3-12": [
+      {
+        "id": "C3-12:0",
+        "source": "kl",
+        "target": "C3-12_grpc",
+        "label": "CSI gRPC",
+        "explanation": "kubelet이 CSI Node RPC로 볼륨 준비·게시를 요청합니다."
+      },
+      {
+        "id": "C3-12:1",
+        "source": "registrar",
+        "target": "C3-12_grpc",
+        "label": "GetPluginInfo",
+        "explanation": "registrar가 GetPluginInfo로 드라이버 이름 등 등록 정보를 읽습니다."
+      },
+      {
+        "id": "C3-12:2",
+        "source": "C3-12_grpc",
+        "target": "C3-12_stage",
+        "label": "Stage if supported",
+        "explanation": "드라이버가 STAGE_UNSTAGE_VOLUME을 지원하는 경우 NodeStageVolume으로 분기합니다."
+      },
+      {
+        "id": "C3-12:3",
+        "source": "C3-12_grpc",
+        "target": "C3-12_publish",
+        "label": "Publish target",
+        "explanation": "NodePublishVolume으로 Pod에서 사용할 대상 경로를 준비합니다."
+      },
+      {
+        "id": "C3-12:4",
+        "source": "C3-12_stage",
+        "target": "C3-12_mount",
+        "label": "Prepare staging",
+        "explanation": "NodeStageVolume이 노드 공용 스테이징 경로를 준비합니다."
+      },
+      {
+        "id": "C3-12:5",
+        "source": "C3-12_publish",
+        "target": "C3-12_mount",
+        "label": "Prepare Pod path",
+        "explanation": "NodePublishVolume이 해당 Pod의 사용 경로를 준비합니다."
+      },
+      {
+        "id": "C3-12:6",
+        "source": "C3-12_mount",
+        "target": "store",
+        "label": "Mount / map volume",
+        "explanation": "드라이버가 블록 장치 또는 파일시스템을 매핑하거나 마운트합니다."
+      }
+    ],
+    "C3-13": [
+      {
+        "id": "C3-13:0",
+        "source": "C3-13_watch",
+        "target": "api",
+        "label": "List / watch",
+        "explanation": "Gateway Controller가 관련 Gateway API 객체를 List/Watch합니다."
+      },
+      {
+        "id": "C3-13:1",
+        "source": "C3-13_watch",
+        "target": "C3-13_validate",
+        "label": "Desired config",
+        "explanation": "관측한 Gateway·Route 등의 목표 설정을 검증에 전달합니다."
+      },
+      {
+        "id": "C3-13:2",
+        "source": "C3-13_validate",
+        "target": "C3-13_translate",
+        "label": "Accepted references",
+        "explanation": "참조 대상과 허용 정책 검증을 통과한 설정을 변환 단계에 전달합니다."
+      },
+      {
+        "id": "C3-13:3",
+        "source": "C3-13_translate",
+        "target": "C3-13_program",
+        "label": "Proxy config",
+        "explanation": "구현체가 이해하는 프록시 설정을 구성합니다."
+      },
+      {
+        "id": "C3-13:4",
+        "source": "C3-13_program",
+        "target": "gwd",
+        "label": "Apply configuration",
+        "explanation": "생성한 설정을 실제 프록시 데이터 경로에 적용합니다."
+      },
+      {
+        "id": "C3-13:5",
+        "source": "C3-13_program",
+        "target": "C3-13_status",
+        "label": "Program result",
+        "explanation": "프록시 설정 적용 결과를 상태 계산에 전달합니다."
+      },
+      {
+        "id": "C3-13:6",
+        "source": "C3-13_status",
+        "target": "api",
+        "label": "Update conditions",
+        "explanation": "Gateway 또는 Route 상태 조건을 API에 기록합니다."
+      }
+    ],
+    "C3-14": [
+      {
+        "id": "C3-14:0",
+        "source": "C3-14_discover",
+        "target": "api",
+        "label": "List / watch Nodes",
+        "explanation": "Metrics Server가 수집할 Node 목록과 주소를 API에서 관측합니다."
+      },
+      {
+        "id": "C3-14:1",
+        "source": "C3-14_discover",
+        "target": "C3-14_scrape",
+        "label": "Targets",
+        "explanation": "발견된 Node 정보를 메트릭 수집 대상에 반영합니다."
+      },
+      {
+        "id": "C3-14:2",
+        "source": "C3-14_scrape",
+        "target": "kl",
+        "label": "HTTPS resource metrics",
+        "explanation": "kubelet의 HTTPS 자원 메트릭 엔드포인트를 주기적으로 조회합니다."
+      },
+      {
+        "id": "C3-14:3",
+        "source": "C3-14_scrape",
+        "target": "C3-14_cache",
+        "label": "Store samples",
+        "explanation": "최근 수집된 메트릭 샘플을 메모리에 저장합니다."
+      },
+      {
+        "id": "C3-14:4",
+        "source": "C3-14_serve",
+        "target": "C3-14_cache",
+        "label": "Read samples",
+        "explanation": "Resource Metrics API 응답에 필요한 샘플을 읽습니다."
+      },
+      {
+        "id": "C3-14:5",
+        "source": "api",
+        "target": "C3-14_serve",
+        "label": "Aggregated API request",
+        "explanation": "API Server의 aggregation 계층이 메트릭 요청을 Metrics Server로 전달합니다."
+      }
+    ],
+    "C3-15": [
+      {
+        "id": "C3-15:0",
+        "source": "C3-15_target",
+        "target": "api",
+        "label": "Read scale",
+        "explanation": "HPA Controller가 대상 워크로드의 scale subresource에서 현재 복제 수를 읽습니다."
+      },
+      {
+        "id": "C3-15:1",
+        "source": "C3-15_metric",
+        "target": "api",
+        "label": "Read metrics",
+        "explanation": "설정된 메트릭 API를 통해 현재 측정값을 조회합니다."
+      },
+      {
+        "id": "C3-15:2",
+        "source": "C3-15_target",
+        "target": "C3-15_calc",
+        "label": "Current replicas",
+        "explanation": "현재 복제 수를 목표 복제 수 계산에 사용합니다."
+      },
+      {
+        "id": "C3-15:3",
+        "source": "C3-15_metric",
+        "target": "C3-15_calc",
+        "label": "Observed / target metric",
+        "explanation": "관측값과 목표값의 비율 등을 목표 복제 수 계산에 사용합니다."
+      },
+      {
+        "id": "C3-15:4",
+        "source": "C3-15_calc",
+        "target": "C3-15_behavior",
+        "label": "Desired replicas",
+        "explanation": "계산된 목표 복제 수를 확장·축소 정책과 안정화 검토에 전달합니다."
+      },
+      {
+        "id": "C3-15:5",
+        "source": "C3-15_behavior",
+        "target": "C3-15_write",
+        "label": "Adjusted desired count",
+        "explanation": "최소·최대 복제 수 및 정책이 적용된 결과를 기록 단계로 넘깁니다."
+      },
+      {
+        "id": "C3-15:6",
+        "source": "C3-15_write",
+        "target": "api",
+        "label": "Update scale subresource",
+        "explanation": "API의 scale subresource를 변경하여 워크로드 Controller가 복제 수를 조정하도록 합니다."
+      }
+    ],
+    "DYN-01": [
+      {
+        "id": "DYN-01:0",
+        "source": "0",
+        "target": "1",
+        "label": "Write certs / manifests",
+        "explanation": "kubeadm이 필요한 인증서와 Static Pod 매니페스트를 생성합니다."
+      },
+      {
+        "id": "DYN-01:1",
+        "source": "2",
+        "target": "1",
+        "label": "Read static manifests",
+        "explanation": "kubelet이 로컬 Static Pod 매니페스트를 읽습니다."
+      },
+      {
+        "id": "DYN-01:2",
+        "source": "2",
+        "target": "3",
+        "label": "CRI RunPodSandbox / start",
+        "explanation": "kubelet이 CRI로 제어용 Pod 실행을 요청합니다."
+      },
+      {
+        "id": "DYN-01:3",
+        "source": "3",
+        "target": "4",
+        "label": "Start static Pod containers",
+        "explanation": "런타임이 etcd와 API Server 등 Static Pod 컨테이너를 시작합니다."
+      },
+      {
+        "id": "DYN-01:4",
+        "source": "4",
+        "target": "4",
+        "label": "API connects to etcd",
+        "explanation": "API Server가 etcd 저장소에 연결합니다. 제어 컴포넌트들의 시작 시점은 겹칠 수 있습니다."
+      },
+      {
+        "id": "DYN-01:5",
+        "source": "0",
+        "target": "4",
+        "label": "Wait for control plane",
+        "explanation": "kubeadm이 필요한 제어 기능의 준비 상태를 확인합니다."
+      },
+      {
+        "id": "DYN-01:6",
+        "source": "0",
+        "target": "4",
+        "label": "Apply bootstrap resources",
+        "explanation": "kubeadm이 설정에 따라 초기 RBAC·Add-on 등 부트스트랩 리소스를 적용합니다."
+      }
+    ],
+    "DYN-02": [
+      {
+        "id": "DYN-02:0",
+        "source": "0",
+        "target": "1",
+        "label": "Discover cluster / verify CA",
+        "explanation": "Worker가 클러스터 접점을 발견하고 CA 신뢰 정보를 검증합니다."
+      },
+      {
+        "id": "DYN-02:1",
+        "source": "0",
+        "target": "2",
+        "label": "Write bootstrap config",
+        "explanation": "kubeadm join이 kubelet 부트스트랩 설정을 준비합니다."
+      },
+      {
+        "id": "DYN-02:2",
+        "source": "2",
+        "target": "1",
+        "label": "Submit CSR",
+        "explanation": "kubelet이 인증서 서명 요청 CSR을 API에 제출합니다."
+      },
+      {
+        "id": "DYN-02:3",
+        "source": "3",
+        "target": "1",
+        "label": "Watch / approve / sign CSR",
+        "explanation": "조건에 맞는 CSR이 승인되고 인증서 발급 절차가 수행됩니다."
+      },
+      {
+        "id": "DYN-02:4",
+        "source": "2",
+        "target": "1",
+        "label": "Get signed certificate",
+        "explanation": "kubelet이 서명된 클라이언트 인증서를 얻습니다."
+      },
+      {
+        "id": "DYN-02:5",
+        "source": "2",
+        "target": "1",
+        "label": "Register Node / renew Lease",
+        "explanation": "kubelet이 Node 객체를 등록하고 Lease를 갱신합니다."
+      },
+      {
+        "id": "DYN-02:6",
+        "source": "2",
+        "target": "4",
+        "label": "Check runtime / network",
+        "explanation": "kubelet이 런타임과 네트워크 준비 상태를 확인합니다."
+      },
+      {
+        "id": "DYN-02:7",
+        "source": "2",
+        "target": "1",
+        "label": "Report Node status",
+        "explanation": "노드 상태를 API에 보고합니다. CNI와 런타임 등의 준비 상태가 영향을 줍니다."
+      }
+    ],
+    "DYN-03": [
+      {
+        "id": "DYN-03:0",
+        "source": "0",
+        "target": "1",
+        "label": "PATCH / apply object",
+        "explanation": "kubectl이 apply를 위한 객체 변경 요청을 보냅니다."
+      },
+      {
+        "id": "DYN-03:1",
+        "source": "1",
+        "target": "1",
+        "label": "Authenticate / authorize",
+        "explanation": "API Server가 요청자의 신원과 권한을 확인합니다."
+      },
+      {
+        "id": "DYN-03:2",
+        "source": "1",
+        "target": "2",
+        "label": "Mutate / validate (as configured)",
+        "explanation": "설정된 Admission 정책과 객체 검증을 적용합니다."
+      },
+      {
+        "id": "DYN-03:3",
+        "source": "2",
+        "target": "1",
+        "label": "Allow / reject",
+        "explanation": "요청이 정책을 통과하면 진행하고 아니면 오류를 반환합니다."
+      },
+      {
+        "id": "DYN-03:4",
+        "source": "1",
+        "target": "3",
+        "label": "Persist accepted object",
+        "explanation": "허용된 객체 상태를 저장 계층을 통해 etcd에 기록합니다."
+      },
+      {
+        "id": "DYN-03:5",
+        "source": "3",
+        "target": "1",
+        "label": "Commit result",
+        "explanation": "저장된 변경의 결과가 API Server에 반환됩니다."
+      },
+      {
+        "id": "DYN-03:6",
+        "source": "1",
+        "target": "0",
+        "label": "HTTP response",
+        "explanation": "API Server가 HTTP 응답을 반환합니다. 이것은 실제 Pod 실행 완료와 다릅니다."
+      },
+      {
+        "id": "DYN-03:7",
+        "source": "4",
+        "target": "1",
+        "label": "Observe via list / watch",
+        "explanation": "Controller 등 클라이언트가 List/Watch를 통해 변경된 객체를 관측합니다."
+      }
+    ],
+    "DYN-04": [
+      {
+        "id": "DYN-04:0",
+        "source": "0",
+        "target": "1",
+        "label": "Apply Deployment",
+        "explanation": "운영자가 Deployment의 목표 상태를 API에 등록합니다."
+      },
+      {
+        "id": "DYN-04:1",
+        "source": "2",
+        "target": "1",
+        "label": "Watch Deployment / RS",
+        "explanation": "Deployment Controller가 Deployment와 관련 ReplicaSet을 관측합니다."
+      },
+      {
+        "id": "DYN-04:2",
+        "source": "2",
+        "target": "1",
+        "label": "Create or scale ReplicaSet",
+        "explanation": "Deployment Controller가 필요한 ReplicaSet을 생성하거나 크기를 조정합니다."
+      },
+      {
+        "id": "DYN-04:3",
+        "source": "3",
+        "target": "1",
+        "label": "Watch ReplicaSet / Pods",
+        "explanation": "ReplicaSet Controller가 ReplicaSet과 관련 Pod를 관측합니다."
+      },
+      {
+        "id": "DYN-04:4",
+        "source": "3",
+        "target": "1",
+        "label": "Create missing Pods",
+        "explanation": "ReplicaSet Controller가 목표 수에 부족한 Pod 객체를 생성합니다."
+      },
+      {
+        "id": "DYN-04:5",
+        "source": "4",
+        "target": "1",
+        "label": "Watch unbound Pods",
+        "explanation": "Scheduler가 아직 노드가 배정되지 않은 Pod를 관측합니다."
+      },
+      {
+        "id": "DYN-04:6",
+        "source": "4",
+        "target": "1",
+        "label": "Bind Pod to Node",
+        "explanation": "Scheduler가 선택한 실행 노드를 Binding 요청으로 API에 기록합니다."
+      }
+    ],
+    "DYN-05": [
+      {
+        "id": "DYN-05:0",
+        "source": "1",
+        "target": "0",
+        "label": "List / watch Pods and Nodes",
+        "explanation": "Scheduler가 Pod와 Node 객체를 List/Watch합니다."
+      },
+      {
+        "id": "DYN-05:1",
+        "source": "1",
+        "target": "2",
+        "label": "Evaluate candidates",
+        "explanation": "Request, 정책, Taint 등 필수 조건을 검사하고 통과한 노드에 점수를 매깁니다."
+      },
+      {
+        "id": "DYN-05:2",
+        "source": "2",
+        "target": "1",
+        "label": "Feasible nodes and scores",
+        "explanation": "배치 가능한 후보 목록과 점수 평가 결과가 반환됩니다."
+      },
+      {
+        "id": "DYN-05:3",
+        "source": "1",
+        "target": "3",
+        "label": "Reserve / Permit / PreBind",
+        "explanation": "선택 후보를 예약하고 필요한 승인·사전 작업을 수행합니다."
+      },
+      {
+        "id": "DYN-05:4",
+        "source": "3",
+        "target": "0",
+        "label": "Bind to selected Node",
+        "explanation": "Scheduler가 선택된 노드를 Binding 요청으로 기록합니다."
+      },
+      {
+        "id": "DYN-05:5",
+        "source": "4",
+        "target": "0",
+        "label": "Watch assigned Pod",
+        "explanation": "해당 노드 kubelet이 배정된 Pod를 관측합니다. 실행은 별도의 과정입니다."
+      }
+    ],
+    "DYN-06": [
+      {
+        "id": "DYN-06:0",
+        "source": "0",
+        "target": "1",
+        "label": "RunPodSandbox",
+        "explanation": "kubelet이 CRI 런타임에 Pod Sandbox 준비를 요청합니다."
+      },
+      {
+        "id": "DYN-06:1",
+        "source": "1",
+        "target": "2",
+        "label": "CNI ADD (non-hostNetwork)",
+        "explanation": "일반 Pod의 네트워크 구성을 위해 런타임이 CNI ADD를 호출합니다."
+      },
+      {
+        "id": "DYN-06:2",
+        "source": "2",
+        "target": "1",
+        "label": "Pod interface / IP ready",
+        "explanation": "Pod IP와 인터페이스가 준비됩니다."
+      },
+      {
+        "id": "DYN-06:3",
+        "source": "0",
+        "target": "1",
+        "label": "PullImage (if required)",
+        "explanation": "로컬에 필요한 이미지가 없거나 정책이 요구하면 이미지 가져오기를 요청합니다."
+      },
+      {
+        "id": "DYN-06:4",
+        "source": "1",
+        "target": "3",
+        "label": "Fetch OCI layers",
+        "explanation": "Registry에서 필요한 OCI 이미지 콘텐츠를 가져옵니다."
+      },
+      {
+        "id": "DYN-06:5",
+        "source": "0",
+        "target": "1",
+        "label": "Create / StartContainer",
+        "explanation": "kubelet이 CRI로 컨테이너 생성과 시작을 요청합니다."
+      },
+      {
+        "id": "DYN-06:6",
+        "source": "1",
+        "target": "4",
+        "label": "Create / start task",
+        "explanation": "런타임이 shim/runc를 통해 실제 프로세스를 실행합니다."
+      },
+      {
+        "id": "DYN-06:7",
+        "source": "4",
+        "target": "1",
+        "label": "Task state",
+        "explanation": "태스크 실행 상태가 런타임 관리 경로에 반영됩니다."
+      },
+      {
+        "id": "DYN-06:8",
+        "source": "0",
+        "target": "5",
+        "label": "Report Pod status",
+        "explanation": "kubelet이 관측한 Pod 상태를 API에 기록합니다."
+      }
+    ],
+    "DYN-07": [
+      {
+        "id": "DYN-07:0",
+        "source": "0",
+        "target": "1",
+        "label": "Readiness probe",
+        "explanation": "kubelet이 컨테이너의 Readiness Probe를 설정된 방식으로 수행합니다."
+      },
+      {
+        "id": "DYN-07:1",
+        "source": "1",
+        "target": "0",
+        "label": "Probe result",
+        "explanation": "검사 결과를 kubelet의 상태 관리에 반영합니다."
+      },
+      {
+        "id": "DYN-07:2",
+        "source": "0",
+        "target": "2",
+        "label": "Update Pod Ready condition",
+        "explanation": "Pod의 Ready 조건을 API에 기록합니다."
+      },
+      {
+        "id": "DYN-07:3",
+        "source": "3",
+        "target": "2",
+        "label": "Observe Pod / Service",
+        "explanation": "EndpointSlice Controller가 Pod와 Service의 변경을 관측합니다."
+      },
+      {
+        "id": "DYN-07:4",
+        "source": "3",
+        "target": "2",
+        "label": "Update EndpointSlice conditions",
+        "explanation": "EndpointSlice의 백엔드 주소 및 조건을 갱신합니다."
+      },
+      {
+        "id": "DYN-07:5",
+        "source": "4",
+        "target": "2",
+        "label": "Observe EndpointSlice",
+        "explanation": "kube-proxy 등 데이터 경로 구현이 변경된 EndpointSlice를 관측합니다."
+      },
+      {
+        "id": "DYN-07:6",
+        "source": "4",
+        "target": "4",
+        "label": "Sync kernel forwarding rules",
+        "explanation": "커널 전달 규칙을 목표 상태와 맞춥니다. 반영에는 시간이 걸릴 수 있습니다."
+      }
+    ],
+    "DYN-08": [
+      {
+        "id": "DYN-08:0",
+        "source": "0",
+        "target": "1",
+        "label": "DNS query :53",
+        "explanation": "Pod가 DNS 서비스의 53번 포트로 이름 질의를 보냅니다."
+      },
+      {
+        "id": "DYN-08:1",
+        "source": "1",
+        "target": "2",
+        "label": "Forward query to DNS Pod",
+        "explanation": "Service 데이터 경로가 질의를 정상 DNS Pod에 전달합니다."
+      },
+      {
+        "id": "DYN-08:2",
+        "source": "2",
+        "target": "3",
+        "label": "List / watch DNS objects (background)",
+        "explanation": "CoreDNS가 DNS 응답에 필요한 Kubernetes 객체 상태를 백그라운드에서 관측합니다."
+      },
+      {
+        "id": "DYN-08:3",
+        "source": "2",
+        "target": "2",
+        "label": "Resolve from local state / cache",
+        "explanation": "CoreDNS가 로컬 Kubernetes 정보와 캐시에서 이름을 해석합니다."
+      },
+      {
+        "id": "DYN-08:4",
+        "source": "2",
+        "target": "4",
+        "label": "Forward non-cluster name (if needed)",
+        "explanation": "클러스터 외부 이름이면 설정에 따라 상위 DNS에 질의합니다."
+      },
+      {
+        "id": "DYN-08:5",
+        "source": "2",
+        "target": "1",
+        "label": "DNS response",
+        "explanation": "CoreDNS가 질의에 대한 DNS 응답을 생성합니다."
+      },
+      {
+        "id": "DYN-08:6",
+        "source": "1",
+        "target": "0",
+        "label": "Return resolved address",
+        "explanation": "출발 Pod가 해석된 주소를 받습니다. 이후 애플리케이션 연결은 별도입니다."
+      }
+    ],
+    "DYN-09": [
+      {
+        "id": "DYN-09:0",
+        "source": "0",
+        "target": "1",
+        "label": "Watch Service / EndpointSlice",
+        "explanation": "kube-proxy가 Service와 EndpointSlice 객체를 관측합니다."
+      },
+      {
+        "id": "DYN-09:1",
+        "source": "0",
+        "target": "3",
+        "label": "Program iptables rules",
+        "explanation": "iptables 모드의 커널 전달 규칙을 갱신합니다."
+      },
+      {
+        "id": "DYN-09:2",
+        "source": "2",
+        "target": "3",
+        "label": "TCP dst 10.96.0.100:8080",
+        "explanation": "출발 Pod가 가상의 Service 주소 10.96.0.100:8080으로 TCP 연결을 시작합니다."
+      },
+      {
+        "id": "DYN-09:3",
+        "source": "3",
+        "target": "3",
+        "label": "Select endpoint / DNAT",
+        "explanation": "커널이 백엔드를 선택하고 목적지 IP를 DNAT합니다."
+      },
+      {
+        "id": "DYN-09:4",
+        "source": "3",
+        "target": "4",
+        "label": "TCP dst PodIP:8080",
+        "explanation": "패킷이 선택된 Pod IP의 8080 포트로 전달됩니다."
+      },
+      {
+        "id": "DYN-09:5",
+        "source": "4",
+        "target": "3",
+        "label": "Response",
+        "explanation": "백엔드 앱이 응답 패킷을 생성합니다."
+      },
+      {
+        "id": "DYN-09:6",
+        "source": "3",
+        "target": "2",
+        "label": "Reverse translation / return",
+        "explanation": "conntrack의 연결 상태에 따라 필요한 역변환 후 출발지로 응답이 전달됩니다."
+      }
+    ],
+    "DYN-10": [
+      {
+        "id": "DYN-10:0",
+        "source": "0",
+        "target": "1",
+        "label": "Resolve shop.example.test",
+        "explanation": "고객 측 리졸버가 쇼핑몰 도메인 이름을 조회합니다."
+      },
+      {
+        "id": "DYN-10:1",
+        "source": "1",
+        "target": "0",
+        "label": "Return service VIP",
+        "explanation": "DNS가 서비스 진입점의 주소를 반환합니다."
+      },
+      {
+        "id": "DYN-10:2",
+        "source": "0",
+        "target": "2",
+        "label": "HTTPS :443",
+        "explanation": "브라우저가 서비스 LB의 HTTPS 포트 443에 연결합니다."
+      },
+      {
+        "id": "DYN-10:3",
+        "source": "2",
+        "target": "3",
+        "label": "Forward TLS connection",
+        "explanation": "서비스 LB가 정상 Gateway 프록시로 TLS 연결을 전달하는 예시입니다."
+      },
+      {
+        "id": "DYN-10:4",
+        "source": "3",
+        "target": "4",
+        "label": "Terminate TLS / route HTTP",
+        "explanation": "Gateway 프록시가 TLS를 종료하고 HTTP 요청을 앱으로 라우팅합니다. 실제 Web/API 경로는 설정에 따릅니다."
+      },
+      {
+        "id": "DYN-10:5",
+        "source": "4",
+        "target": "5",
+        "label": "SQL transaction",
+        "explanation": "Java API가 PostgreSQL에 SQL 트랜잭션을 요청합니다."
+      },
+      {
+        "id": "DYN-10:6",
+        "source": "5",
+        "target": "4",
+        "label": "Commit result",
+        "explanation": "DB가 트랜잭션 처리 결과를 API에 반환합니다."
+      },
+      {
+        "id": "DYN-10:7",
+        "source": "4",
+        "target": "3",
+        "label": "HTTP 201",
+        "explanation": "성공한 주문 예시에서 Java API가 HTTP 201 응답을 만듭니다."
+      },
+      {
+        "id": "DYN-10:8",
+        "source": "3",
+        "target": "2",
+        "label": "TLS response",
+        "explanation": "Gateway가 응답을 TLS 연결을 통해 전달합니다."
+      },
+      {
+        "id": "DYN-10:9",
+        "source": "2",
+        "target": "0",
+        "label": "Return response",
+        "explanation": "브라우저가 응답을 받아 주문 결과를 표시합니다."
+      }
+    ],
+    "DYN-11": [
+      {
+        "id": "DYN-11:0",
+        "source": "0",
+        "target": "1",
+        "label": "Inner IP packet",
+        "explanation": "출발 Pod가 원래 IP 패킷을 생성합니다."
+      },
+      {
+        "id": "DYN-11:1",
+        "source": "1",
+        "target": "2",
+        "label": "Route to remote Pod",
+        "explanation": "호스트가 목적지 Pod에 대한 원격 경로를 선택합니다."
+      },
+      {
+        "id": "DYN-11:2",
+        "source": "2",
+        "target": "3",
+        "label": "Outer UDP :4789 / VXLAN",
+        "explanation": "VXLAN 구현에서 원래 프레임을 외부 UDP 4789 등 설정된 터널로 캡슐화해 전달합니다."
+      },
+      {
+        "id": "DYN-11:3",
+        "source": "3",
+        "target": "4",
+        "label": "Decapsulate / route",
+        "explanation": "목적 호스트가 외부 터널 헤더를 제거하고 내부 패킷 경로를 선택합니다."
+      },
+      {
+        "id": "DYN-11:4",
+        "source": "4",
+        "target": "5",
+        "label": "Deliver inner packet",
+        "explanation": "내부 패킷이 목적 Pod의 인터페이스로 전달됩니다."
+      },
+      {
+        "id": "DYN-11:5",
+        "source": "5",
+        "target": "0",
+        "label": "Return via reverse path (conceptual)",
+        "explanation": "응답이 구성된 역방향 경로로 돌아옵니다. NAT 및 정책에 따라 세부 경로는 달라집니다."
+      }
+    ],
+    "DYN-12": [
+      {
+        "id": "DYN-12:0",
+        "source": "1",
+        "target": "0",
+        "label": "Watch PVC / StorageClass",
+        "explanation": "provisioner가 PVC와 StorageClass의 공급 조건을 관측합니다."
+      },
+      {
+        "id": "DYN-12:1",
+        "source": "1",
+        "target": "2",
+        "label": "CreateVolume",
+        "explanation": "CSI Controller에 볼륨 생성을 요청합니다."
+      },
+      {
+        "id": "DYN-12:2",
+        "source": "2",
+        "target": "1",
+        "label": "Return volume handle",
+        "explanation": "스토리지 드라이버가 생성된 볼륨의 식별자를 반환합니다."
+      },
+      {
+        "id": "DYN-12:3",
+        "source": "1",
+        "target": "0",
+        "label": "Create PV; binding via controller",
+        "explanation": "PV를 등록하고 PV/PVC 바인딩 절차로 연결합니다."
+      },
+      {
+        "id": "DYN-12:4",
+        "source": "3",
+        "target": "0",
+        "label": "Watch VolumeAttachment (if needed)",
+        "explanation": "연결이 필요한 드라이버에서는 attacher가 VolumeAttachment를 관측합니다."
+      },
+      {
+        "id": "DYN-12:5",
+        "source": "3",
+        "target": "2",
+        "label": "ControllerPublishVolume",
+        "explanation": "CSI Controller에 해당 노드 볼륨 연결을 요청합니다."
+      },
+      {
+        "id": "DYN-12:6",
+        "source": "3",
+        "target": "0",
+        "label": "Report attachment status",
+        "explanation": "연결 결과가 VolumeAttachment 상태에 기록됩니다."
+      },
+      {
+        "id": "DYN-12:7",
+        "source": "4",
+        "target": "0",
+        "label": "Observe assigned Pod / volume",
+        "explanation": "kubelet이 자신에게 배정된 Pod의 볼륨 설정을 관측합니다."
+      },
+      {
+        "id": "DYN-12:8",
+        "source": "4",
+        "target": "5",
+        "label": "NodeStage (if supported)",
+        "explanation": "지원하는 드라이버에서 NodeStageVolume으로 노드 공용 경로를 준비합니다."
+      },
+      {
+        "id": "DYN-12:9",
+        "source": "4",
+        "target": "5",
+        "label": "NodePublishVolume",
+        "explanation": "NodePublishVolume으로 Pod가 사용할 볼륨 경로를 준비합니다."
+      }
+    ],
+    "DYN-13": [
+      {
+        "id": "DYN-13:0",
+        "source": "0",
+        "target": "1",
+        "label": "Update image v1 to v2",
+        "explanation": "운영자가 Deployment의 Pod 템플릿 이미지 버전을 바꿉니다."
+      },
+      {
+        "id": "DYN-13:1",
+        "source": "2",
+        "target": "1",
+        "label": "Observe template change",
+        "explanation": "Deployment Controller가 템플릿 변경을 관측합니다."
+      },
+      {
+        "id": "DYN-13:2",
+        "source": "2",
+        "target": "1",
+        "label": "Create / scale new RS",
+        "explanation": "롤아웃 정책에 맞춰 새 ReplicaSet을 만들거나 크기를 늘립니다."
+      },
+      {
+        "id": "DYN-13:3",
+        "source": "3",
+        "target": "1",
+        "label": "Create new Pod objects",
+        "explanation": "ReplicaSet Controller가 신규 Pod 객체를 생성합니다."
+      },
+      {
+        "id": "DYN-13:4",
+        "source": "4",
+        "target": "1",
+        "label": "Observe scheduled Pods",
+        "explanation": "kubelet 등 실행 계층이 배정된 새 Pod를 관측합니다."
+      },
+      {
+        "id": "DYN-13:5",
+        "source": "4",
+        "target": "1",
+        "label": "Report readiness",
+        "explanation": "kubelet이 준비 상태를 API에 보고합니다."
+      },
+      {
+        "id": "DYN-13:6",
+        "source": "2",
+        "target": "1",
+        "label": "Observe available replicas",
+        "explanation": "Deployment Controller가 새 버전의 가용 복제 수를 관측합니다."
+      },
+      {
+        "id": "DYN-13:7",
+        "source": "2",
+        "target": "1",
+        "label": "Scale old RS down",
+        "explanation": "maxUnavailable 등의 조건을 지키며 기존 ReplicaSet 복제 수를 줄입니다."
+      },
+      {
+        "id": "DYN-13:8",
+        "source": "3",
+        "target": "1",
+        "label": "Delete excess old Pods",
+        "explanation": "기존 ReplicaSet Controller가 초과한 기존 Pod를 삭제합니다."
+      }
+    ],
+    "DYN-14": [
+      {
+        "id": "DYN-14:0",
+        "source": "0",
+        "target": "1",
+        "label": "Delete managed Pod",
+        "explanation": "운영자가 관리되는 Pod의 삭제를 요청합니다."
+      },
+      {
+        "id": "DYN-14:1",
+        "source": "4",
+        "target": "1",
+        "label": "Observe deletion / terminate",
+        "explanation": "kubelet이 삭제 상태를 관측하고 종료 절차를 수행합니다."
+      },
+      {
+        "id": "DYN-14:2",
+        "source": "2",
+        "target": "1",
+        "label": "Observe replica deficit",
+        "explanation": "ReplicaSet Controller가 원하는 수에 비해 Pod가 부족한 상태를 관측합니다."
+      },
+      {
+        "id": "DYN-14:3",
+        "source": "2",
+        "target": "1",
+        "label": "Create replacement Pod",
+        "explanation": "새 UID를 가진 대체 Pod 객체를 생성합니다."
+      },
+      {
+        "id": "DYN-14:4",
+        "source": "3",
+        "target": "1",
+        "label": "Observe / bind replacement",
+        "explanation": "Scheduler가 대체 Pod에 실행 노드를 배정합니다."
+      },
+      {
+        "id": "DYN-14:5",
+        "source": "4",
+        "target": "1",
+        "label": "Observe assigned Pod / start",
+        "explanation": "kubelet이 배정된 대체 Pod를 관측하고 실행을 준비합니다."
+      },
+      {
+        "id": "DYN-14:6",
+        "source": "4",
+        "target": "1",
+        "label": "Report status",
+        "explanation": "kubelet이 대체 Pod의 실제 상태를 보고합니다."
+      }
+    ],
+    "DYN-15": [
+      {
+        "id": "DYN-15:0",
+        "source": "0",
+        "target": "1",
+        "label": "Renew Lease (before failure)",
+        "explanation": "정상 노드는 Lease를 주기적으로 갱신하여 생존 상태를 알립니다."
+      },
+      {
+        "id": "DYN-15:1",
+        "source": "0",
+        "target": "0",
+        "label": "Node failure: no renewals",
+        "explanation": "노드 장애로 Lease 갱신이 중단됩니다."
+      },
+      {
+        "id": "DYN-15:2",
+        "source": "2",
+        "target": "1",
+        "label": "Observe stale heartbeat",
+        "explanation": "Node lifecycle Controller가 일정 시간 갱신되지 않은 생존 정보를 관측합니다."
+      },
+      {
+        "id": "DYN-15:3",
+        "source": "2",
+        "target": "1",
+        "label": "Update condition / taint",
+        "explanation": "노드 상태 및 조건에 맞는 taint를 반영합니다."
+      },
+      {
+        "id": "DYN-15:4",
+        "source": "3",
+        "target": "1",
+        "label": "Observe NoExecute / toleration",
+        "explanation": "NoExecute taint와 Pod의 toleration 및 시간 조건을 확인합니다."
+      },
+      {
+        "id": "DYN-15:5",
+        "source": "3",
+        "target": "1",
+        "label": "Request Pod deletion if eligible",
+        "explanation": "퇴거 조건을 충족하면 Pod 삭제를 요청합니다."
+      },
+      {
+        "id": "DYN-15:6",
+        "source": "4",
+        "target": "1",
+        "label": "Observe deficit / create Pod",
+        "explanation": "관리 Controller가 복제 수 부족을 관측하여 대체 Pod를 생성합니다."
+      },
+      {
+        "id": "DYN-15:7",
+        "source": "5",
+        "target": "1",
+        "label": "Bind to healthy node",
+        "explanation": "Scheduler가 자원과 정책 조건을 충족하는 정상 노드에 대체 Pod를 배정합니다."
+      }
+    ],
+    "DYN-16": [
+      {
+        "id": "DYN-16:0",
+        "source": "5",
+        "target": "5",
+        "label": "Node A fails",
+        "explanation": "CP 노드 A가 중단되어 해당 노드의 API와 etcd 인스턴스를 사용할 수 없습니다."
+      },
+      {
+        "id": "DYN-16:1",
+        "source": "0",
+        "target": "1",
+        "label": "Route to healthy API",
+        "explanation": "관리 API LB가 정상 API Server 인스턴스로 요청을 전달합니다."
+      },
+      {
+        "id": "DYN-16:2",
+        "source": "1",
+        "target": "2",
+        "label": "Read / write request",
+        "explanation": "정상 API Server가 etcd 클라이언트 요청을 수행합니다."
+      },
+      {
+        "id": "DYN-16:3",
+        "source": "2",
+        "target": "3",
+        "label": "Raft election / replicate as needed",
+        "explanation": "필요하면 정상 etcd 멤버 사이에서 새 Leader 선출과 로그 복제가 이루어집니다."
+      },
+      {
+        "id": "DYN-16:4",
+        "source": "3",
+        "target": "2",
+        "label": "Majority acknowledgement",
+        "explanation": "정상 멤버의 과반수 확인을 받아 합의를 진행합니다."
+      },
+      {
+        "id": "DYN-16:5",
+        "source": "2",
+        "target": "1",
+        "label": "Committed result",
+        "explanation": "커밋된 변경의 결과를 반환합니다."
+      },
+      {
+        "id": "DYN-16:6",
+        "source": "4",
+        "target": "1",
+        "label": "Acquire / renew component Lease",
+        "explanation": "Scheduler·Controller Manager의 Leader Lease가 정상 인스턴스에서 획득·갱신됩니다."
+      },
+      {
+        "id": "DYN-16:7",
+        "source": "4",
+        "target": "1",
+        "label": "Resume reconciliation",
+        "explanation": "리더가 관련 제어 루프를 계속 수행합니다. 감지와 재선출 지연이 있을 수 있습니다."
+      }
+    ],
+    "DYN-17": [
+      {
+        "id": "DYN-17:0",
+        "source": "1",
+        "target": "0",
+        "label": "Scrape CPU / memory metrics",
+        "explanation": "Metrics Server가 kubelet에서 CPU·메모리 사용 메트릭을 수집합니다."
+      },
+      {
+        "id": "DYN-17:1",
+        "source": "1",
+        "target": "1",
+        "label": "Store recent samples",
+        "explanation": "최근 메트릭 샘플을 유지합니다."
+      },
+      {
+        "id": "DYN-17:2",
+        "source": "3",
+        "target": "2",
+        "label": "Read scale / target metric",
+        "explanation": "HPA Controller가 현재 scale과 목표 메트릭 설정을 조회합니다."
+      },
+      {
+        "id": "DYN-17:3",
+        "source": "2",
+        "target": "1",
+        "label": "Aggregated resource metrics query",
+        "explanation": "Resource Metrics API 요청이 API aggregation 계층을 통해 전달됩니다."
+      },
+      {
+        "id": "DYN-17:4",
+        "source": "1",
+        "target": "2",
+        "label": "Return samples",
+        "explanation": "Metrics Server가 최근 관측값을 반환합니다."
+      },
+      {
+        "id": "DYN-17:5",
+        "source": "3",
+        "target": "3",
+        "label": "Calculate / stabilize replicas",
+        "explanation": "HPA가 목표 복제 수를 계산하고 안정화 및 정책 제한을 적용합니다."
+      },
+      {
+        "id": "DYN-17:6",
+        "source": "3",
+        "target": "2",
+        "label": "Update scale subresource",
+        "explanation": "대상 워크로드의 scale subresource에 변경된 목표를 기록합니다."
+      },
+      {
+        "id": "DYN-17:7",
+        "source": "4",
+        "target": "2",
+        "label": "Observe / scale ReplicaSet",
+        "explanation": "워크로드 Controller가 목표 수의 변경을 관측하고 ReplicaSet 등을 조정합니다."
+      }
+    ],
+    "DYN-18": [
+      {
+        "id": "DYN-18:0",
+        "source": "0",
+        "target": "1",
+        "label": "Mark Node unschedulable",
+        "explanation": "cordon으로 일반 신규 Pod가 해당 노드에 배치되지 않도록 표시합니다."
+      },
+      {
+        "id": "DYN-18:1",
+        "source": "0",
+        "target": "1",
+        "label": "Request eviction",
+        "explanation": "drain이 Eviction API를 사용해 대상 Pod의 퇴거를 요청합니다."
+      },
+      {
+        "id": "DYN-18:2",
+        "source": "1",
+        "target": "2",
+        "label": "Check disruption budget",
+        "explanation": "자발적 중단이 PDB의 가용 조건에 위배되는지 확인합니다."
+      },
+      {
+        "id": "DYN-18:3",
+        "source": "2",
+        "target": "1",
+        "label": "Allow or reject",
+        "explanation": "조건을 만족하면 허용하고 아니면 거부하거나 재시도를 기다립니다."
+      },
+      {
+        "id": "DYN-18:4",
+        "source": "1",
+        "target": "1",
+        "label": "Mark Pod for deletion if allowed",
+        "explanation": "허용된 Pod에 삭제 상태를 반영합니다."
+      },
+      {
+        "id": "DYN-18:5",
+        "source": "3",
+        "target": "1",
+        "label": "Observe / create replacement",
+        "explanation": "워크로드 Controller가 부족한 복제 수를 관측하고 대체 Pod를 생성합니다."
+      },
+      {
+        "id": "DYN-18:6",
+        "source": "4",
+        "target": "1",
+        "label": "Bind to eligible node",
+        "explanation": "Scheduler가 다른 적합한 노드에 대체 Pod를 배정합니다."
+      }
+    ],
+    "DYN-19": [
+      {
+        "id": "DYN-19:0",
+        "source": "0",
+        "target": "1",
+        "label": "Delete Pod / grace period",
+        "explanation": "API에 Pod 삭제와 Grace Period를 요청합니다."
+      },
+      {
+        "id": "DYN-19:1",
+        "source": "2",
+        "target": "1",
+        "label": "Observe terminating Pod",
+        "explanation": "kubelet이 종료 중인 Pod 상태를 관측합니다."
+      },
+      {
+        "id": "DYN-19:2",
+        "source": "2",
+        "target": "1",
+        "label": "Mark endpoint terminating",
+        "explanation": "EndpointSlice Controller가 해당 엔드포인트에 종료 조건을 반영합니다."
+      },
+      {
+        "id": "DYN-19:3",
+        "source": "3",
+        "target": "1",
+        "label": "Observe deletion (independent)",
+        "explanation": "종료 상태는 여러 제어 루프가 독립적으로 관측합니다."
+      },
+      {
+        "id": "DYN-19:4",
+        "source": "3",
+        "target": "5",
+        "label": "Run preStop if configured",
+        "explanation": "설정된 경우 kubelet이 preStop 훅을 수행합니다."
+      },
+      {
+        "id": "DYN-19:5",
+        "source": "3",
+        "target": "4",
+        "label": "StopContainer with grace",
+        "explanation": "kubelet이 CRI에 남은 Grace Period를 고려해 컨테이너 종료를 요청합니다."
+      },
+      {
+        "id": "DYN-19:6",
+        "source": "4",
+        "target": "5",
+        "label": "Termination signal",
+        "explanation": "런타임이 일반적으로 SIGTERM 등 설정된 종료 신호를 전달합니다."
+      },
+      {
+        "id": "DYN-19:7",
+        "source": "4",
+        "target": "5",
+        "label": "Force stop after deadline if needed",
+        "explanation": "기한 내 종료되지 않으면 강제 종료가 필요할 수 있습니다."
+      },
+      {
+        "id": "DYN-19:8",
+        "source": "3",
+        "target": "1",
+        "label": "Report / finalize termination",
+        "explanation": "종료 상태를 API에 반영하고 필요한 정리 절차를 진행합니다."
+      }
+    ],
+    "DYN-20": [
+      {
+        "id": "DYN-20:0",
+        "source": "0",
+        "target": "1",
+        "label": "Request snapshot (authorized)",
+        "explanation": "권한 있는 운영자가 etcd 스냅샷을 요청합니다."
+      },
+      {
+        "id": "DYN-20:1",
+        "source": "1",
+        "target": "0",
+        "label": "Return snapshot",
+        "explanation": "etcd가 스냅샷 데이터를 반환합니다."
+      },
+      {
+        "id": "DYN-20:2",
+        "source": "0",
+        "target": "2",
+        "label": "Store / verify snapshot",
+        "explanation": "스냅샷을 별도 저장소에 보관하고 복구에 사용할 수 있는지 검증합니다."
+      },
+      {
+        "id": "DYN-20:3",
+        "source": "0",
+        "target": "3",
+        "label": "Isolate old cluster; restore snapshot",
+        "explanation": "기존 클러스터의 추가 쓰기를 차단하는 등 안전한 복구 절차를 시작합니다."
+      },
+      {
+        "id": "DYN-20:4",
+        "source": "3",
+        "target": "2",
+        "label": "Read verified snapshot",
+        "explanation": "검증된 스냅샷을 복구 도구로 읽습니다."
+      },
+      {
+        "id": "DYN-20:5",
+        "source": "3",
+        "target": "4",
+        "label": "Create new data dirs / membership",
+        "explanation": "복구한 데이터 디렉터리와 새 클러스터 멤버십 구성을 준비합니다."
+      },
+      {
+        "id": "DYN-20:6",
+        "source": "0",
+        "target": "5",
+        "label": "Configure / restart API access",
+        "explanation": "API Server의 etcd 접점과 인증 설정을 맞추고 필요한 서비스를 재시작합니다."
+      },
+      {
+        "id": "DYN-20:7",
+        "source": "5",
+        "target": "4",
+        "label": "Connect to recovered etcd",
+        "explanation": "API Server가 복구된 etcd에 연결하여 API 상태를 확인합니다."
+      }
+    ],
+    "AUX-01": [
+      {
+        "id": "AUX-01:0",
+        "source": "AUX-01_o",
+        "target": "AUX-01_m",
+        "label": "contains",
+        "explanation": "API 객체의 metadata 필드는 이름·UID·라벨 등 식별 및 관리 정보를 포함합니다."
+      },
+      {
+        "id": "AUX-01:1",
+        "source": "AUX-01_o",
+        "target": "AUX-01_s",
+        "label": "contains",
+        "explanation": "spec 필드는 리소스가 원하는 목표 상태를 나타냅니다. 모든 리소스가 spec을 갖는 것은 아닙니다."
+      },
+      {
+        "id": "AUX-01:2",
+        "source": "AUX-01_o",
+        "target": "AUX-01_st",
+        "label": "contains",
+        "explanation": "status 필드는 관측된 실제 상태를 나타냅니다. 모든 리소스가 status를 갖는 것은 아닙니다."
+      },
+      {
+        "id": "AUX-01:3",
+        "source": "AUX-01_m",
+        "target": "AUX-01_rv",
+        "label": "contains",
+        "explanation": "metadata의 resourceVersion은 객체의 버전을 식별하는 불투명한 값입니다."
+      }
+    ],
+    "AUX-02": [
+      {
+        "id": "AUX-02:0",
+        "source": "AUX-02_cluster",
+        "target": "AUX-02_sys",
+        "label": "contains namespace",
+        "explanation": "클러스터의 kube-system Namespace에 시스템 리소스를 배치할 수 있습니다."
+      },
+      {
+        "id": "AUX-02:1",
+        "source": "AUX-02_cluster",
+        "target": "AUX-02_lease",
+        "label": "contains namespace",
+        "explanation": "kube-node-lease Namespace에 Node Lease 객체가 위치합니다."
+      },
+      {
+        "id": "AUX-02:2",
+        "source": "AUX-02_cluster",
+        "target": "AUX-02_pub",
+        "label": "contains namespace",
+        "explanation": "kube-public Namespace는 공개적으로 읽을 수 있는 정보 등 특별한 관례에 사용됩니다."
+      },
+      {
+        "id": "AUX-02:3",
+        "source": "AUX-02_cluster",
+        "target": "AUX-02_shopns",
+        "label": "contains namespace",
+        "explanation": "shop Namespace는 이 예제의 업무 리소스를 구분하는 논리 범위입니다."
+      },
+      {
+        "id": "AUX-02:4",
+        "source": "AUX-02_cluster",
+        "target": "AUX-02_cal",
+        "label": "contains namespace",
+        "explanation": "Calico 설치 방식에 따라 calico-system Namespace에 관련 리소스가 배치됩니다."
+      },
+      {
+        "id": "AUX-02:5",
+        "source": "AUX-02_cluster",
+        "target": "AUX-02_other",
+        "label": "contains namespaces",
+        "explanation": "기타 Namespace를 생성할 수 있습니다. 물리 노드를 분할하는 경계는 아닙니다."
+      }
+    ],
+    "AUX-03": [
+      {
+        "id": "AUX-03:0",
+        "source": "AUX-03_d",
+        "target": "AUX-03_rs",
+        "label": "manages / owns",
+        "explanation": "Deployment Controller가 ReplicaSet을 생성·관리하며 소유 관계가 API 객체에 기록됩니다."
+      },
+      {
+        "id": "AUX-03:1",
+        "source": "AUX-03_rs",
+        "target": "AUX-03_p1",
+        "label": "owns",
+        "explanation": "ReplicaSet이 첫 번째 Pod를 소유하고 목표 복제 수 유지에 사용합니다."
+      },
+      {
+        "id": "AUX-03:2",
+        "source": "AUX-03_rs",
+        "target": "AUX-03_p2",
+        "label": "owns",
+        "explanation": "ReplicaSet이 두 번째 Pod를 소유하고 상태를 관측합니다."
+      },
+      {
+        "id": "AUX-03:3",
+        "source": "AUX-03_rs",
+        "target": "AUX-03_p3",
+        "label": "owns",
+        "explanation": "ReplicaSet이 세 번째 Pod를 소유합니다. 각 Pod는 별도의 UID를 가집니다."
+      }
+    ],
+    "AUX-04": [
+      {
+        "id": "AUX-04:0",
+        "source": "AUX-04_svc",
+        "target": "AUX-04_sel",
+        "label": "contains",
+        "explanation": "Service의 selector는 백엔드로 선택할 Pod 라벨 조건을 정의합니다."
+      },
+      {
+        "id": "AUX-04:1",
+        "source": "AUX-04_sel",
+        "target": "AUX-04_p1",
+        "label": "matches label",
+        "explanation": "첫 번째 Pod의 라벨이 selector 조건과 일치합니다."
+      },
+      {
+        "id": "AUX-04:2",
+        "source": "AUX-04_sel",
+        "target": "AUX-04_p2",
+        "label": "matches label",
+        "explanation": "두 번째 Pod의 라벨도 selector 조건과 일치합니다."
+      },
+      {
+        "id": "AUX-04:3",
+        "source": "AUX-04_ctrl",
+        "target": "AUX-04_svc",
+        "label": "observes",
+        "explanation": "EndpointSlice Controller가 Service의 선택 조건과 포트 정의를 관측합니다."
+      },
+      {
+        "id": "AUX-04:4",
+        "source": "AUX-04_ctrl",
+        "target": "AUX-04_p1",
+        "label": "observes",
+        "explanation": "Controller가 첫 번째 Pod의 주소와 준비 상태를 관측합니다."
+      },
+      {
+        "id": "AUX-04:5",
+        "source": "AUX-04_ctrl",
+        "target": "AUX-04_p2",
+        "label": "observes",
+        "explanation": "Controller가 두 번째 Pod의 주소와 준비 상태를 관측합니다."
+      },
+      {
+        "id": "AUX-04:6",
+        "source": "AUX-04_ctrl",
+        "target": "AUX-04_es",
+        "label": "updates",
+        "explanation": "Controller가 선택된 백엔드 주소 및 조건을 EndpointSlice에 기록합니다."
+      },
+      {
+        "id": "AUX-04:7",
+        "source": "AUX-04_es",
+        "target": "AUX-04_svc",
+        "label": "associated by service-name label",
+        "explanation": "EndpointSlice의 kubernetes.io/service-name 라벨로 연결된 Service를 식별합니다."
+      }
+    ],
+    "AUX-05": [
+      {
+        "id": "AUX-05:0",
+        "source": "AUX-05_pend",
+        "target": "AUX-05_run",
+        "label": "scheduled / containers started",
+        "explanation": "배정과 이미지 등 실행 준비를 거쳐 컨테이너가 시작되면 Pod가 Running Phase가 될 수 있습니다. Ready와는 다릅니다."
+      },
+      {
+        "id": "AUX-05:1",
+        "source": "AUX-05_pend",
+        "target": "AUX-05_fail",
+        "label": "terminal failure",
+        "explanation": "Pending 상태에서 복구 불가능한 종료 조건을 충족하면 Failed Phase가 될 수 있습니다."
+      },
+      {
+        "id": "AUX-05:2",
+        "source": "AUX-05_run",
+        "target": "AUX-05_ok",
+        "label": "successful terminal completion",
+        "explanation": "모든 컨테이너가 성공적으로 종료되고 재시작하지 않으면 Succeeded가 됩니다."
+      },
+      {
+        "id": "AUX-05:3",
+        "source": "AUX-05_run",
+        "target": "AUX-05_fail",
+        "label": "terminal failure",
+        "explanation": "컨테이너가 종료되고 재시작되지 않으며 실패 조건을 충족하면 Failed가 됩니다."
+      },
+      {
+        "id": "AUX-05:4",
+        "source": "AUX-05_run",
+        "target": "AUX-05_unk",
+        "label": "state unavailable",
+        "explanation": "노드와 통신하지 못하는 등 상태를 확인할 수 없으면 Unknown이 될 수 있습니다."
+      },
+      {
+        "id": "AUX-05:5",
+        "source": "AUX-05_unk",
+        "target": "AUX-05_run",
+        "label": "state observed again (example)",
+        "explanation": "노드 상태를 다시 관측하여 Running 등 실제 Phase를 확인할 수 있습니다. 그림은 한 예시입니다."
+      }
+    ],
+    "AUX-06": [
+      {
+        "id": "AUX-06:0",
+        "source": "AUX-06_w",
+        "target": "AUX-06_r",
+        "label": "start succeeds",
+        "explanation": "이미지·설정 등 시작 조건이 충족되어 컨테이너 프로세스가 실행됩니다."
+      },
+      {
+        "id": "AUX-06:1",
+        "source": "AUX-06_r",
+        "target": "AUX-06_t",
+        "label": "process exits / killed",
+        "explanation": "프로세스가 종료되거나 강제로 중단되면 Terminated 상태가 됩니다."
+      },
+      {
+        "id": "AUX-06:2",
+        "source": "AUX-06_t",
+        "target": "AUX-06_p",
+        "label": "evaluate restart condition",
+        "explanation": "kubelet이 종료 결과와 restartPolicy 등을 평가하여 재시작 여부를 판단합니다."
+      },
+      {
+        "id": "AUX-06:3",
+        "source": "AUX-06_p",
+        "target": "AUX-06_w",
+        "label": "restart permitted / backoff",
+        "explanation": "재시작이 허용되면 대기·백오프를 거쳐 새 컨테이너 실행을 시도합니다."
+      }
+    ],
+    "AUX-07": [
+      {
+        "id": "AUX-07:0",
+        "source": "AUX-07_pod",
+        "target": "AUX-07_pvc",
+        "label": "references claim",
+        "explanation": "Pod의 volume 정의에서 같은 Namespace의 PVC 이름을 참조합니다."
+      },
+      {
+        "id": "AUX-07:1",
+        "source": "AUX-07_pvc",
+        "target": "AUX-07_sc",
+        "label": "requests class",
+        "explanation": "PVC가 StorageClass 이름 등 공급 조건을 지정합니다."
+      },
+      {
+        "id": "AUX-07:2",
+        "source": "AUX-07_pvc",
+        "target": "AUX-07_pv",
+        "label": "binds to",
+        "explanation": "조건이 맞는 PV와 PVC가 바인딩됩니다. 아직 노드에서 마운트되었다는 의미는 아닙니다."
+      },
+      {
+        "id": "AUX-07:3",
+        "source": "AUX-07_pv",
+        "target": "AUX-07_pvc",
+        "label": "claimRef",
+        "explanation": "PV의 claimRef가 연결된 PVC의 식별 정보를 기록합니다."
+      },
+      {
+        "id": "AUX-07:4",
+        "source": "AUX-07_pv",
+        "target": "store",
+        "label": "identifies backing volume",
+        "explanation": "PV의 볼륨 식별자가 실제 백엔드 저장소의 볼륨을 가리킵니다."
+      },
+      {
+        "id": "AUX-07:5",
+        "source": "AUX-07_sc",
+        "target": "prov",
+        "label": "selects provisioner",
+        "explanation": "StorageClass의 provisioner가 동적 공급에 사용할 드라이버를 결정합니다."
+      }
+    ],
+    "AUX-08": [
+      {
+        "id": "AUX-08:0",
+        "source": "AUX-08_pod",
+        "target": "AUX-08_sa",
+        "label": "uses identity",
+        "explanation": "Pod가 지정된 ServiceAccount 신원으로 API에 접근할 수 있습니다. 권한은 별도 부여합니다."
+      },
+      {
+        "id": "AUX-08:1",
+        "source": "AUX-08_rb",
+        "target": "AUX-08_sa",
+        "label": "subject",
+        "explanation": "RoleBinding의 subject가 권한을 받을 ServiceAccount를 지정합니다."
+      },
+      {
+        "id": "AUX-08:2",
+        "source": "AUX-08_rb",
+        "target": "AUX-08_role",
+        "label": "roleRef",
+        "explanation": "RoleBinding의 roleRef가 해당 Namespace에 적용할 Role 또는 ClusterRole을 참조합니다."
+      },
+      {
+        "id": "AUX-08:3",
+        "source": "AUX-08_crb",
+        "target": "AUX-08_sa",
+        "label": "subject (example)",
+        "explanation": "ClusterRoleBinding의 subject가 권한을 받을 ServiceAccount를 지정하는 예시입니다."
+      },
+      {
+        "id": "AUX-08:4",
+        "source": "AUX-08_crb",
+        "target": "AUX-08_cr",
+        "label": "roleRef",
+        "explanation": "ClusterRoleBinding의 roleRef가 클러스터 범위로 부여할 ClusterRole을 참조합니다."
+      }
+    ],
+    "AUX-09": [
+      {
+        "id": "AUX-09:0",
+        "source": "AUX-09_a",
+        "target": "AUX-09_pa",
+        "label": "hosts",
+        "explanation": "노드 A의 실행 환경에 출발 Pod가 배치되어 있습니다."
+      },
+      {
+        "id": "AUX-09:1",
+        "source": "AUX-09_b",
+        "target": "AUX-09_pb",
+        "label": "hosts",
+        "explanation": "노드 B의 실행 환경에 목적 Pod가 배치되어 있습니다."
+      },
+      {
+        "id": "AUX-09:2",
+        "source": "AUX-09_pa",
+        "target": "AUX-09_vip",
+        "label": "connects",
+        "explanation": "출발 Pod가 Service VIP와 포트로 논리적인 연결을 시작합니다."
+      },
+      {
+        "id": "AUX-09:3",
+        "source": "AUX-09_vip",
+        "target": "AUX-09_pb",
+        "label": "datapath selects endpoint",
+        "explanation": "커널이나 구현체의 데이터 경로가 백엔드 Pod를 선택하여 전달합니다. VIP 자체는 중계 프로세스가 아닙니다."
+      },
+      {
+        "id": "AUX-09:4",
+        "source": "AUX-09_a",
+        "target": "AUX-09_b",
+        "label": "underlay IP path",
+        "explanation": "물리·가상 Node IP 네트워크가 두 호스트 사이의 패킷 전달을 지원합니다."
+      }
+    ],
+    "AUX-10": [
+      {
+        "id": "AUX-10:0",
+        "source": "AUX-10_eth",
+        "target": "AUX-10_ip",
+        "label": "encapsulates",
+        "explanation": "외부 Ethernet 프레임이 외부 IP 패킷을 포함합니다."
+      },
+      {
+        "id": "AUX-10:1",
+        "source": "AUX-10_ip",
+        "target": "AUX-10_udp",
+        "label": "encapsulates",
+        "explanation": "외부 IP 패킷의 payload에 UDP 데이터그램이 들어갑니다."
+      },
+      {
+        "id": "AUX-10:2",
+        "source": "AUX-10_udp",
+        "target": "AUX-10_vx",
+        "label": "encapsulates",
+        "explanation": "UDP payload에 VXLAN 헤더와 캡슐화된 프레임이 들어갑니다."
+      },
+      {
+        "id": "AUX-10:3",
+        "source": "AUX-10_vx",
+        "target": "AUX-10_inner",
+        "label": "encapsulates",
+        "explanation": "VXLAN 헤더 뒤에 원래 내부 Ethernet 프레임과 IP 패킷이 포함됩니다."
+      }
+    ],
+    "AUX-11": [
+      {
+        "id": "AUX-11:0",
+        "source": "AUX-11_leader",
+        "target": "AUX-11_b",
+        "label": "replicate log / ack",
+        "explanation": "Leader가 Follower B에 로그를 복제하고 응답을 받아 합의 판단에 사용합니다."
+      },
+      {
+        "id": "AUX-11:1",
+        "source": "AUX-11_leader",
+        "target": "AUX-11_c",
+        "label": "peer unavailable",
+        "explanation": "Follower C와 통신할 수 없는 상황입니다. 나머지 두 멤버가 정상 통신하면 과반수를 유지할 수 있습니다."
+      },
+      {
+        "id": "AUX-11:2",
+        "source": "AUX-11_leader",
+        "target": "AUX-11_q",
+        "label": "one vote",
+        "explanation": "Leader를 포함한 정상 멤버 하나가 과반수 계산에 포함됩니다."
+      },
+      {
+        "id": "AUX-11:3",
+        "source": "AUX-11_b",
+        "target": "AUX-11_q",
+        "label": "one vote",
+        "explanation": "Follower B가 정상 참여하므로 3멤버 중 2멤버의 합의가 가능합니다."
+      },
+      {
+        "id": "AUX-11:4",
+        "source": "AUX-11_q",
+        "target": "AUX-11_bad",
+        "label": "if B also fails",
+        "explanation": "B도 실패하면 정상 멤버가 하나뿐이어서 새 로그 커밋에 필요한 과반수를 충족하지 못합니다."
+      }
+    ],
+    "AUX-12": [
+      {
+        "id": "AUX-12:0",
+        "source": "AUX-12_req",
+        "target": "AUX-12_a",
+        "label": "CPU insufficient",
+        "explanation": "Node A의 남은 CPU 요청량 기준 자원이 Pod의 CPU Request보다 적어 제외됩니다."
+      },
+      {
+        "id": "AUX-12:1",
+        "source": "AUX-12_req",
+        "target": "AUX-12_b",
+        "label": "Fits resources",
+        "explanation": "Node B가 CPU와 메모리 Request 조건을 충족합니다. 다른 정책 검사도 필요합니다."
+      },
+      {
+        "id": "AUX-12:2",
+        "source": "AUX-12_req",
+        "target": "AUX-12_c",
+        "label": "Memory insufficient",
+        "explanation": "Node C의 남은 메모리 요청량 기준 자원이 Pod의 Memory Request보다 적어 제외됩니다."
+      },
+      {
+        "id": "AUX-12:3",
+        "source": "AUX-12_b",
+        "target": "AUX-12_score",
+        "label": "Candidate",
+        "explanation": "필수 조건을 통과한 Node B는 점수 평가 후보가 됩니다."
+      }
+    ],
+    "AUX-13": [
+      {
+        "id": "AUX-13:0",
+        "source": "AUX-13_t0",
+        "target": "AUX-13_t1",
+        "label": "add",
+        "explanation": "maxSurge 등 설정 범위 안에서 새 버전 Pod를 추가합니다."
+      },
+      {
+        "id": "AUX-13:1",
+        "source": "AUX-13_t1",
+        "target": "AUX-13_t2",
+        "label": "new available",
+        "explanation": "새 Pod가 Ready 및 필요한 가용 조건을 만족하는지 관측합니다."
+      },
+      {
+        "id": "AUX-13:2",
+        "source": "AUX-13_t2",
+        "target": "AUX-13_t3",
+        "label": "add",
+        "explanation": "가용성을 유지하는 범위에서 새 버전 복제 수를 더 늘립니다."
+      },
+      {
+        "id": "AUX-13:3",
+        "source": "AUX-13_t3",
+        "target": "AUX-13_t4",
+        "label": "new available",
+        "explanation": "추가 Pod가 가용해지면 기존 버전의 복제 수를 줄일 여지가 생깁니다."
+      },
+      {
+        "id": "AUX-13:4",
+        "source": "AUX-13_t4",
+        "target": "AUX-13_t5",
+        "label": "add",
+        "explanation": "롤아웃 정책에 따라 추가 신규 Pod를 생성합니다."
+      },
+      {
+        "id": "AUX-13:5",
+        "source": "AUX-13_t5",
+        "target": "AUX-13_t6",
+        "label": "new available",
+        "explanation": "신규 버전이 필요한 가용 조건을 충족하면 최종 목표 복제 수로 수렴합니다."
+      }
+    ],
+    "AUX-14": [
+      {
+        "id": "AUX-14:0",
+        "source": "AUX-14_cp",
+        "target": "AUX-14_wk",
+        "label": "Controls replacement",
+        "explanation": "Control Plane이 정상이라면 Worker 장애 시 대체 Pod 객체 생성과 배치를 진행할 수 있습니다."
+      },
+      {
+        "id": "AUX-14:1",
+        "source": "AUX-14_edge",
+        "target": "AUX-14_svc",
+        "label": "Entry must work",
+        "explanation": "고객이 서비스에 접근하려면 외부 진입점이 동작해야 합니다."
+      },
+      {
+        "id": "AUX-14:2",
+        "source": "AUX-14_wk",
+        "target": "AUX-14_svc",
+        "label": "App must be ready",
+        "explanation": "서비스를 처리할 정상 앱 인스턴스와 연결 경로가 필요합니다."
+      },
+      {
+        "id": "AUX-14:3",
+        "source": "AUX-14_db",
+        "target": "AUX-14_svc",
+        "label": "Transaction must succeed",
+        "explanation": "주문 서비스는 정상적인 DB 트랜잭션을 필요로 합니다."
+      },
+      {
+        "id": "AUX-14:4",
+        "source": "AUX-14_st",
+        "target": "AUX-14_db",
+        "label": "Storage if used by DB",
+        "explanation": "DB가 영속 볼륨을 사용하는 경우 저장소 가용성도 필요합니다."
+      }
+    ]
+  }
+}
