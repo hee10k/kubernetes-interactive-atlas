@@ -24,6 +24,9 @@ with sync_playwright() as p:
     assert page.evaluate("window.atlasV3.coverage")==441
     assert page.evaluate("window.atlasV3.elements")==197
     assert not page.locator("#modal").evaluate("(e)=>e.open")
+    assert page.locator(".atlas-gnb, #exp-atlas").count()==0
+    assert page.evaluate("typeof window.atlasExperimental === 'undefined'")
+    assert page.locator(".shell").is_visible()
     assert page.locator("#l2-course, #l2-start, #l2-reader, [data-l2-lab], [data-l2-display]").count()==0
     result=page.evaluate("""() => {
       const e=JSON.parse(document.getElementById('element-data').textContent).records;
