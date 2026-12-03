@@ -211,7 +211,7 @@ renderHeader=function(){
  $('crumb').innerHTML=c.filter(id=>id!==view.id).map(id=>'<button data-go="'+id+'">'+esc(titleFor(id))+'</button> › ').join('')+'<strong>'+esc(view.title)+'</strong>';
  $('scope').textContent=({C1:'전체 시스템',C2:'실행 프로그램',C3:'내부 기능',DEP:'실제 배치',DYN:'동작 흐름',AUX:'보조 개념',SL:'전체 인프라'})[view.id.split('-')[0]]+' · '+view.id;
  $('subtitle').textContent=captions[view.id]||view.summary;
- document.querySelector('.layerbar').hidden=!view.id.startsWith('DEP');
+ document.querySelector('.layerbar').hidden=false;$('layers').hidden=!view.id.startsWith('DEP');
  if(view.id.startsWith('DEP')){$('layers').innerHTML=[['DEP-01','일반 서버'],['DEP-02','컨테이너'],['DEP-03','1노드'],['DEP-04','2노드'],['DEP-05','3노드'],['DEP-06','3노드 HA'],['DEP-07','4노드'],['DEP-08','5노드'],['DEP-09','8노드']].map(([id,t])=>'<button data-go="'+id+'" '+(id===view.id?'aria-current="page"':'')+'>'+t+'</button>').join('');}
 };
 const stateRows={
@@ -271,12 +271,12 @@ go=function(id,opts={}){
 };
 parent=function(){let p=drillStack.pop();if(p&&p.id===trail.at(-1)){go(p.id,{...p,parentRestore:true});return}B.parent()};
 select=function(d,show=true){B.select(d,show);syncHash();};
-setStep=function(n,show=true){B.step(n,show);syncHash();renderState();if(view.typ==='sequence'){$('step-desc').textContent=rel(view,step)?.explanation||$('step-desc').textContent;}};
+setStep=function(n,show=true){B.step(n,show);syncHash();renderState();if(view.typ==='sequence'){$('step-desc').textContent=rel(view,step)?.labelKo||$('step-desc').textContent;}};
 $('back').onclick=()=>back(-1);$('forward').onclick=()=>back(1);$('parent').onclick=parent;
 $('play').onclick=function(){if(view.typ!=='sequence')return;if(playing){stop();return}if(step===view.steps.length-1)setStep(0);$('play').textContent='Ⅱ 일시정지';playing=setInterval(()=>{if(step>=view.steps.length-1){stop();return}setStep(step+1)},5000/Number($('speed').value))};
 $('speed').onchange=()=>{if(playing){stop();$('play').click()}};
 
-function goRelatedRelation(id,i){$('modal').close();go(id);if(view.typ==='sequence')setStep(i);else select({type:'edge',key:String(i)});}
+function goRelatedRelation(id,i){$('modal').close();go(id);if(view.typ==='sequence'){setStep(i);shell.classList.remove('hide-detail','maximized');}else select({type:'edge',key:String(i)});}
 document.addEventListener('click',e=>{let b=e.target.closest('button[data-l2-find-relation]');if(b){let [id,i]=b.dataset.l2FindRelation.split('|');goRelatedRelation(id,+i)}});
 $('sidebar').querySelector('.quick')?.remove();
 $('fault')?.remove();
