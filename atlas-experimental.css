@@ -1,0 +1,64 @@
+/* Version selector is the only addition to the classic Atlas shell. */
+.atlas-gnb{height:43px;display:flex;align-items:stretch;gap:6px;padding:0 20px;background:#1a304a;border-bottom:1px solid #334b67;flex:none}
+.atlas-gnb button{border:0;background:transparent;color:#b8cce3;border-radius:0;padding:0 18px;font-size:13px;position:relative}
+.atlas-gnb button[aria-current=page]{color:white;font-weight:750;background:#2a4566}
+.atlas-gnb button[aria-current=page]::after{content:"";position:absolute;height:3px;bottom:0;left:12px;right:12px;background:#87b6ff}
+.atlas-gnb-ready .shell{height:calc(100dvh - 107px)}
+#exp-atlas{height:calc(100dvh - 107px);display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
+#exp-atlas:not(.exp-inspector-open){grid-template-columns:minmax(0,1fr)}
+#exp-atlas:not(.exp-inspector-open) #exp-inspector{display:none}
+#exp-main{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+.exp-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.exp-head h1{font-size:18px;line-height:1.3;margin:0;color:var(--ink)}
+.exp-head p{font-size:12px;color:var(--muted);margin:4px 0 0}
+.exp-head-actions{display:flex;gap:5px;flex-wrap:wrap}
+.exp-head-actions button{font-size:12px;padding:5px 8px}
+#exp-canvas{position:relative;flex:1;min-height:0;overflow:hidden;background:#f6f9fc;background-image:radial-gradient(#c9d7e4 1px,transparent 1px);background-size:20px 20px;touch-action:none}
+#exp-svg{display:block;width:100%;height:100%;touch-action:none;user-select:none;font-family:Arial,"Noto Sans KR","Malgun Gothic",sans-serif}
+#exp-svg [data-exp-node],#exp-svg [data-exp-region],#exp-svg [data-exp-edge],#exp-svg [data-exp-inner],#exp-svg [data-exp-relation]{cursor:pointer}
+#exp-svg .exp-selected>rect:first-child{stroke:#235fc1;stroke-width:10}
+#exp-svg .exp-selected>path:first-child{stroke:#e08a20;stroke-width:12}
+#exp-svg [tabindex]:focus-visible{outline:3px solid #3272db;outline-offset:1px}
+.exp-map-tools{position:absolute;bottom:12px;left:12px;display:flex;gap:5px;align-items:center;background:var(--panel);padding:5px;border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow)}
+.exp-map-tools button{min-width:32px;padding:5px}
+#exp-scale{min-width:48px;text-align:center;font-size:12px}
+#exp-minimap{position:absolute;right:12px;bottom:12px;width:160px;height:110px;border:1px solid #c1cddd;background:#fff;border-radius:8px;overflow:hidden;cursor:crosshair;box-shadow:var(--shadow)}
+#exp-minimap svg{width:100%;height:100%;display:block}
+.exp-map-legend{position:absolute;top:10px;left:12px;color:#43596f;font-size:11px;max-width:80%;background:#fffffff0;border:1px solid #dbe3eb;padding:4px 7px;border-radius:5px;pointer-events:none}
+#exp-inspector{min-width:0;display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--panel);overflow:hidden}
+.exp-inspector-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line)}
+#exp-detail{overflow:auto;padding:18px;flex:1;min-height:0}
+#exp-detail h2{font-size:21px;line-height:1.35;margin:8px 0 14px}#exp-detail h3{font-size:13px;margin:20px 0 8px}
+#exp-detail p{font-size:13px;line-height:1.75;overflow-wrap:anywhere}
+#exp-detail .exp-lead{font-size:15px;line-height:1.8}
+.exp-pill{font-size:11px;color:var(--accent);font-weight:bold}
+.exp-route-label{color:var(--muted);font-weight:600}
+.exp-related{display:block;width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;margin:5px 0;padding:8px;font-size:12px}
+.exp-focus{margin:5px 0;color:var(--accent);font-weight:bold;background:var(--tint)}
+.exp-counts{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:12px 0}
+.exp-counts>div{padding:9px;border:1px solid var(--line);border-radius:6px;background:var(--bg)}
+.exp-counts small{display:block;color:var(--muted);font-size:11px}.exp-counts b{font-size:19px;display:block}
+#exp-scenario{padding:8px 12px;background:var(--panel);border-top:1px solid var(--line);flex:none}
+.exp-scenario-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.exp-scenario-row label,.exp-scenario-row span{font-size:11px;color:var(--muted)}
+#exp-scenario-select{min-width:0;max-width:100%;flex:1 1 220px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:6px;font-size:12px}
+#exp-scrub{flex:1 1 100px;min-width:70px;max-width:180px}
+#exp-state{display:flex;gap:10px;align-items:baseline;background:var(--tint);padding:7px 9px;border-radius:5px;margin-top:7px;font-size:12px;flex-wrap:wrap}
+#exp-state span{color:var(--muted);font-size:11px}
+.exp-follow{white-space:nowrap;display:inline-flex;gap:3px;align-items:center}
+@media(max-width:1050px){#exp-atlas{grid-template-columns:minmax(0,1fr) 290px}}
+@media(max-width:720px){
+ .atlas-gnb{height:40px;padding:0 8px;gap:4px}.atlas-gnb button{padding:0 13px;font-size:12px}
+ .atlas-gnb-ready .shell,#exp-atlas{height:calc(100dvh - 95px)}
+ #exp-atlas{display:block;position:relative}
+ #exp-main{height:100%}
+ .exp-head{padding:8px 10px;gap:6px}.exp-head h1{font-size:16px}.exp-head p{font-size:11px}
+ .exp-head-actions{gap:3px}.exp-head-actions button{font-size:11px;padding:6px}
+ #exp-inspector{position:absolute;z-index:5;bottom:0;left:0;right:0;height:min(46dvh,430px);border-left:0;border-top:2px solid var(--accent);border-radius:12px 12px 0 0;box-shadow:0 -8px 24px #0003}
+ #exp-detail{padding:12px 14px}#exp-detail h2{font-size:18px}
+ #exp-minimap{width:90px;height:64px;bottom:8px;right:8px}.exp-map-tools{bottom:8px;left:8px}
+ .exp-map-legend{font-size:9px;top:5px;left:5px}
+ #exp-scenario{padding:5px 7px}.exp-scenario-row{gap:4px}.exp-scenario-row button{padding:5px 6px;font-size:11px}
+ #exp-scenario-select{flex:1 1 170px;font-size:11px}#exp-scrub{max-width:100px}
+ #exp-state{gap:3px;font-size:11px;line-height:1.3;padding:5px}
+}

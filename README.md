@@ -80,3 +80,7 @@ test-results.txt     검증 결과
 ## Atlas v3 — 콘텐츠 중심 개정
 
 자동 입문 팝업, 별도 퀴즈/실습 메뉴, 중복 지도 모드를 제거했습니다. 기존 71개 뷰를 단일 캔버스에서 탐색하며 196개 요소별 설명과 431개 관계의 한국어 라벨·의미 유형을 표시합니다. DEP-09는 인스턴스별 선택과 대표 통신 경로를 제공하며 DYN에는 상태 정보를 통합했습니다. 기존 원본 SVG와 v2 콘텐츠는 데이터/소스 이력에 유지합니다. `python scripts/build_learning.py`로 독립 실행형 index.html을 재생성합니다. 기술 내용의 독립 전수 검수와 실제 학습자 실험은 별도 필요합니다.
+
+## Experimental Atlas — GNB comparison
+
+The default classic tab preserves v3 and all 71 original views. The experimental tab (`?atlas=experimental`) shares the same element and relationship data, provides a single continuous coordinate space with expandable logical and eight-node deployment regions, embeds all 15 existing C3 graphs, and plays all 20 existing scenarios. Its moving dot represents a conceptual exchange rather than a packet capture or exact physical route. Some participants do not have a separate map anchor; their explanations remain available. The original 71 diagrams remain the reference for full detail. Both tabs retain their in-session view state; direct experimental URLs choose the tab but do not persist the experimental camera. No independent technical or learner usability audit is implied.

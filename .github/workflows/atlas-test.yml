@@ -1,7 +1,7 @@
 name: Atlas regression tests
 on:
   push:
-    branches: [atlas-content-v3, main]
+    branches: [atlas-experimental-gnb, main]
   pull_request:
     branches: [main]
 permissions:
@@ -20,3 +20,10 @@ jobs:
       - run: python scripts/build_learning.py
       - run: git diff --exit-code -- index.html
       - run: python tests/test_learning_atlas.py
+      - run: python tests/test_experimental_atlas.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: experimental-previews
+          path: experimental-*.png
+          if-no-files-found: ignore
