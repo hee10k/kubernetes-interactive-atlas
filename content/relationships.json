@@ -5,145 +5,215 @@
     "C1-01": [
       {
         "id": "C1-01:0",
-        "source": "ops",
-        "target": "k8s",
-        "label": "Manages workloads [HTTPS]",
-        "explanation": "운영자가 HTTPS API로 배포나 설정을 변경합니다. 고객 요청과는 별개입니다.",
-        "kind": "관리 API 요청·변경",
-        "kindCode": "A",
-        "labelKo": "배포·관리 요청"
+        "source": "user",
+        "target": "extdns",
+        "label": "① 이름 조회",
+        "labelKo": "① 이름 조회",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "브라우저 측 DNS 리졸버가 공개 서비스 주소를 조회합니다. DNS는 이후 HTTPS 연결의 중계 장치가 아닙니다."
       },
       {
         "id": "C1-01:1",
         "source": "user",
-        "target": "shop",
-        "label": "Browses / orders [HTTPS]",
-        "explanation": "고객이 HTTPS로 상품을 조회하거나 주문합니다. 업무 로직은 쇼핑몰이 처리합니다.",
+        "target": "edgefw",
+        "label": "② HTTPS :443",
+        "labelKo": "② HTTPS :443",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "labelKo": "상품 조회·주문"
+        "explanation": "DNS로 확인한 서비스 주소에 별도 HTTPS 연결을 시작합니다. 이 예시에서는 고객 연결이 외부 방화벽을 지나갑니다."
       },
       {
         "id": "C1-01:2",
-        "source": "k8s",
-        "target": "shop",
-        "label": "Orchestrates workload lifecycle",
-        "explanation": "쿠버네티스가 앱의 배치·복제·복구를 관리합니다. 상품 조회 자체를 처리하지 않습니다.",
-        "kind": "의존·물리 배치",
-        "kindCode": "P",
-        "labelKo": "실행 상태 관리"
+        "source": "edgefw",
+        "target": "extlb",
+        "label": "허용된 연결",
+        "labelKo": "허용된 연결",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "외부 방화벽 정책이 허용한 고객 TCP 443 연결이 Service LB에 도달합니다. 방화벽은 Kubernetes 구성 요소가 아닙니다."
       },
       {
         "id": "C1-01:3",
-        "source": "k8s",
-        "target": "reg",
-        "label": "Pulls OCI images [HTTPS]",
-        "explanation": "시스템 수준의 이미지 공급 의존 관계입니다. 실제 다운로드 요청은 Pod가 배정된 노드의 containerd 같은 런타임이 Registry에 보내며, API Server가 이미지를 내려받는 것은 아닙니다.",
-        "kind": "의존·물리 배치",
-        "kindCode": "P",
-        "labelKo": "이미지 공급 의존"
+        "source": "extlb",
+        "target": "gwd",
+        "label": "고객 트래픽",
+        "labelKo": "고객 트래픽",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "Service LB가 클러스터 내부의 Gateway Proxy 진입점으로 고객 연결을 전달합니다. 세부 LB/Service 연결은 구현에 따릅니다."
       },
       {
         "id": "C1-01:4",
-        "source": "k8s",
-        "target": "store",
-        "label": "Provisions storage [driver API]",
-        "explanation": "시스템 수준에서 저장소 공급에 의존함을 나타냅니다. 실제 공급·연결은 설정된 CSI 드라이버 등이 수행하며, Kubernetes 자체가 모든 저장소를 제공하는 것은 아닙니다.",
-        "kind": "의존·물리 배치",
-        "kindCode": "P",
-        "labelKo": "저장소 공급 의존"
+        "source": "gwd",
+        "target": "shop",
+        "label": "HTTP 라우팅",
+        "labelKo": "HTTP 라우팅",
+        "kind": "업무 데이터 통신",
+        "kindCode": "D",
+        "explanation": "기준 예시에서 Gateway가 TLS를 종료하고 Web Service를 통해 쇼핑몰 Nginx로 요청을 전달합니다."
       },
       {
         "id": "C1-01:5",
-        "source": "k8s",
-        "target": "idp",
-        "label": "Validates identity (optional)",
-        "explanation": "OIDC를 사용하는 경우 API Server가 외부 인증 제공자의 서명과 발급자 정보를 검증합니다.",
-        "kind": "의존·물리 배치",
-        "kindCode": "P",
-        "labelKo": "외부 인증 의존"
+        "source": "ops",
+        "target": "apilb",
+        "label": "관리 API :6443",
+        "labelKo": "관리 API :6443",
+        "kind": "관리 API 요청·변경",
+        "kindCode": "A",
+        "explanation": "운영자는 고객 요청과 별개의 관리 경로로 API LB에 접속합니다."
       },
       {
         "id": "C1-01:6",
+        "source": "apilb",
+        "target": "k8s",
+        "label": "관리 요청 전달",
+        "labelKo": "관리 요청 전달",
+        "kind": "관리 API 요청·변경",
+        "kindCode": "A",
+        "explanation": "API LB는 정상 API Server로 관리 요청을 전달합니다. 관리 API 접속 허용 범위는 고객 공개 포트와 분리합니다."
+      },
+      {
+        "id": "C1-01:7",
+        "source": "k8s",
+        "target": "shop",
+        "label": "배포 · 복제 · 복구",
+        "labelKo": "배포 · 복제 · 복구",
+        "kind": "의존·물리 배치",
+        "kindCode": "P",
+        "explanation": "쇼핑몰의 Nginx, Java API, PostgreSQL이 Kubernetes 클러스터에서 실행됩니다. 제어 프로그램이 선언된 목표 상태를 관리하며 고객 요청을 전달하는 경로가 아닙니다."
+      },
+      {
+        "id": "C1-01:8",
+        "source": "k8s",
+        "target": "reg",
+        "label": "이미지 공급 의존",
+        "labelKo": "이미지 공급 의존",
+        "kind": "의존·물리 배치",
+        "kindCode": "P",
+        "explanation": "시스템 수준의 의존 관계입니다. 실제 이미지 다운로드는 배정 노드의 런타임이 Registry에 요청합니다."
+      },
+      {
+        "id": "C1-01:9",
         "source": "monitor",
         "target": "k8s",
-        "label": "Observes health [API / metrics]",
-        "explanation": "모니터링 시스템이 API 또는 메트릭 엔드포인트에서 상태를 읽어 경보를 생성합니다.",
+        "label": "상태 관측",
+        "labelKo": "상태 관측",
         "kind": "상태 관측",
         "kindCode": "O",
-        "labelKo": "상태 관측"
+        "explanation": "관측 시스템이 API나 메트릭 접점 등을 이용하여 실행 상태를 관측합니다."
+      },
+      {
+        "id": "C1-01:10",
+        "source": "shop",
+        "target": "store",
+        "label": "영속 볼륨 I/O",
+        "labelKo": "영속 볼륨 I/O",
+        "kind": "저장·합의",
+        "kindCode": "S",
+        "explanation": "클러스터 내부의 PostgreSQL Pod가 영속 볼륨을 사용합니다. 실제 백엔드는 클러스터 외부일 수 있습니다. CSI의 볼륨 공급·연결과 실제 파일 I/O는 별개입니다."
+      },
+      {
+        "id": "C1-01:11",
+        "source": "k8s",
+        "target": "idp",
+        "label": "외부 인증 의존",
+        "labelKo": "외부 인증 의존",
+        "kind": "의존·물리 배치",
+        "kindCode": "P",
+        "explanation": "OIDC를 구성한 경우 API Server가 외부 발급자의 정보를 사용하여 토큰을 검증합니다. RBAC 권한 확인은 별개입니다."
       }
     ],
     "C1-02": [
       {
         "id": "C1-02:0",
         "source": "user",
-        "target": "shop",
-        "label": "Uses service [HTTPS]",
-        "explanation": "고객의 웹 요청이 쇼핑몰 애플리케이션으로 전달됩니다.",
-        "kind": "업무 데이터 통신",
-        "kindCode": "D",
-        "labelKo": "서비스 이용"
+        "target": "extdns",
+        "label": "① DNS 조회",
+        "labelKo": "① DNS 조회",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "고객 측 DNS 리졸버가 공개 도메인의 진입 주소를 해석합니다. DNS는 고객 HTTPS 요청의 경유지가 아닙니다."
       },
       {
         "id": "C1-02:1",
         "source": "user",
-        "target": "extdns",
-        "label": "Resolves shop.example.test [DNS]",
-        "explanation": "고객 측 DNS 리졸버가 도메인 이름을 서비스 주소로 해석합니다. 이후 HTTPS 연결은 별도입니다.",
-        "kind": "네트워크 데이터 전달",
-        "kindCode": "N",
-        "labelKo": "도메인 조회"
+        "target": "edgefw",
+        "label": "② HTTPS :443",
+        "labelKo": "② HTTPS :443",
+        "kind": "업무 데이터 통신",
+        "kindCode": "D",
+        "explanation": "고객이 DNS로 얻은 서비스 주소에 HTTPS 연결을 시작합니다."
       },
       {
         "id": "C1-02:2",
-        "source": "ops",
-        "target": "shop",
-        "label": "Operates application",
-        "explanation": "운영자가 앱의 버전과 설정, 배포 상태를 관리합니다.",
-        "kind": "관리 API 요청·변경",
-        "kindCode": "A",
-        "labelKo": "업무 운영"
+        "source": "edgefw",
+        "target": "extlb",
+        "label": "허용된 연결",
+        "labelKo": "허용된 연결",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "예시의 외부 네트워크 방화벽 정책을 통과한 연결이 서비스 LB에 도달합니다."
       },
       {
         "id": "C1-02:3",
-        "source": "k8s",
-        "target": "shop",
-        "label": "Hosts / manages workloads",
-        "explanation": "쿠버네티스가 쇼핑몰 프로그램의 실행 환경을 제공하고 선언된 상태를 유지합니다.",
-        "kind": "의존·물리 배치",
-        "kindCode": "P",
-        "labelKo": "앱 실행 관리"
+        "source": "extlb",
+        "target": "gwd",
+        "label": "③ TLS 연결 전달",
+        "labelKo": "③ TLS 연결 전달",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "외부 서비스 LB가 클러스터 내부 Gateway Proxy의 정상 진입점에 연결을 전달합니다."
       },
       {
         "id": "C1-02:4",
-        "source": "shop",
-        "target": "extdb",
-        "label": "Reads / writes (alternative) [SQL]",
-        "explanation": "외부 DB를 선택한 경우 앱이 SQL로 상품·주문 데이터를 읽고 기록합니다.",
-        "kind": "업무 데이터 통신",
-        "kindCode": "D",
-        "labelKo": "SQL 읽기·쓰기"
+        "source": "k8s",
+        "target": "shop",
+        "label": "배포 · 실행 관리",
+        "labelKo": "배포 · 실행 관리",
+        "kind": "의존·물리 배치",
+        "kindCode": "P",
+        "explanation": "쇼핑몰 업무 프로그램은 Kubernetes의 shop Namespace에 배포되고 제어 프로그램이 실행 상태를 관리합니다. Namespace는 물리 서버를 구분하는 구역이 아닙니다."
       },
       {
         "id": "C1-02:5",
-        "source": "ci",
-        "target": "reg",
-        "label": "Publishes image [OCI]",
-        "explanation": "CI가 빌드한 이미지 레이어와 manifest를 Registry에 발행합니다.",
-        "kind": "실행·설정",
-        "kindCode": "C",
-        "labelKo": "이미지 발행"
+        "source": "gwd",
+        "target": "web",
+        "label": "④ Web Service 경유",
+        "labelKo": "④ Web Service 경유",
+        "kind": "업무 데이터 통신",
+        "kindCode": "D",
+        "explanation": "Gateway Proxy가 TLS를 종료한 뒤 HTTP 요청을 Web Service에 연결된 Nginx 백엔드로 라우팅합니다. Service는 논리적 접근점이고 실제 전달은 데이터 경로 구현이 수행합니다."
       },
       {
         "id": "C1-02:6",
-        "source": "ci",
-        "target": "k8s",
-        "label": "Applies manifests [HTTPS]",
-        "explanation": "CD가 매니페스트를 Kubernetes API에 제출합니다. 적용 성공과 앱 준비 완료는 다릅니다.",
-        "kind": "관리 API 요청·변경",
-        "kindCode": "A",
-        "labelKo": "매니페스트 적용"
+        "source": "web",
+        "target": "app",
+        "label": "⑤ /api :8080",
+        "labelKo": "⑤ /api :8080",
+        "kind": "업무 데이터 통신",
+        "kindCode": "D",
+        "explanation": "Nginx가 내부 API Service를 통해 Java API 백엔드에 HTTP 요청을 전달합니다."
+      },
+      {
+        "id": "C1-02:7",
+        "source": "app",
+        "target": "pg",
+        "label": "⑥ SQL :5432",
+        "labelKo": "⑥ SQL :5432",
+        "kind": "저장·합의",
+        "kindCode": "S",
+        "explanation": "Java API는 클러스터 내부 PostgreSQL의 접근 주소로 SQL 연결을 맺습니다. 기본 DB는 외부 DB가 아닙니다."
+      },
+      {
+        "id": "C1-02:8",
+        "source": "pg",
+        "target": "store",
+        "label": "⑦ 볼륨 I/O",
+        "labelKo": "⑦ 볼륨 I/O",
+        "kind": "저장·합의",
+        "kindCode": "S",
+        "explanation": "PostgreSQL 프로세스는 클러스터 내부에서 실행되고 마운트된 영속 볼륨에 파일을 기록합니다. 이 예시에서는 저장소 백엔드만 외부입니다."
       }
     ],
     "SL-01": [
@@ -151,121 +221,141 @@
         "id": "SL-01:0",
         "source": "user",
         "target": "extdns",
-        "label": "DNS query",
-        "explanation": "도메인에 대응하는 IP 주소를 DNS에 질의합니다.",
+        "label": "① 이름 조회",
+        "labelKo": "① 이름 조회",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "labelKo": "DNS 질의"
+        "explanation": "브라우저 측 DNS 리졸버가 공개 서비스 주소를 조회합니다. DNS는 이후 HTTPS 연결의 중계 장치가 아닙니다."
       },
       {
         "id": "SL-01:1",
         "source": "user",
-        "target": "extlb",
-        "label": "HTTPS :443",
-        "explanation": "DNS에서 얻은 서비스 진입 주소의 TCP 443에 HTTPS 연결을 시작합니다.",
+        "target": "edgefw",
+        "label": "② HTTPS :443",
+        "labelKo": "② HTTPS :443",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "labelKo": "HTTPS 443 연결"
+        "explanation": "DNS로 확인한 서비스 주소에 별도 HTTPS 연결을 시작합니다. 이 예시에서는 고객 연결이 외부 방화벽을 지나갑니다."
       },
       {
         "id": "SL-01:2",
-        "source": "extlb",
-        "target": "shop",
-        "label": "Forwards service traffic",
-        "explanation": "서비스 LB가 설정된 정상 백엔드로 고객 트래픽을 전달합니다.",
+        "source": "edgefw",
+        "target": "extlb",
+        "label": "허용된 연결",
+        "labelKo": "허용된 연결",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "labelKo": "고객 연결 전달"
+        "explanation": "외부 방화벽 정책이 허용한 고객 TCP 443 연결이 Service LB에 도달합니다. 방화벽은 Kubernetes 구성 요소가 아닙니다."
       },
       {
         "id": "SL-01:3",
-        "source": "ops",
-        "target": "apilb",
-        "label": "HTTPS :6443",
-        "explanation": "운영자가 관리 API의 TCP 6443 진입점으로 연결합니다.",
-        "kind": "관리 API 요청·변경",
-        "kindCode": "A",
-        "labelKo": "관리 API 6443"
+        "source": "extlb",
+        "target": "gwd",
+        "label": "고객 트래픽",
+        "labelKo": "고객 트래픽",
+        "kind": "네트워크 데이터 전달",
+        "kindCode": "N",
+        "explanation": "Service LB가 클러스터 내부의 Gateway Proxy 진입점으로 고객 연결을 전달합니다. 세부 LB/Service 연결은 구현에 따릅니다."
       },
       {
         "id": "SL-01:4",
-        "source": "apilb",
-        "target": "k8s",
-        "label": "Forwards API traffic",
-        "explanation": "API LB가 관리 요청을 정상 API Server 인스턴스로 전달합니다.",
-        "kind": "관리 API 요청·변경",
-        "kindCode": "A",
-        "labelKo": "관리 연결 전달"
+        "source": "gwd",
+        "target": "shop",
+        "label": "HTTP 라우팅",
+        "labelKo": "HTTP 라우팅",
+        "kind": "업무 데이터 통신",
+        "kindCode": "D",
+        "explanation": "기준 예시에서 Gateway가 TLS를 종료하고 Web Service를 통해 쇼핑몰 Nginx로 요청을 전달합니다."
       },
       {
         "id": "SL-01:5",
-        "source": "ci",
-        "target": "reg",
-        "label": "Push image",
-        "explanation": "CI가 빌드한 컨테이너 이미지를 Registry에 올립니다.",
-        "kind": "실행·설정",
-        "kindCode": "C",
-        "labelKo": "이미지 발행"
+        "source": "ops",
+        "target": "apilb",
+        "label": "관리 API :6443",
+        "labelKo": "관리 API :6443",
+        "kind": "관리 API 요청·변경",
+        "kindCode": "A",
+        "explanation": "운영자는 고객 요청과 별개의 관리 경로로 API LB에 접속합니다."
       },
       {
         "id": "SL-01:6",
-        "source": "ci",
+        "source": "apilb",
         "target": "k8s",
-        "label": "Apply manifests",
-        "explanation": "CD가 원하는 리소스 상태를 API에 등록합니다.",
+        "label": "관리 요청 전달",
+        "labelKo": "관리 요청 전달",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
-        "labelKo": "매니페스트 적용"
+        "explanation": "API LB는 정상 API Server로 관리 요청을 전달합니다. 관리 API 접속 허용 범위는 고객 공개 포트와 분리합니다."
       },
       {
         "id": "SL-01:7",
         "source": "k8s",
-        "target": "reg",
-        "label": "Pull image",
-        "explanation": "실제로는 배정 노드의 런타임이 필요한 이미지를 내려받습니다.",
+        "target": "shop",
+        "label": "배포 · 복제 · 복구",
+        "labelKo": "배포 · 복제 · 복구",
         "kind": "의존·물리 배치",
         "kindCode": "P",
-        "labelKo": "이미지 공급"
+        "explanation": "쇼핑몰의 Nginx, Java API, PostgreSQL이 Kubernetes 클러스터에서 실행됩니다. 제어 프로그램이 선언된 목표 상태를 관리하며 고객 요청을 전달하는 경로가 아닙니다."
       },
       {
         "id": "SL-01:8",
         "source": "k8s",
-        "target": "shop",
-        "label": "Manage workload",
-        "explanation": "쿠버네티스가 앱 실행 상태를 목표와 비교하고 조정합니다.",
+        "target": "reg",
+        "label": "이미지 공급 의존",
+        "labelKo": "이미지 공급 의존",
         "kind": "의존·물리 배치",
         "kindCode": "P",
-        "labelKo": "실행 상태 관리"
+        "explanation": "시스템 수준의 의존 관계입니다. 실제 이미지 다운로드는 배정 노드의 런타임이 Registry에 요청합니다."
       },
       {
         "id": "SL-01:9",
-        "source": "shop",
-        "target": "store",
-        "label": "Persistent data I/O",
-        "explanation": "앱 또는 DB가 볼륨이나 저장소를 통해 데이터를 읽고 기록합니다.",
-        "kind": "저장·합의",
-        "kindCode": "S",
-        "labelKo": "영속 데이터 I/O"
+        "source": "monitor",
+        "target": "k8s",
+        "label": "상태 관측",
+        "labelKo": "상태 관측",
+        "kind": "상태 관측",
+        "kindCode": "O",
+        "explanation": "관측 시스템이 API나 메트릭 접점 등을 이용하여 실행 상태를 관측합니다."
       },
       {
         "id": "SL-01:10",
-        "source": "monitor",
-        "target": "k8s",
-        "label": "Observe",
-        "explanation": "모니터링이 상태·메트릭을 관측합니다. 실제 수집 방법은 제품별로 다릅니다.",
-        "kind": "상태 관측",
-        "kindCode": "O",
-        "labelKo": "관측"
+        "source": "shop",
+        "target": "store",
+        "label": "영속 볼륨 I/O",
+        "labelKo": "영속 볼륨 I/O",
+        "kind": "저장·합의",
+        "kindCode": "S",
+        "explanation": "클러스터 내부의 PostgreSQL Pod가 영속 볼륨을 사용합니다. 실제 백엔드는 클러스터 외부일 수 있습니다. CSI의 볼륨 공급·연결과 실제 파일 I/O는 별개입니다."
       },
       {
         "id": "SL-01:11",
+        "source": "ci",
+        "target": "reg",
+        "label": "이미지 발행",
+        "labelKo": "이미지 발행",
+        "kind": "실행·설정",
+        "kindCode": "C",
+        "explanation": "CI가 검증된 컨테이너 이미지를 Registry에 게시합니다."
+      },
+      {
+        "id": "SL-01:12",
+        "source": "ci",
+        "target": "apilb",
+        "label": "배포 선언",
+        "labelKo": "배포 선언",
+        "kind": "관리 API 요청·변경",
+        "kindCode": "A",
+        "explanation": "CD는 허용된 관리망에서 API LB를 통해 매니페스트를 적용합니다. 고객 서비스 LB를 사용하지 않습니다."
+      },
+      {
+        "id": "SL-01:13",
         "source": "shop",
         "target": "backup",
-        "label": "Backup data",
-        "explanation": "업무 데이터의 백업 사본을 별도 저장소에 보관합니다. etcd 백업과는 다른 대상입니다.",
+        "label": "DB 백업",
+        "labelKo": "DB 백업",
         "kind": "저장·합의",
         "kindCode": "S",
-        "labelKo": "백업 보관"
+        "explanation": "업무 DB의 복구 가능한 백업을 독립 저장소에 보관합니다. etcd 백업과는 대상이 다릅니다."
       }
     ],
     "C2-01": [
@@ -783,51 +873,61 @@
         "id": "C2-06:0",
         "source": "user",
         "target": "browser",
-        "label": "Interacts",
-        "explanation": "고객이 브라우저에서 상품을 선택하고 요청을 발생시킵니다.",
+        "label": "화면 조작",
+        "labelKo": "화면 조작",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "labelKo": "상품 조회·주문"
+        "explanation": "고객이 자신의 PC나 휴대폰 브라우저로 서비스를 사용합니다."
       },
       {
         "id": "C2-06:1",
         "source": "browser",
-        "target": "web",
-        "label": "HTTPS / HTTP",
-        "explanation": "브라우저가 웹 진입점에 HTTPS/HTTP 요청을 보내고 응답을 받습니다.",
+        "target": "gwd",
+        "label": "HTTPS :443",
+        "labelKo": "HTTPS :443",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "labelKo": "웹 요청"
+        "explanation": "상위 도식의 외부 DNS 조회, 방화벽, Service LB 경로를 생략한 논리적 업무 접속입니다. 실제 진입 경로는 C1-02를 확인합니다."
       },
       {
         "id": "C2-06:2",
-        "source": "web",
-        "target": "app",
-        "label": "HTTP :8080 /api",
-        "explanation": "Nginx가 /api 요청을 Java API의 HTTP 8080으로 전달합니다.",
+        "source": "gwd",
+        "target": "web",
+        "label": "Web Service 경유",
+        "labelKo": "Web Service 경유",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "labelKo": "API 요청 전달"
+        "explanation": "Gateway Proxy가 HTTP 요청을 Web Service의 정상 Nginx 백엔드로 전달합니다."
       },
       {
         "id": "C2-06:3",
-        "source": "app",
-        "target": "pg",
-        "label": "SQL :5432",
-        "explanation": "Java API가 PostgreSQL의 SQL 포트 5432로 업무 데이터를 읽고 씁니다.",
+        "source": "web",
+        "target": "app",
+        "label": "/api :8080",
+        "labelKo": "/api :8080",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "labelKo": "SQL 업무 데이터"
+        "explanation": "Nginx가 API Service를 통해 Java API Pod에 요청을 전달합니다."
       },
       {
         "id": "C2-06:4",
         "source": "app",
+        "target": "pg",
+        "label": "SQL :5432",
+        "labelKo": "SQL :5432",
+        "kind": "저장·합의",
+        "kindCode": "S",
+        "explanation": "Java API가 내부 DB 서비스 주소를 통해 PostgreSQL로 SQL 요청을 보냅니다. 업무 데이터 저장은 PostgreSQL의 책임입니다."
+      },
+      {
+        "id": "C2-06:5",
+        "source": "app",
         "target": "redis",
-        "label": "RESP :6379 (optional)",
-        "explanation": "선택적 Redis에 캐시 데이터를 조회·저장합니다. 원본 주문 데이터는 PostgreSQL입니다.",
+        "label": "캐시 조회·저장",
+        "labelKo": "캐시 조회·저장",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "labelKo": "캐시 조회·저장"
+        "explanation": "선택 구성인 Redis에 캐시 데이터를 조회하거나 저장합니다. 업무 원본 DB는 PostgreSQL입니다."
       }
     ],
     "C2-07": [
