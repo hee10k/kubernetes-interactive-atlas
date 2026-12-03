@@ -224,7 +224,7 @@ function defaultDetail(){clearDetail();heading('통합 아키텍처');para('논�
 $('exp-close').onclick=()=>root.classList.remove('exp-inspector-open');$('exp-inspect-toggle').onclick=()=>root.classList.toggle('exp-inspector-open');
 root.querySelectorAll('[data-exp-focus]').forEach(b=>b.onclick=()=>focus(b.dataset.expFocus));
 const seqs=M.views.filter(v=>v.typ==='sequence');for(const v of seqs)html('option',{value:v.id,text:v.id+' · '+v.title},$('exp-scenario-select'));
-const aliases={
+const aliases={'Edge Firewall':'edgefw','WK-04 kernel':'WK-04/rules','Java API':'app',
  'kubectl':'kubectl','kubectl drain':'kubectl','API Server':'api','Admission':'api','etcd':'etcd','Controller':'cm','Deployment ctrl':'cm','ReplicaSet ctrl':'cm','Scheduler':'sched','Filter / Score':'sched','Bind plugins':'sched','kubelet':'kl','containerd':'ct','CNI':'cni','Registry':'reg','shim / runc':'ct','API Pod':'app','EndpointSlice ctrl':'cm','kube-proxy':'proxy','Web Pod':'web','DNS Service path':'rules','CoreDNS':'dns','Upstream DNS':'updns','Kernel netfilter':'rules','Browser':'browser','DNS':'extdns','Service LB':'extlb','Gateway proxy':'gwd','PostgreSQL':'pg','Provisioner':'prov','CSI controller':'csic','Attacher':'attach','CSI node':'csin','Runtime':'ct','kubelet A':'WK-01/kl','Node lifecycle ctrl':'cm','Taint eviction ctrl':'cm','API LB':'physical-api-lb','API Server B':'CP-02/api','etcd B':'CP-02/etcd','etcd C':'CP-03/etcd','Controller B':'CP-02/cm','API Server A':'CP-01/api','Metrics Server':'metrics','HPA ctrl':'cm','Workload ctrl':'cm','App':'app','Operator':'ops','etcd cluster':'etcd','Backup store':'backup','Recovered etcd':'etcd',
  'Pod A':'WK-02/web','Node A veth':'WK-02/rules','VXLAN A':'WK-02/rules','VXLAN B':'WK-03/rules','Node B veth':'WK-03/rules','Pod B':'WK-03/app'
 };
@@ -240,7 +240,7 @@ const scenarioState={
  'DYN-06':['Sandbox 준비','CNI 설정','Pod IP 준비','이미지 필요 여부','레이어 확보','실행 요청','프로세스 시작','태스크 상태','Pod 상태 보고'],
  'DYN-07':['준비 검사','검사 결과','Ready 조건','Service/Pod 관측','EndpointSlice 갱신','규칙 변경 관측','커널 규칙 반영'],
  'DYN-09':['Service 상태 관측','전달 규칙 설치','목적지 Service VIP','목적지 DNAT','백엔드 Pod 연결','응답','역변환'],
- 'DYN-10':['도메인 조회','주소 반환','TLS 연결','Gateway 연결','HTTP 라우팅','SQL 트랜잭션','커밋 결과','HTTP 201','TLS 응답','브라우저 결과'],
+ 'DYN-10':["DNS: shop.example.test","A → 203.0.113.10","TCP/TLS → 공인 IP:443","DNAT → 10.10.1.10:443","LB → 10.10.20.14:30443","DNAT → 10.244.4.20:8443","TLS 종료 → Web Service","/api → API Service :8080","SQL 트랜잭션 :5432","DB 커밋 결과","HTTP 201","HTTP 응답","TLS 응답 패킷","NodePort 연결 응답","LB 응답","공인 IP:443 → 고객"],
  'DYN-11':['내부 Pod IP','목적 노드 경로','VXLAN 외부 UDP/IP','터널 해제','목적 Pod 전달','역방향 응답'],
  'DYN-12':['PVC 요청','볼륨 생성','볼륨 식별자','PV/PVC 연결','필요 시 attach','노드 연결','연결 상태','배정 Pod 확인','선택적 staging','대상 경로 게시'],
  'DYN-16':['CP-A 장애','정상 API 연결','etcd 요청','필요 시 선출·복제','과반수 2/3','커밋 결과','리더 Lease','제어 재개']
