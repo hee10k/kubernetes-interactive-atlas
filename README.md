@@ -1,10 +1,10 @@
-# Kubernetes Atlas
+# Kubernetes Atlas — Learning Atlas v2
 
 쿠버네티스의 전체 구조, 내부 기능, 물리 배치와 동작을 지도처럼 탐색하는 학습 사이트입니다. 코드 수준 다이어그램은 포함하지 않습니다.
 
 ## GitHub Pages 배포
 
-이 저장소의 `main` 브랜치, `/ (root)`를 Pages 소스로 지정합니다. `index.html`은 기존 독립 실행형 원본과 동일하며 `.nojekyll`로 정적 파일을 그대로 제공합니다.
+이 저장소의 `main` 브랜치, `/ (root)`를 Pages 소스로 지정합니다. `index.html`은 학습 기능과 원본 아틀라스를 내장한 독립 실행형 파일이며 `.nojekyll`로 정적 파일을 그대로 제공합니다.
 
 - 설정: https://github.com/hee10k/kubernetes-interactive-atlas/settings/pages
 - 배포 예정 URL: https://hee10k.github.io/kubernetes-interactive-atlas/
@@ -59,3 +59,20 @@ test-results.txt     검증 결과
 ## 이번 구현 범위와 남은 사항
 
 지도형 줌, 노드/관계 선택, 전체 뷰, 동작 단계 재생, 3멤버 장애 모형, 검색, 북마크/진도, 딥링크, 모바일 대응을 구현했습니다. 정적 뷰의 원본 영문 명칭은 유지합니다. 자동 경로 탐색, 트래픽·Namespace 고급 필터, 컴포넌트별 개별 장애 모델 및 실제 서비스 운영 배포는 후속 기능입니다. 모든 원본 도식의 기술적 정확성을 새로 감사하지 않았습니다.
+
+
+## Learning Atlas v2
+
+- 10개 입문 학습 과정과 개념 확인 문제, 진행 상태 저장.
+- 학습 지도(한글 역할과 그룹), 읽기 목록(모바일 기본), 원본 도식의 세 가지 표현 방식.
+- 275개 정적 관계 및 156개 동작 단계의 ID별 한글 해설. 원본 71개 뷰와 196개 고유 요소를 그대로 유지.
+- 배포 상태 변화, 주문·통신 경로, 구성 요소 장애 실습. 실제 클러스터 동작이 아닌 교육용 사례.
+- 검색 우선순위, 선택 딥링크, 탐색 기록·뷰포트 보존 개선.
+
+### 개발
+
+`app.js`, `learning.js`, `style.css`, `learning.css`, `data.json`, `content/learning.json`, `content/relationships.json`에서 콘텐츠와 동작을 관리합니다. `python scripts/build_learning.py`로 HTML을 다시 생성합니다. `pip install playwright==1.51.0`, `python -m playwright install chromium`, `python tests/test_learning_atlas.py`로 브라우저 회귀 검사를 실행합니다. GitHub Actions에서도 동일 검사를 실행하도록 구성했습니다.
+
+### 제한
+
+학습 지도는 원본 그래프를 재배치한 개별 뷰이며, 하나의 연속 좌표계에서 모든 C4 레벨을 렌더링하는 지도 엔진은 아직 아닙니다. 읽기 목록은 복잡한 도식을 대신 읽을 수 있는 보조 표현입니다. 관계 설명은 원본 모델과 해설을 기반으로 작성했지만 외부 기술 전문가의 전수 검수는 수행하지 않았습니다. 고급 트래픽/Namespace 필터, 자동 경로 탐색, 동적 장애 전파, 전체 196개 요소의 심화 해설, 실제 학습자 평가 등은 후속 작업입니다.
