@@ -2096,7 +2096,10 @@
       "explanation": "MetalLB 예시의 사설 VIP는 IPAddressPool에서 할당된 주소입니다. L2 방식에서는 노드가 ARP/NDP로 응답하고 BGP 방식에서는 노드가 경로를 광고합니다. VIP는 독립 서버의 주소가 아니며, 광고와 커널의 Service 전달 규칙이 함께 동작해야 실제 Pod에 도달합니다. 공인 IP를 자동 발급하지 않습니다.",
       "location": "MetalLB 할당 주소 · 외부 네트워크에서 라우팅 가능해야 함",
       "detail": null,
-      "related": []
+      "related": [
+        "DEP-14",
+        "DEP-15"
+      ]
     },
     "mlbctrl": {
       "summary": "LoadBalancer Service에 VIP 할당",
@@ -2130,7 +2133,7 @@
     },
     "ippool": {
       "summary": "MetalLB가 할당할 주소 범위",
-      "explanation": "네트워크 관리자가 DHCP 등 다른 용도와 충돌하지 않도록 예약한 주소를 IPAddressPool 리소스로 선언합니다. 예시 L2 풀 10.10.20.200~210과 BGP 풀 10.10.30.200~210은 서로 다른 대안 구성입니다. BGP 풀은 노드 VLAN에 직접 연결된 범위일 필요는 없지만 라우팅·주소 할당이 일관되어야 합니다.",
+      "explanation": "네트워크 관리자가 DHCP 등 다른 용도와 충돌하지 않도록 예약한 주소를 IPAddressPool 리소스로 선언합니다. 예시 L2 풀 10.10.20.200~210과 BGP 풀 10.10.40.200~210은 서로 다른 대안 구성입니다. BGP 풀은 노드 VLAN에 직접 연결된 범위일 필요는 없지만 라우팅·주소 할당이 일관되어야 합니다.",
       "location": "metallb-system · CRD",
       "detail": null,
       "related": [
@@ -2225,7 +2228,10 @@
       "explanation": "ExternalDNS는 지원 DNS 제공자의 API를 사용하여 Service/Ingress 등에서 읽은 주소에 맞춰 DNS 레코드를 자동 관리할 수 있습니다. DNS 서버가 아니며 공인 IP를 발급하거나 실제 HTTPS 패킷을 전달하지 않습니다. 수동 DNS 등록도 가능합니다.",
       "location": "선택적 클러스터 운영 프로그램",
       "detail": null,
-      "related": []
+      "related": [
+        "DEP-16",
+        "DEP-17"
+      ]
     },
     "cloudnode": {
       "summary": "클라우드 노드의 NIC·커널 전달",
