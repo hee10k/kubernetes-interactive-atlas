@@ -1,0 +1,290 @@
+/* Atlas v3 — content-first, single architecture canvas. */
+(function(){
+'use strict';
+const C=JSON.parse($('element-data').textContent).records;
+const R=JSON.parse($('relationship-data').textContent).records;
+const B={diagram:renderDiagram,detail:renderDetail,header:renderHeader,go,record,select,step:setStep,relation:relationKo,fit,parent,drill};
+let drillStack=[];
+const titleFor=id=>V[id]?.title||id;
+const eName=k=>E[k]?.name||k;
+const rel=(v,i)=>R[v.id]?.[i];
+const types={Person:'사람',System:'시스템','External system':'외부 시스템',Infrastructure:'인프라',Container:'독립 실행 단위','Data store':'저장소',Executable:'실행 파일','Execution environment':'실행 환경','Component / function':'내부 기능',Component:'내부 기능','API object':'API 객체',Field:'데이터 필드',Namespace:'논리적 이름 공간',Namespaces:'논리적 이름 공간',Scope:'논리 범위',Phase:'Pod 단계','Container state':'컨테이너 상태',Identity:'API 신원',Host:'서버 / VM',Pod:'Pod 실행 단위','Virtual address':'가상 주소',Packet:'패킷',Header:'헤더',Frame:'프레임',Condition:'조건',Decision:'판단','Leader (example)':'리더 예시',Follower:'복제 멤버',Input:'입력','Filter fail':'후보 제외','Filter pass':'조건 통과','Old / New':'복제 수 변화','Fault domain':'장애 영역',Outcome:'결과'};
+const palette={A:'#235fa4',O:'#8055a8',D:'#168575',S:'#9b6522',C:'#3e7890',L:'#65758a',I:'#476d87',N:'#168575',F:'#b64c46',P:'#65758a',R:'#526f99'};
+const short={
+ user:'상품 조회·주문',ops:'배포·운영',shop:'웹·API·DB 업무 처리',k8s:'앱 배치·상태 관리',reg:'실행 이미지 저장·제공',extdns:'도메인 이름 해석',extlb:'고객 연결 분산',apilb:'관리 API 연결 분산',idp:'외부 인증 토큰 발급',ci:'빌드·검증·배포 자동화',store:'영속 데이터 저장',extdb:'외부 업무 DB',monitor:'메트릭·경보',backup:'복구 사본 저장',browser:'고객 단말의 웹 프로그램',web:'웹 파일·API 요청 전달',app:'상품·주문 처리',pg:'상품·주문 데이터',redis:'선택적 캐시',api:'클러스터 상태 조회·변경',etcd:'클러스터 상태 저장',cm:'목표 상태에 맞게 조정',sched:'실행할 노드 선택',kl:'노드의 Pod 실행 관리',ct:'이미지·컨테이너 관리',shim:'태스크 실행 보조',runc:'격리된 프로세스 시작',kernel:'실제 프로세스·I/O 실행',proxy:'Service 전달 규칙 관리',cni:'Pod 주소·인터페이스 설정',felix:'노드 경로·정책 반영',calctrl:'Calico 상태 조정',rules:'커널 패킷 전달',dns:'서비스 이름 해석',updns:'외부 이름 조회',prov:'볼륨 생성 요청',attach:'노드 볼륨 연결 요청',csic:'저장소 공급·연결',csin:'노드 볼륨 사용 준비',registrar:'CSI 소켓 등록',gwc:'Gateway 설정 변환',gwd:'실제 HTTP/TLS 전달',metrics:'최근 자원 사용량 제공',ccm:'클라우드 인프라 연동',cloud:'외부 인프라 관리 API',obs:'로그·메트릭 수집',kubectl:'관리 명령을 API로 전송',
+ 'C3-01_auth':'요청자 신원 확인','C3-01_az':'요청 권한 검사','C3-01_ad':'변경 정책·검증','C3-01_rest':'API 요청 분기','C3-01_storage':'객체 읽기·쓰기','C3-01_watch':'변경 관측용 캐시',
+ 'C3-02_rpc':'KV·Watch 요청 수신','C3-02_raft':'과반수 로그 합의','C3-02_wal':'합의 로그 디스크 기록','C3-02_mvcc':'키별 변경 버전','C3-02_back':'실제 키·값 저장','C3-02_snap':'시점 사본·로그 압축',
+ 'C3-03_inf':'객체 목록·변경 관측','C3-03_queue':'컨트롤러별 작업 대기','C3-03_dep':'ReplicaSet 관리','C3-03_rs':'Pod 수 조정','C3-03_end':'서비스 연결 대상 관리','C3-03_node':'Node 상태·taint 관리',
+ 'C3-04_obs':'Deployment·RS 관측','C3-04_plan':'교체할 복제 수 계산','C3-04_mut':'ReplicaSet 생성·조정','C3-04_status':'가용·진행 상태 계산',
+ 'C3-05_cache':'Pod·Node 로컬 상태','C3-05_queue':'미배정 Pod 대기','C3-05_filter':'필수 조건 검사','C3-05_score':'적격 후보 점수 평가','C3-05_reserve':'예약·승인 대기','C3-05_bind':'선택 노드 기록',
+ 'C3-06_source':'배정·Static Pod 확인','C3-06_worker':'Pod별 실행 상태 조정','C3-06_runtime':'런타임 실행 호출','C3-06_probe':'시작·생존·준비 검사','C3-06_vol':'볼륨 마운트 준비','C3-06_status':'상태·생존 신호 보고',
+ 'C3-07_cri':'kubelet CRI 요청 처리','C3-07_content':'이미지 콘텐츠 저장','C3-07_image':'이름·콘텐츠 참조','C3-07_snap':'파일시스템 준비','C3-07_runtime':'실행 태스크 관리',
+ 'C3-08_watch':'Service·대상 관측','C3-08_cache':'로컬 연결 정보','C3-08_sync':'전달 규칙 계산','C3-08_ipt':'커널 iptables 갱신',
+ 'C3-09_conf':'CNI 설정 해석','C3-09_ipam':'IP 할당·반납','C3-09_veth':'인터페이스·경로 설정','C3-09_end':'Pod 연결 정보 등록',
+ 'C3-10_server':'DNS 53 질의 수신','C3-10_chain':'플러그인 처리 경로','C3-10_cache':'DNS 응답 임시 저장','C3-10_kube':'클러스터 이름 해석','C3-10_forward':'외부 이름 전달',
+ 'C3-11_grpc':'CSI 관리 요청 수신','C3-11_create':'볼륨 생성·삭제','C3-11_publish':'선택적 연결·해제','C3-11_backend':'저장소 제품별 호출',
+ 'C3-12_grpc':'CSI 노드 요청 수신','C3-12_stage':'공용 경로 준비','C3-12_publish':'Pod 경로 게시','C3-12_mount':'장치·파일시스템 준비',
+ 'C3-13_watch':'Gateway·Route 관측','C3-13_validate':'참조·권한 확인','C3-13_translate':'프록시 설정 변환','C3-13_program':'실행 프록시에 적용','C3-13_status':'적용 결과 보고',
+ 'C3-14_discover':'수집 대상 노드 검색','C3-14_scrape':'자원 메트릭 수집','C3-14_cache':'최근 측정값 보관','C3-14_serve':'메트릭 API 응답',
+ 'C3-15_target':'현재 복제 수 읽기','C3-15_metric':'메트릭 읽기','C3-15_calc':'목표 복제 수 계산','C3-15_behavior':'안정화·한도 적용','C3-15_write':'목표 복제 수 기록'
+};
+const captions={
+ 'C1-01':'고객 요청은 쇼핑몰로, 관리 요청은 Kubernetes API로 향합니다. 쿠버네티스는 주문을 처리하지 않고 프로그램의 실행 상태를 관리합니다.',
+ 'C1-02':'쇼핑몰의 업무 기능과 이를 운영하는 환경을 분리해 봅니다. Kubernetes는 실행 환경이며 PostgreSQL은 주문 데이터를 저장합니다.',
+ 'C2-01':'API Server는 공통 관리 접점입니다. Controller는 목표 상태를 조정하고 Scheduler는 노드를 선택하며 kubelet은 해당 노드에서 실제 실행을 관리합니다.',
+ 'C2-02':'상태 저장과 배치 판단, 목표 상태 조정은 서로 다른 프로그램의 역할입니다. 각 프로그램은 공통 API를 사용합니다.',
+ 'C2-03':'Pod가 API에 기록된 뒤 kubelet이 실행을 요청합니다. containerd와 OCI 런타임은 이미지와 실행 설정을 Linux 프로세스로 연결합니다.',
+ 'C2-04':'관리 객체를 읽어 전달 규칙을 설정하는 프로그램과 실제 고객 패킷을 처리하는 커널 경로를 구분합니다.',
+ 'C2-05':'볼륨을 요청하는 API 객체, 저장소 공급 프로그램, 실제 파일 읽기·쓰기는 서로 다른 계층입니다.',
+ 'C2-06':'브라우저 → Nginx → Java API → PostgreSQL. 이 업무 경로는 일반 Linux 서버에서도 실행할 수 있으며 관리 API와는 별개입니다.',
+ 'DEP-01':'서버 한 대에서 웹 서버, API 서버, DB를 직접 실행합니다. 먼저 쿠버네티스 없이도 쇼핑몰이 동작한다는 점을 이해합니다.',
+ 'DEP-02':'같은 프로그램을 이미지 기반 컨테이너로 실행합니다. 사용자 공간을 재현하지만 호스트 커널과 외부 저장소는 별도입니다.',
+ 'DEP-03':'실행 환경 위에 Kubernetes 관리 프로그램을 추가합니다. 한 노드에 제어와 실행 역할이 함께 배치된 예시입니다.',
+ 'DEP-09':'Control Plane 3대·Worker 5대의 kubeadm 예시. 관리 API 접점, 실제 앱 실행 위치, 고객 서비스 경로를 분리하여 읽습니다.',
+ 'DYN-04':'목표 복제 수가 API에 기록된 뒤 Controller가 Pod 객체를 만들고 Scheduler가 실행 위치를 기록합니다. 실제 실행은 다음 흐름입니다.',
+ 'DYN-10':'고객이 도메인을 해석한 뒤 HTTPS로 접속하고 Java API가 별도 SQL 연결을 사용합니다. 관리 API는 고객의 요청 경로가 아닙니다.'
+};
+const termDefs=[
+ ['Pod','Kubernetes의 배치 단위. 하나 이상의 컨테이너가 네트워크와 지정된 볼륨 등을 공유합니다.'],
+ ['API 객체','클러스터의 설정·목표·관측 상태를 표현하는 데이터. 실행 프로그램이 아닙니다.'],
+ ['List/Watch','목록을 먼저 읽고 이후 변경 알림을 받는 API 사용 방식입니다.'],
+ ['CRI','kubelet이 컨테이너 런타임을 호출하는 공통 규약입니다.'],
+ ['OCI','컨테이너 이미지와 실행 규격을 표준화한 사양입니다.'],
+ ['Request','스케줄링에 사용하는 자원 요구량. 실시간 CPU 사용률이 아닙니다.'],
+ ['Allocatable','노드에서 Pod에 배정할 수 있도록 계산한 자원 총량입니다.'],
+ ['EndpointSlice','Service 백엔드의 주소·포트·조건을 담는 API 객체입니다.'],
+ ['Service','Pod 주소가 변해도 접근할 수 있는 논리적인 이름·주소·포트입니다.'],
+ ['PVC','필요한 저장 공간과 조건을 선언하는 요청 객체입니다.'],
+ ['PV','실제 볼륨을 나타내는 API 객체입니다.'],
+ ['CSI','저장소 공급·연결·사용 준비를 요청하는 표준 인터페이스입니다.'],
+ ['DNS','이름을 IP 등 주소 정보로 해석합니다.'],
+ ['DNAT','패킷의 목적지 IP 또는 포트를 변환하는 동작입니다.'],
+ ['VXLAN','원래 프레임을 외부 UDP/IP 패킷으로 감싸 다른 노드로 전달하는 방식입니다.'],
+ ['Raft','여러 멤버의 변경 로그 순서를 합의하는 프로토콜입니다.'],
+ ['Lease','노드 생존 신호나 리더 선출 등에서 사용하는 API 객체입니다.'],
+ ['Namespace','API 객체 이름과 관리 범위를 논리적으로 나누는 단위입니다.'],
+ ['Static Pod','kubelet이 로컬 매니페스트 등을 읽어 직접 관리하는 Pod입니다.'],
+ ['Ready','트래픽을 받을 준비가 되었는지를 나타내는 조건입니다.'],
+ ['Taint','노드의 배치 또는 실행 제한을 표현하는 속성입니다.'],
+ ['Toleration','Pod가 대응되는 taint를 허용하도록 설정하는 조건입니다.']
+];
+function terms(text){
+ const found=termDefs.filter(([k])=>text.toLowerCase().includes(k.toLowerCase())).slice(0,5);
+ return found.length?'<details class="v3-terms"><summary>설명에 사용된 용어</summary><dl>'+found.map(([k,d])=>'<dt>'+esc(k)+'</dt><dd>'+esc(d)+'</dd>').join('')+'</dl></details>':'';
+}
+function elementInfo(k,location){
+ const e=E[k],c=C[k];if(!e||!c)return '';
+ let h='<p class="v3-explanation">'+esc(c.explanation)+'</p>';
+ if(location||c.location)h+='<p class="v3-location"><b>실행 위치 / 소속</b> '+esc(location||c.location)+'</p>';
+ if(c.detail)h+='<p class="v3-contrast"><b>구분할 점</b> '+esc(c.detail[3])+'</p>';
+ if(e.drill&&e.drill!==view.id)h+='<button class="primary" data-drill="'+e.drill+'">내부 구조 확대</button>';
+ return h+terms(c.explanation+(c.detail?.[3]||''));
+}
+function relationshipInfo(v,i){
+ let r=rel(v,i);if(!r)return '';
+ let a=v.typ==='sequence'?v.participants[+r.source]:eName(r.source),b=v.typ==='sequence'?v.participants[+r.target]:eName(r.target);
+ return '<span class="pill">'+esc(r.kind)+' · '+v.id+'</span><h2>'+esc(r.labelKo)+'</h2><div class="relation"><div><small>그림의 출발</small><strong>'+esc(a)+'</strong></div><div><small>그림의 도착</small><strong>'+esc(b)+'</strong></div></div><p class="v3-explanation">'+esc(r.explanation)+'</p>'+terms(r.explanation)+'<p class="source-note">'+esc(r.label)+' · '+esc(r.id)+'</p>';
+}
+function linkList(v,k){
+ const list=v.edges.map((r,i)=>({r,i})).filter(({r})=>r[0]===k||r[1]===k);
+ return list.length?'<h3>직접 연결된 관계</h3><div class="v3-link-list">'+list.map(({r,i})=>'<button data-edge-select="'+i+'"><b>'+esc(rel(v,i).labelKo)+'</b><small>'+esc(eName(r[0]))+' → '+esc(eName(r[1]))+'</small></button>').join('')+'</div>':'';
+}
+function guide(v,open=false){
+ let s=chapterSections(v), blocks=Object.entries(s).filter(([k])=>k!=='intro');
+ let html='<details class="l2-guide" '+(open?'open':'')+'><summary>도식 전체 해설 및 출처 · '+v.id+'</summary>';
+ if(s.intro)html+=md(s.intro);
+ for(const [k,t] of blocks)html+='<h3>'+esc(k)+'</h3>'+md(t);
+ return html+references(v)+'</details>';
+}
+function relatedClean(ids){let a=[...new Set(ids)].filter(id=>V[id]&&id!==view.id);return a.length?'<h3>이어서 볼 구조</h3>'+related(a.slice(0,8)):'';}
+const continuation={
+ 'DEP-01':['DEP-02','C2-06'],'DEP-02':['DEP-03','C2-03'],'DEP-03':['C2-01','DEP-04'],'C1-01':['DEP-01','C1-02','C2-01','DEP-09'],'C2-01':['C2-02','C2-03','C2-04','C2-05','DEP-09'],'DYN-03':['DYN-04'],'DYN-04':['DYN-05','DYN-06'],'DYN-05':['DYN-06'],'DYN-06':['DYN-07'],'DYN-07':['DYN-09'],'DYN-08':['DYN-09','DYN-10'],'DYN-09':['DYN-11','DYN-10'],'DYN-10':['C2-06','DYN-09'],'DYN-12':['AUX-07'],'DEP-09':['C2-02','C2-03','C2-04','DYN-04','DYN-10','DYN-12']
+};
+function deploymentKeys(label){
+ let out=[];const items=[[/API Server/i,'api'],[/\betcd\b/i,'etcd'],[/Scheduler/i,'sched'],[/Controller Manager/i,'cm'],[/kubelet/i,'kl'],[/containerd/i,'ct'],[/kube-proxy/i,'proxy'],[/calico-node/i,'felix'],[/CoreDNS/i,'dns'],[/CSI controller/i,'csic'],[/CSI node/i,'csin'],[/gateway-system.*controller/i,'gwc'],[/gateway-system.*proxy/i,'gwd'],[/Nginx|\bWeb\b/i,'web'],[/Java API|shop:.*\bAPI\b/i,'app'],[/PostgreSQL|\bDB Pod\b|\bDB\*/i,'pg']];
+ for(const [r,k] of items)if(r.test(label))out.push(k);return [...new Set([...out,...findEntities(label)].filter(k=>E[k]))];
+}
+const routes=[
+ {name:'관리 API 연결',text:'운영자와 kubelet 등 관리 클라이언트는 API LB 또는 구성된 관리 접점의 TCP 6443으로 연결합니다. API LB는 정상 API Server로 전달합니다.',ids:['C2-02','DYN-03']},
+ {name:'etcd 멤버 간 합의',text:'Control Plane의 세 etcd 멤버가 피어 연결(기준 포트 2380)로 Raft 로그를 복제합니다. 두 멤버의 정상 통신 등 과반수 조건이 필요합니다.',ids:['AUX-11','DYN-16']},
+ {name:'고객 서비스 진입',text:'고객 HTTPS 연결은 Service LB를 거쳐 이 예시의 WK-04 Gateway Proxy로 전달됩니다. 고객 요청은 API Server를 경유하지 않습니다.',ids:['DYN-10','C2-06']},
+ {name:'Worker의 관리 경로',text:'각 Worker kubelet과 시스템 에이전트가 설정된 관리 API 접점을 사용하여 상태를 관측하거나 보고합니다. 실제 연결은 노드망에서 이루어집니다.',ids:['C2-02','C3-06']},
+ {name:'노드 간 Pod 네트워크',text:'예시에서 다른 노드의 Web Pod와 API Pod는 Calico의 구성된 데이터 경로를 통해 통신합니다. Service VIP는 논리적 주소이며 VXLAN 터널은 노드 IP를 사용합니다.',ids:['DYN-09','DYN-11','AUX-09']},
+ {name:'업무 데이터 저장',text:'Java API가 PostgreSQL로 SQL 연결을 사용합니다. PostgreSQL의 파일 I/O는 노드에서 준비된 영속 볼륨을 사용합니다. 이 DB는 단일 인스턴스 예시이며 HA가 보장되지 않습니다.',ids:['C2-06','DYN-12','AUX-07']}
+];
+renderDetail=function(){
+ let v=view,d=selected,h='',ids=continuation[v.id]||[];
+ if(!d){h='<span class="pill">'+esc(v.id)+'</span><h2>'+esc(v.title)+'</h2><p class="v3-explanation">'+esc(captions[v.id]||chapterSections(v).intro||v.summary)+'</p>';if(v.id==='C1-01')h+='<p><b>처음 접한다면</b> 아래 일반 서버 한 대의 구조에서 시작해 실행 환경이 왜 필요한지 확인할 수 있습니다.</p>';h+=relatedClean(ids)+guide(v,false);}
+ else if(d.type==='node'){
+  let e=E[d.key];h='<span class="pill">'+esc(types[e.kind]||e.kind)+'</span><h2>'+esc(e.name)+'</h2>'+elementInfo(d.key)+linkList(v,d.key)+relatedClean([...(relViews[d.key]||[]),...C[d.key].related.filter(id=>id!==e.drill)])+guide(v);
+ }else if(d.type==='edge'||d.type==='step'){
+  h=relationshipInfo(v,+d.key);
+  if(d.type==='edge'){let [a,b]=v.edges[+d.key];h+=relatedClean([M.nav[a],M.nav[b],...(relViews[a]||[]),...(relViews[b]||[])]);}
+  else h+=relatedClean(ids);
+  h+=guide(v);
+ }else if(d.type==='actor'){
+  let p=v.participants[+d.key],k=findEntity(p);if(p==='Admission')k='C3-01_ad';
+  h='<span class="pill">동작 참여자</span><h2>'+esc(p)+'</h2>'+(k?elementInfo(k):'<p>이 도식의 '+esc(p)+' 참여자입니다. 연결선에서 주고받는 정보와 동작을 확인하세요.</p>')+guide(v);
+ }else if(d.type==='deploy'){
+  let [i,j,k]=d.key.split(':'),row=v.layout[+i],label=+j<0?row[0]:row[1][+j],ks=k&&E[k]?[k]:+j<0?[]:deploymentKeys(label);
+  h='<span class="pill">실행 배치 · '+esc(row[0])+'</span><h2>'+esc(k&&E[k]?eName(k):label)+'</h2>';
+  if(+j<0)h+='<p>'+esc(row[2]==='cp'?'제어 프로그램과 노드 자체의 실행 환경입니다. 혼합 역할은 앱도 실행할 수 있습니다.':'프로그램이 실행되는 물리 또는 가상 환경입니다.')+'</p><div class="v3-link-list">'+row[1].map((item,n)=>'<button data-deploy-select="'+i+':'+n+'">'+esc(item)+'</button>').join('')+'</div>';
+  else if(ks.length)h+=ks.map((k,n)=>(ks.length>1?'<h3>'+esc(eName(k))+'</h3>':'')+elementInfo(k,row[0])).join('');
+  else h+='<p>'+esc(label)+'은 '+esc(row[0])+'에 속하는 예시 구성입니다.</p>';
+  h+=relatedClean(['C2-01','C2-03',...ks.flatMap(k=>[M.nav[k],...(relViews[k]||[])])])+guide(v);
+ }else if(d.type==='route'&&v.id==='DEP-09'&&routes[+d.key]){
+  let r=routes[+d.key];h='<span class="pill">실행 배치의 연결 경로</span><h2>'+esc(r.name)+'</h2><p>'+esc(r.text)+'</p>'+relatedClean(r.ids)+guide(v);
+ }else h='<h2>인프라 연결</h2><p>'+esc(v.extra||v.summary)+'</p>'+guide(v);
+ $('detail-content').innerHTML=h;$('detail-content').setAttribute('aria-live','polite');
+};
+const NS='http://www.w3.org/2000/svg';
+function textFit(t,width){
+ // Keep Korean labels within the existing topology; native SVG textLength is used only for small overflow.
+ let n=t.getComputedTextLength();if(n>width&&width>20){t.setAttribute('textLength',String(width));t.setAttribute('lengthAdjust','spacingAndGlyphs');}
+}
+function localizeGraph(){
+ const svg=world.querySelector('svg');
+ svg.querySelectorAll('[data-node]').forEach(g=>{
+  let k=g.dataset.node,e=E[k],ts=[...g.querySelectorAll('text')].filter(t=>!t.closest('g[aria-hidden]')&&t.textContent!=='+');if(!e||!ts.length)return;
+  const geom=g.querySelector('rect,path,polygon,ellipse');let w=geom?geom.getBBox().width-14:160;
+  ts[0].setAttribute('font-weight','700');let category=ts.find(t=>/^\[.*\]$/.test(t.textContent));if(category){category.textContent=types[e.kind]||e.kind;category.setAttribute('fill','#526579');textFit(category,w);}
+  const description=ts.filter(t=>t!==ts[0]&&t!==category);
+  if(short[k]&&description.length){description[0].textContent=short[k];description.slice(1).forEach(t=>t.textContent='');textFit(description[0],w);}
+  // Object is represented by a folded-corner symbol, internal functions by their enclosing boundary.
+  if(e.kind==='API object'&&geom){let b=geom.getBBox(),p=document.createElementNS(NS,'path');p.setAttribute('d','M'+(b.x+b.width-15)+' '+(b.y+1)+' v13 h13');p.setAttribute('stroke','#8055a8');p.setAttribute('fill','none');p.setAttribute('pointer-events','none');g.append(p);}
+  g.setAttribute('aria-label',e.name+' · '+(types[e.kind]||e.kind)+' · '+(short[k]||e.ko));
+ });
+ svg.querySelectorAll('[data-edge]').forEach(g=>{
+  let r=rel(view,+g.dataset.edge);if(!r)return;let ts=[...g.querySelectorAll('text')];if(ts.length){let widths=ts.map(t=>t.getComputedTextLength());let max=Math.max(58,...widths);ts[0].textContent=r.labelKo;ts.slice(1).forEach(t=>t.textContent='');ts[0].setAttribute('fill','#243a50');textFit(ts[0],max+15);}
+  const color=palette[r.kindCode]||'#53697d';g.querySelectorAll('path:not(.hit),line:not(.hit)').forEach(p=>{p.setAttribute('stroke',color);if(['O','L','P'].includes(r.kindCode))p.setAttribute('stroke-dasharray','5 3');else p.removeAttribute('stroke-dasharray')});g.querySelectorAll('polygon').forEach(p=>{p.setAttribute('stroke',color);p.setAttribute('fill',color)});
+  g.setAttribute('aria-label',r.labelKo+' · '+r.kind+' · '+eName(r.source)+' → '+eName(r.target));
+ });
+}
+function localizeSequence(){
+ const svg=world.querySelector('svg');svg.querySelectorAll('[data-step]').forEach(g=>{let r=rel(view,+g.dataset.step);if(!r)return;let ts=[...g.querySelectorAll('text')].filter(t=>!/^\d+$/.test(t.textContent.trim()));if(ts.length){let w=Math.max(90,...ts.map(t=>t.getComputedTextLength()));ts[0].textContent=r.labelKo;ts.slice(1).forEach(t=>t.textContent='');textFit(ts[0],w+30)}let c=palette[r.kindCode]||'#326ce5';g.querySelectorAll('path:not(.hit),line:not(.hit)').forEach(p=>p.setAttribute('stroke',c));g.setAttribute('aria-label',r.labelKo+' · '+r.kind);});
+}
+function deploymentSvg(v){
+ // Explicit instance identity in the 8-node reference topology. No extra deployment view.
+ const W=1320,H=850,blocks=[],out=['<svg xmlns="'+NS+'" viewBox="0 0 '+W+' '+H+'" class="v3-deployment"><rect width="100%" height="100%" fill="white"/><defs><marker id="dep-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="context-stroke"/></marker></defs>'];
+ const rect=(x,y,w,h,fill,stroke,rx=6)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+fill+'" stroke="'+stroke+'"/>';
+ const txt=(x,y,s,n=14,b=false,anchor='middle')=>'<text x="'+x+'" y="'+y+'" font-family="Arial, sans-serif" font-size="'+n+'" font-weight="'+(b?'bold':'normal')+'" text-anchor="'+anchor+'" fill="#172e45">'+esc(s)+'</text>';
+ const route=(i,d,c,label,x,y,dash=false)=>'<g data-route="'+i+'"><title>'+esc(routes[i].name)+'</title><path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="2.5" '+(dash?'stroke-dasharray="6 4"':'')+' marker-end="url(#dep-arrow)"/><path d="'+d+'" fill="none" stroke="transparent" stroke-width="17"/>'+txt(x,y,label,12,true)+'</g>';
+ out.push(rect(16,8,1288,49,'#f5f8fc','#c5d2e2'),txt(660,27,'kubeadm · stacked etcd · Calico VXLAN · iptables',16,true),txt(660,44,'3 Control Plane + 5 Worker · 예시 배치 (DB와 Gateway는 단일 인스턴스)',12));
+ out.push(rect(42,70,330,44,'#e3f1fc','#235fa4'),txt(207,88,'관리 API LB :6443',15,true),txt(207,105,'운영자·노드 관리 프로그램',11));
+ out.push(rect(948,70,330,44,'#e0f3ef','#168575'),txt(1113,88,'고객 Service LB :443',15,true),txt(1113,105,'Browser → Gateway',11));
+ out.push(rect(18,142,1284,282,'#f4f7fc','#9bb1c3'),txt(35,161,'Control Plane · 공통 클러스터 상태 관리',15,true,'start'));
+ out.push(rect(18,466,1284,336,'#f2f9f7','#9abbb1'),txt(35,488,'Worker pool · 고객 프로그램 실행',15,true,'start'));
+ const node=(i,x,y,w,h)=>{
+  let [name,items,kind]=v.layout[i],cp=kind==='cp';
+  let s=rect(x,y,w,h,'#fff',cp?'#235fa4':'#168575')+'<g data-deploy="'+i+':-1">'+rect(x+5,y+5,w-10,28,cp?'#e3f1fc':'#e0f3ef','#b3c6d7')+txt(x+w/2,y+24,name,15,true)+'</g>';
+  let yy=y+40;
+  for(const [j,item] of items.entries()){
+   const ks=deploymentKeys(item);if(!ks.length){s+='<g data-deploy="'+i+':'+j+'">'+rect(x+6,yy,w-12,19,'#f5f8fc','#dce4ee',3)+txt(x+w/2,yy+13,item.includes('static Pods')?'kube-system · Static Pod':item,10)+'</g>';yy+=22;continue;}
+   let ww=(w-16-(ks.length-1)*4)/ks.length;
+   for(let n=0;n<ks.length;n++){let k=ks[n],xx=x+8+n*(ww+4),label={api:'API Server',cm:'Controller Mgr',sched:'Scheduler',kl:'kubelet',ct:'containerd',felix:'calico-node',proxy:'kube-proxy',csic:'CSI Controller',csin:'CSI Node',gwc:'Gateway Ctrl',gwd:'Gateway Proxy',app:'Java API',pg:'PostgreSQL',web:'Nginx',dns:'CoreDNS'}[k]||eName(k);s+='<g data-deploy="'+i+':'+j+':'+k+'">'+rect(xx,yy,ww,24,['kl','ct'].includes(k)?'#edf1f5':k==='etcd'||k==='pg'?'#fbefd9':cp?'#e3f1fc':'#e0f3ef','#b6c9d7',3)+txt(xx+ww/2,yy+16,label,Math.min(12,(ww-8)/Math.max(5,label.length)*1.6),true)+'</g>';}
+   yy+=28;
+  }
+  return s;
+ };
+ // Dedicated routing lanes avoid lines pretending to pass through unrelated programs.
+ out.push(route(0,'M207 114 V130 H228 V172 M207 130 H660 V172 M660 130 H1092 V172','#235fa4','관리 연결',436,126));
+ out.push(route(1,'M228 411 V436 H1092 V411 M660 411 V436','#9b6522','etcd 피어 합의 (TCP 2380)',660,453,true));
+ out.push(route(2,'M1113 114 H1310 V459 H1054 V501','#168575','고객 진입',1200,454));
+ out.push(route(3,'M142 501 V460 H21 V130 H207','#235fa4','노드 관리 경로 (대표)',170,454,true));
+ out.push(route(4,'M394 762 V816 H910 V762 M650 762 V816','#168575','노드망 · Pod 간 통신 (대표 경로)',650,838,true));
+ out.push(route(5,'M914 750 V782 H1168 V750','#9b6522','SQL / 볼륨',1045,796));
+ for(let i=0;i<3;i++)out.push(node(i,30+i*430,172,400,238));
+ for(let i=0;i<5;i++)out.push(node(i+3,30+i*254,501,244,267));
+ out.push('</svg>');return out.join('');
+}
+renderDiagram=function(){
+ let old=view.svg,custom=view.id==='DEP-09';if(custom)view.svg=deploymentSvg(view);
+ try{B.diagram()}finally{view.svg=old}
+ if(view.typ==='graph')localizeGraph();else if(view.typ==='sequence')localizeSequence();
+ const svg=world.querySelector('svg');svg.querySelectorAll('[data-deploy]').forEach(g=>{let [i,j,k]=g.dataset.deploy.split(':'),row=view.layout[+i];g.setAttribute('aria-label',row[0]+' · '+(k?eName(k):+j<0?'노드':row[1][+j]));});
+ // Keep the full graph available; don't shrink text below a practical starting scale.
+ if(pos.z<.86){pos.z=.86;pos.x=Math.max(12,(canvas.clientWidth-size.w*pos.z)/2);pos.y=Math.max(16,(canvas.clientHeight-size.h*pos.z)/2);transform();}
+ $('legend').textContent=view.typ==='graph'?'실선: 동작·통신　점선: 관측·논리·의존　선 선택: 상세 의미':view.typ==='sequence'?'번호 순서: 대표적인 인과관계 (실제는 비동기)':'노드와 내부 항목을 선택해 실행 위치 확인';
+};
+renderHeader=function(){
+ B.header();const c=trail.length?trail:ancestors(view.id);
+ $('crumb').innerHTML=c.filter(id=>id!==view.id).map(id=>'<button data-go="'+id+'">'+esc(titleFor(id))+'</button> › ').join('')+'<strong>'+esc(view.title)+'</strong>';
+ $('scope').textContent=({C1:'전체 시스템',C2:'실행 프로그램',C3:'내부 기능',DEP:'실제 배치',DYN:'동작 흐름',AUX:'보조 개념',SL:'전체 인프라'})[view.id.split('-')[0]]+' · '+view.id;
+ $('subtitle').textContent=captions[view.id]||view.summary;
+ document.querySelector('.layerbar').hidden=!view.id.startsWith('DEP');
+ if(view.id.startsWith('DEP')){$('layers').innerHTML=[['DEP-01','일반 서버'],['DEP-02','컨테이너'],['DEP-03','1노드'],['DEP-04','2노드'],['DEP-05','3노드'],['DEP-06','3노드 HA'],['DEP-07','4노드'],['DEP-08','5노드'],['DEP-09','8노드']].map(([id,t])=>'<button data-go="'+id+'" '+(id===view.id?'aria-current="page"':'')+'>'+t+'</button>').join('');}
+};
+const stateRows={
+ 'DYN-03':['변경 요청 접수','신원·권한 확인','변경 정책 평가','허용 시 저장 진행','객체 상태 기록','저장 결과 반환','관리 API 응답 완료 ≠ 앱 실행','제어 루프가 변경 관측'],
+ 'DYN-04':['Deployment 목표 3 · RS 0 · Pod 0','목표와 기존 RS 비교','RS 목표 3 · Pod 0','RS 목표와 Pod 수 비교','Pod 객체 3 · 미배정','배치 후보 평가','예시: Pod 3개 배정 · 실제 실행 별도'],
+ 'DYN-05':['Pod 미배정 · 노드 정보 읽음','Request/정책 평가','적격 후보와 점수','후속 배정 조건 준비','spec.nodeName 기록','해당 노드 실행 준비'],
+ 'DYN-06':['배정 완료 · Sandbox 준비','일반 Pod 네트워크 구성','Pod IP·인터페이스 준비','이미지 존재 및 정책 확인','이미지 콘텐츠 확보','컨테이너 생성·시작 요청','프로세스 실행','런타임 태스크 상태 관측','Pod 상태 보고 · Ready는 별도'],
+ 'DYN-07':['컨테이너 실행 · 준비 여부 검사','준비 검사 결과','Pod Ready 조건 변경','Service와 Pod 상태 관측','EndpointSlice 조건 반영','전달 구현이 변경 관측','규칙 반영 · 새 연결 대상 가능'],
+ 'DYN-08':['DNS 이름 질의 생성','DNS Pod에 도달','API 정보는 백그라운드에서 갱신','이름·캐시 조회','외부 이름일 때만 상위 DNS','DNS 응답 생성','주소 획득 · 실제 연결은 다음'],
+ 'DYN-09':['Service/EndpointSlice 상태 읽음','커널 규칙 구성','목적지 10.96.0.100:8080','목적지 → 선택된 Pod IP:8080','백엔드 Pod로 TCP 전달','백엔드 응답','conntrack 역변환 후 응답'],
+ 'DYN-10':['shop.example.test 이름 조회','서비스 진입 IP 반환','TCP/TLS 443 연결','Gateway Proxy에 TLS 연결 전달','HTTP 라우팅 · Nginx 또는 API','Java API → PostgreSQL SQL 연결','주문 트랜잭션 커밋 결과','업무 HTTP 201 생성','TLS 응답 전달','브라우저 주문 결과 표시'],
+ 'DYN-11':['내부 Pod 패킷 생성','목적지 원격 노드 선택','외부 UDP/IP에 내부 프레임 캡슐화','목적 노드에서 터널 해제','목적 Pod IP로 전달','역방향 응답'],
+ 'DYN-12':['PVC 요구사항 확인','볼륨 생성 요청','볼륨 식별자 확보','PV/PVC 연결 · 마운트 별도','필요할 때 노드 연결 대상 관측','노드 연결 요청','연결 상태 반영','kubelet이 볼륨 사용 준비','지원 시 공용 경로 준비','Pod 대상 경로 게시'],
+ 'DYN-13':['v2 템플릿으로 변경','롤아웃 조정 시작','새 RS 목표 설정','새 Pod 객체 생성','배정된 Pod 실행 준비','Ready 관측','가용 복제 수 평가','기존 RS 목표 감소','기존 Pod 종료 진행'],
+ 'DYN-14':['기존 Pod 삭제 요청','기존 실행 종료 진행','목표 수 부족 관측','새 UID의 대체 Pod 생성','새 노드 배정','새 컨테이너 실행 준비','대체 상태 보고'],
+ 'DYN-15':['정상 Lease 갱신','갱신 중단 · 즉시 판정 아님','감지 조건 충족','Node 상태와 taint 변경','퇴거 정책·시간 평가','조건 충족 Pod 삭제 요청','복제 수 부족에 따라 대체 객체 생성','정상 노드에 새 Pod 배정'],
+ 'DYN-16':['CP A 장애 · 2멤버 정상 가정','정상 API 인스턴스 접점','정상 etcd 요청','필요 시 리더 선출·복제','정상 2/3 과반수','상태 변경 결과 반환','제어 프로그램 리더 상태 갱신','독립 제어 루프 재개'],
+ 'DYN-17':['자원 메트릭 수집','최근 샘플 보관','현재 scale과 목표 읽기','메트릭 API 요청','측정값 확보','목표 수·정책 평가','목표 replica 수 변경','Controller가 실제 객체 수 조정'],
+ 'DYN-18':['노드 신규 배치 제한','Eviction 요청','PDB 조건 평가','허용 또는 거절','허용 시 Pod 삭제 표시','대체 객체 생성','적격 노드 배정'],
+ 'DYN-19':['삭제·유예 기간 설정','kubelet이 종료 상태 관측','EndpointSlice 종료 조건','독립 제어 루프 관측','설정 시 preStop','CRI 종료 요청','프로세스 종료 신호','필요 시 강제 종료','상태 보고·정리'],
+ 'DYN-20':['스냅샷 요청','스냅샷 데이터 확보','별도 보관·검증','안전한 복구 환경 격리','검증된 데이터 읽기','복구 멤버십 구성','API 접점 재연결 준비','복구 상태 조회']
+};
+const stateStrip=document.createElement('div');stateStrip.id='v3-state';stateStrip.hidden=true;$('player').before(stateStrip);
+function renderState(){
+ stateStrip.hidden=view.typ!=='sequence';if(view.typ!=='sequence')return;
+ let row=stateRows[view.id]?.[step],r=rel(view,step);stateStrip.innerHTML='<b>현재 상태</b> <span>'+esc(row||r?.labelKo||'')+'</span>';
+}
+const baseSetStep=B.step;
+results=function(q){
+ let s=q.toLowerCase().trim();if(!s){$('results').innerHTML='<h3>추천 시작점</h3>'+['DEP-01','C1-01','C2-01','AUX-03','DEP-09'].map(id=>'<button class="result" data-go="'+id+'">'+id+' · '+esc(V[id].title)+'</button>').join('');return;}
+ const aliases={파드:'pod',포드:'pod',스케줄러:'scheduler',컨트롤러:'controller',노드:'node',서비스:'service',컨테이너:'container',볼륨:'volume',디플로이먼트:'deployment',네임스페이스:'namespace',쿠버네티스:'kubernetes',이티씨디:'etcd'};
+ s=aliases[s]||s;let result=[];
+ for(const [k,e] of Object.entries(E)){let name=e.name.toLowerCase(),desc=(e.ko+' '+e.desc).toLowerCase(),score=name===s?100:name.startsWith(s)?80:name.includes(s)?65:desc.includes(s)?20:0;if(!score)continue;let id=M.nav[k]&&V[M.nav[k]]?.nodes.includes(k)?M.nav[k]:matchingViews(k)[0];if(id)result.push({score,html:'<button class="result" data-find="'+id+'|'+esc(k)+'"><b>'+esc(e.name)+'</b><small>'+esc(e.ko)+' · '+id+'</small></button>'});}
+ for(const v of M.views){let title=(v.id+' '+v.title).toLowerCase(),score=v.id.toLowerCase()===s?100:title.includes(s)?65:v.chapter.toLowerCase().includes(s)?10:0;if(score)result.push({score,html:'<button class="result" data-go="'+v.id+'"><b>'+v.id+' · '+esc(v.title)+'</b><small>다이어그램 · '+esc(v.summary)+'</small></button>'});}
+ for(const v of M.views){for(const [i,r] of (R[v.id]||[]).entries()){if(r.label.toLowerCase().includes(s))result.push({score:30,html:'<button class="result" data-l2-find-relation="'+v.id+'|'+i+'"><b>'+esc(r.label)+'</b><small>관계 · '+v.id+' · '+esc(r.explanation)+'</small></button>'});}}
+ result.sort((a,b)=>b.score-a.score);$('results').innerHTML=result.slice(0,60).map(x=>x.html).join('')||'<p>일치하는 항목이 없습니다.</p>';
+};
+function restoreHash(hash=location.hash){
+ const [id,type,key,st]=hash.slice(1).split('/');if(!V[id])return null;let d=null,k='';try{k=decodeURIComponent(key||type||'')}catch{return {id}}
+ const v=V[id];if(type==='node'&&v.nodes.includes(k))d={type,key:k};else if(type==='edge'&&v.edges?.[+k]&&String(+k)===k)d={type,key:k};else if(type==='step'&&v.steps?.[+k]&&String(+k)===k)d={type,key:k};else if(type==='actor'&&v.participants?.[+k])d={type,key:k};else if(type==='deploy'&&v.layout?.[+k.split(':')[0]]&&/^\d+:-?\d+(?::[\w-]+)?$/.test(k)){let [i,j,instance]=k.split(':');i=+i;j=+j;if((j===-1||v.layout[i][1][j])&&(!instance||E[instance]))d={type,key:k}}else if(type==='route'&&v.typ==='deployment'&&/^\d+$/.test(k))d={type,key:k};else if(v.nodes.includes(k))d={type:'node',key:k};
+ const stepValue=d?.type==='step'?+d.key:Number(st||0);
+ return {id,selected:d,step:Number.isFinite(stepValue)?stepValue:0};
+}
+function syncHash(){
+ const d=selected;let hash='#'+view.id+(d?'/'+d.type+'/'+encodeURIComponent(d.key):'')+(view.typ==='sequence'&&d?.type!=='step'&&d?'/'+step:'');
+ try{history.replaceState(null,'',hash)}catch{}
+}
+record=function(){B.record();if(cursor>=0)Object.assign(hist[cursor],{step,tab,selected:selected?{...selected}:null});};
+back=function(delta){if(cursor+delta<0||cursor+delta>=hist.length)return;record();cursor+=delta;let h=hist[cursor];go(h.id,{history:true,trail:h.trail||[],pos:h.pos,selected:h.selected,step:h.step,tab:h.tab});};
+go=function(id,opts={}){
+ if(!V[id])return;if(opts.drill)drillStack.push({id:view.id,trail:[...trail],pos:{...pos},selected,step,tab});else if(!opts.history&&!opts.parentRestore)drillStack=[];
+ canvas.hidden=false;
+ B.go(id,opts);
+ if(opts.selected&&view.typ==='sequence'&&opts.selected.type!=='step'){selected=opts.selected;applySelection();}
+ if(opts.tab)tab=opts.tab;
+ renderDetail();syncHash();renderState();if(opts.drill&&!matchMedia('(prefers-reduced-motion: reduce)').matches)world.animate?.([{opacity:.25},{opacity:1}],{duration:220});
+};
+parent=function(){let p=drillStack.pop();if(p&&p.id===trail.at(-1)){go(p.id,{...p,parentRestore:true});return}B.parent()};
+select=function(d,show=true){B.select(d,show);syncHash();};
+setStep=function(n,show=true){B.step(n,show);syncHash();renderState();if(view.typ==='sequence'){$('step-desc').textContent=rel(view,step)?.explanation||$('step-desc').textContent;}};
+$('back').onclick=()=>back(-1);$('forward').onclick=()=>back(1);$('parent').onclick=parent;
+$('play').onclick=function(){if(view.typ!=='sequence')return;if(playing){stop();return}if(step===view.steps.length-1)setStep(0);$('play').textContent='Ⅱ 일시정지';playing=setInterval(()=>{if(step>=view.steps.length-1){stop();return}setStep(step+1)},5000/Number($('speed').value))};
+$('speed').onchange=()=>{if(playing){stop();$('play').click()}};
+
+function goRelatedRelation(id,i){$('modal').close();go(id);if(view.typ==='sequence')setStep(i);else select({type:'edge',key:String(i)});}
+document.addEventListener('click',e=>{let b=e.target.closest('button[data-l2-find-relation]');if(b){let [id,i]=b.dataset.l2FindRelation.split('|');goRelatedRelation(id,+i)}});
+$('sidebar').querySelector('.quick')?.remove();
+$('fault')?.remove();
+$('help').onclick=()=>modal('지도 사용법','<p>휠·핀치로 확대, 드래그로 이동합니다. 항목이나 연결선을 선택하면 해설이 열립니다. + 표시 항목을 더블클릭하거나 연속 확대하면 내부 구조를 탐색합니다.</p><p>동작 도식은 기존 재생 컨트롤에서 단계별로 읽습니다. 원본 도식은 저장소의 데이터에 보존되어 있습니다.</p>');
+const initial=restoreHash(initialAtlasHash);
+if(initial)go(initial.id,{selected:initial.selected,step:initial.step});
+else {renderHeader();renderDiagram();applySelection();renderDetail();syncHash();}
+renderState();
+window.addEventListener('hashchange',()=>{let h=restoreHash();if(h)go(h.id,{selected:h.selected,step:h.step})});
+window.atlasV3={version:3,coverage:Object.values(R).reduce((n,x)=>n+x.length,0),elements:Object.keys(C).length};
+})();
