@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parents[1]
 m=json.loads((root/"data.json").read_text())
 e=json.loads((root/"content/elements-v3.json").read_text())["records"]
 r=json.loads((root/"content/relationships.json").read_text())["records"]
-assert len(m["views"])==71 and len(e)==196 and set(e)==set(m["elements"])
+assert len(m["views"])==71 and len(e)==197 and set(e)==set(m["elements"])
 for v in m["views"]:
     a=v.get("edges") if v["typ"]=="graph" else v.get("steps") if v["typ"]=="sequence" else None
     if a is not None:
@@ -21,8 +21,8 @@ with sync_playwright() as p:
     page.on("pageerror",lambda error:errors.append(str(error)))
     page.goto((root/"index.html").as_uri())
     page.wait_for_function("window.atlasV3 && window.atlasV3.version===3")
-    assert page.evaluate("window.atlasV3.coverage")==431
-    assert page.evaluate("window.atlasV3.elements")==196
+    assert page.evaluate("window.atlasV3.coverage")==441
+    assert page.evaluate("window.atlasV3.elements")==197
     assert not page.locator("#modal").evaluate("(e)=>e.open")
     assert page.locator("#l2-course, #l2-start, #l2-reader, [data-l2-lab], [data-l2-display]").count()==0
     result=page.evaluate("""() => {
@@ -45,7 +45,16 @@ with sync_playwright() as p:
       }
       return counts;
     }""")
-    assert result["views"]==71 and result["edges"]==275 and result["steps"]==156 and result["instances"]>30,result
+    assert result["views"]==71 and result["edges"]==285 and result["steps"]==156 and result["instances"]>30,result
+    for id in ["C1-01","C1-02","SL-01","C2-06"]:
+        page.evaluate("id=>go(id)",id)
+        assert page.locator("#world svg[data-context-layout]").count()==1
+    page.evaluate("go('C1-02')")
+    assert page.locator("#world [data-node='pg']").count()==1
+    assert page.locator("#world [data-node='edgefw']").count()==1
+    assert page.locator("#world [data-node='extdb']").count()==0
+    page.evaluate("select({type:'node',key:'pg'})")
+    assert "WK-05" in page.locator("#detail-content").inner_text()
     page.evaluate("go('C1-01');select({type:'node',key:'k8s'})")
     page.locator("#detail-content [data-drill]").first.click()
     assert page.evaluate("view.id")=="C2-01"
