@@ -29,20 +29,20 @@ const short={
  'C3-15_target':'현재 복제 수 읽기','C3-15_metric':'메트릭 읽기','C3-15_calc':'목표 복제 수 계산','C3-15_behavior':'안정화·한도 적용','C3-15_write':'목표 복제 수 기록'
 };
 const captions={
- 'C1-01':'고객 요청은 쇼핑몰로, 관리 요청은 Kubernetes API로 향합니다. 쿠버네티스는 주문을 처리하지 않고 프로그램의 실행 상태를 관리합니다.',
- 'C1-02':'쇼핑몰의 업무 기능과 이를 운영하는 환경을 분리해 봅니다. Kubernetes는 실행 환경이며 PostgreSQL은 주문 데이터를 저장합니다.',
+ 'C1-01':V['C1-01'].summary,
+ 'C1-02':V['C1-02'].summary,
  'C2-01':'API Server는 공통 관리 접점입니다. Controller는 목표 상태를 조정하고 Scheduler는 노드를 선택하며 kubelet은 해당 노드에서 실제 실행을 관리합니다.',
  'C2-02':'상태 저장과 배치 판단, 목표 상태 조정은 서로 다른 프로그램의 역할입니다. 각 프로그램은 공통 API를 사용합니다.',
  'C2-03':'Pod가 API에 기록된 뒤 kubelet이 실행을 요청합니다. containerd와 OCI 런타임은 이미지와 실행 설정을 Linux 프로세스로 연결합니다.',
  'C2-04':'관리 객체를 읽어 전달 규칙을 설정하는 프로그램과 실제 고객 패킷을 처리하는 커널 경로를 구분합니다.',
  'C2-05':'볼륨을 요청하는 API 객체, 저장소 공급 프로그램, 실제 파일 읽기·쓰기는 서로 다른 계층입니다.',
- 'C2-06':'브라우저 → Nginx → Java API → PostgreSQL. 이 업무 경로는 일반 Linux 서버에서도 실행할 수 있으며 관리 API와는 별개입니다.',
+ 'C2-06':V['C2-06'].summary,
  'DEP-01':'서버 한 대에서 웹 서버, API 서버, DB를 직접 실행합니다. 먼저 쿠버네티스 없이도 쇼핑몰이 동작한다는 점을 이해합니다.',
  'DEP-02':'같은 프로그램을 이미지 기반 컨테이너로 실행합니다. 사용자 공간을 재현하지만 호스트 커널과 외부 저장소는 별도입니다.',
  'DEP-03':'실행 환경 위에 Kubernetes 관리 프로그램을 추가합니다. 한 노드에 제어와 실행 역할이 함께 배치된 예시입니다.',
- 'DEP-09':'Control Plane 3대·Worker 5대의 kubeadm 예시. 관리 API 접점, 실제 앱 실행 위치, 고객 서비스 경로를 분리하여 읽습니다.',
+ 'DEP-09':V['DEP-09'].summary,
  'DYN-04':'목표 복제 수가 API에 기록된 뒤 Controller가 Pod 객체를 만들고 Scheduler가 실행 위치를 기록합니다. 실제 실행은 다음 흐름입니다.',
- 'DYN-10':'고객이 도메인을 해석한 뒤 HTTPS로 접속하고 Java API가 별도 SQL 연결을 사용합니다. 관리 API는 고객의 요청 경로가 아닙니다.'
+ 'DYN-10':V['DYN-10'].summary
 };
 const termDefs=[
  ['Pod','Kubernetes의 배치 단위. 하나 이상의 컨테이너가 네트워크와 지정된 볼륨 등을 공유합니다.'],
@@ -98,7 +98,7 @@ function guide(v,open=false){
 }
 function relatedClean(ids){let a=[...new Set(ids)].filter(id=>V[id]&&id!==view.id);return a.length?'<h3>이어서 볼 구조</h3>'+related(a.slice(0,8)):'';}
 const continuation={
- 'DEP-01':['DEP-02','C2-06'],'DEP-02':['DEP-03','C2-03'],'DEP-03':['C2-01','DEP-04'],'C1-01':['DEP-01','C1-02','C2-01','DEP-09'],'C2-01':['C2-02','C2-03','C2-04','C2-05','DEP-09'],'DYN-03':['DYN-04'],'DYN-04':['DYN-05','DYN-06'],'DYN-05':['DYN-06'],'DYN-06':['DYN-07'],'DYN-07':['DYN-09'],'DYN-08':['DYN-09','DYN-10'],'DYN-09':['DYN-11','DYN-10'],'DYN-10':['C2-06','DYN-09'],'DYN-12':['AUX-07'],'DEP-09':['C2-02','C2-03','C2-04','DYN-04','DYN-10','DYN-12']
+ 'DEP-01':['DEP-02','C2-06'],'DEP-02':['DEP-03','C2-03'],'DEP-03':['C2-01','DEP-04'],'C1-01':['C1-02','SL-01','C2-01','DEP-09','DEP-01'],'C1-02':['C2-06','DYN-10','DEP-09','DEP-11'],'SL-01':['C1-01','C1-02','DEP-12','DEP-09'],'C2-06':['C1-02','DYN-10','DEP-09','DEP-11'],'C2-01':['C2-02','C2-03','C2-04','C2-05','DEP-09'],'DYN-03':['DYN-04'],'DYN-04':['DYN-05','DYN-06'],'DYN-05':['DYN-06'],'DYN-06':['DYN-07'],'DYN-07':['DYN-09'],'DYN-08':['DYN-09','DYN-10'],'DYN-09':['DYN-11','DYN-10'],'DYN-10':['C2-06','DYN-09'],'DYN-12':['AUX-07'],'DEP-09':['C2-02','C2-03','C2-04','DYN-04','DYN-10','DYN-12']
 };
 function deploymentKeys(label){
  let out=[];const items=[[/API Server/i,'api'],[/\betcd\b/i,'etcd'],[/Scheduler/i,'sched'],[/Controller Manager/i,'cm'],[/kubelet/i,'kl'],[/containerd/i,'ct'],[/kube-proxy/i,'proxy'],[/calico-node/i,'felix'],[/CoreDNS/i,'dns'],[/CSI controller/i,'csic'],[/CSI node/i,'csin'],[/gateway-system.*controller/i,'gwc'],[/gateway-system.*proxy/i,'gwd'],[/Nginx|\bWeb\b/i,'web'],[/Java API|shop:.*\bAPI\b/i,'app'],[/PostgreSQL|\bDB Pod\b|\bDB\*/i,'pg']];
@@ -203,10 +203,10 @@ function deploymentSvg(v){
 renderDiagram=function(){
  let old=view.svg,custom=view.id==='DEP-09';if(custom)view.svg=deploymentSvg(view);
  try{B.diagram()}finally{view.svg=old}
- if(view.typ==='graph')localizeGraph();else if(view.typ==='sequence')localizeSequence();
+ if(view.typ==='graph'&&!view.contextLayout)localizeGraph();else if(view.typ==='sequence')localizeSequence();
  const svg=world.querySelector('svg');svg.querySelectorAll('[data-deploy]').forEach(g=>{let [i,j,k]=g.dataset.deploy.split(':'),row=view.layout[+i];g.setAttribute('aria-label',row[0]+' · '+(k?eName(k):+j<0?'노드':row[1][+j]));});
  // Keep the full graph available; don't shrink text below a practical starting scale.
- if(pos.z<.86){pos.z=.86;pos.x=Math.max(12,(canvas.clientWidth-size.w*pos.z)/2);pos.y=Math.max(16,(canvas.clientHeight-size.h*pos.z)/2);transform();}
+ if(pos.z<.86&&!view.contextLayout){pos.z=.86;pos.x=Math.max(12,(canvas.clientWidth-size.w*pos.z)/2);pos.y=Math.max(16,(canvas.clientHeight-size.h*pos.z)/2);transform();}
  $('legend').textContent=view.typ==='graph'?'실선: 동작·통신　점선: 관측·논리·의존　선 선택: 상세 의미':view.typ==='sequence'?'번호 순서: 대표적인 인과관계 (실제는 비동기)':'노드와 내부 항목을 선택해 실행 위치 확인';
 };
 renderHeader=function(){
