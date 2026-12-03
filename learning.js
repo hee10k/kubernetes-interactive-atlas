@@ -184,8 +184,8 @@ results=function(q){
  for(const v of M.views){for(const [i,r] of (R[v.id]||[]).entries()){if(r.label.toLowerCase().includes(s))result.push({score:30,html:'<button class="result" data-l2-find-relation="'+v.id+'|'+i+'"><b>'+esc(r.label)+'</b><small>관계 · '+v.id+' · '+esc(r.explanation)+'</small></button>'});}}
  result.sort((a,b)=>b.score-a.score);$('results').innerHTML=result.slice(0,60).map(x=>x.html).join('')||'<p>일치하는 항목이 없습니다.</p>';
 };
-function restoreHash(){
- const [id,type,key,st]=location.hash.slice(1).split('/');if(!V[id])return null;let d=null,k='';try{k=decodeURIComponent(key||type||'')}catch{return {id}}
+function restoreHash(hash=location.hash){
+ const [id,type,key,st]=hash.slice(1).split('/');if(!V[id])return null;let d=null,k='';try{k=decodeURIComponent(key||type||'')}catch{return {id}}
  const v=V[id];if(type==='node'&&v.nodes.includes(k))d={type,key:k};else if(type==='edge'&&v.edges?.[+k]&&String(+k)===k)d={type,key:k};else if(type==='step'&&v.steps?.[+k]&&String(+k)===k)d={type,key:k};else if(type==='actor'&&v.participants?.[+k])d={type,key:k};else if(type==='deploy'&&v.layout?.[+k.split(':')[0]]&&/^\d+:-?\d+$/.test(k)){let [i,j]=k.split(':').map(Number);if(j===-1||v.layout[i][1][j])d={type,key:k}}else if(type==='route'&&v.typ==='deployment'&&/^\d+$/.test(k))d={type,key:k};else if(v.nodes.includes(k))d={type:'node',key:k};
  const stepValue=d?.type==='step'?+d.key:Number(st||0);
  return {id,selected:d,step:Number.isFinite(stepValue)?stepValue:0};
@@ -205,8 +205,8 @@ go=function(id,opts={}){
  renderDetail();syncHash();if(opts.drill&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&display!=='reader')world.animate?.([{opacity:.25},{opacity:1}],{duration:220});renderCoursebar();
 };
 parent=function(){let p=drillStack.pop();if(p&&p.id===trail.at(-1)){go(p.id,{...p,parentRestore:true});return}B.parent()};
-select=function(d,show=true){if(d?.type!=='deploy')chosenInstance=null;B.select(d,show);syncHash()};
-setStep=function(n,show=true){B.step(n,show);syncHash();if(view.typ==='sequence'&&show){$('step-desc').textContent=rel(view,step)?.explanation||$('step-desc').textContent;}};
+select=function(d,show=true){if(d?.type!=='deploy'||(chosenInstance&&!chosenInstance.startsWith(d.key+':')))chosenInstance=null;B.select(d,show);syncHash();if(display==='reader'){reader.querySelectorAll('[data-l2-node],[data-l2-relation],[data-l2-actor],[data-l2-instance]').forEach(b=>{let active=d&&(d.type==='node'&&b.dataset.l2Node===d.key||d.type==='edge'&&b.dataset.l2Relation===d.key||d.type==='actor'&&b.dataset.l2Actor===d.key||d.type==='deploy'&&b.dataset.l2Instance===chosenInstance);b.classList.toggle('l2-selected',!!active);if(active)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')})}};
+setStep=function(n,show=true){B.step(n,show);syncHash();if(view.typ==='sequence'){$('step-desc').textContent=rel(view,step)?.explanation||$('step-desc').textContent;}};
 $('back').onclick=()=>back(-1);$('forward').onclick=()=>back(1);$('parent').onclick=parent;
 $('play').onclick=function(){if(view.typ!=='sequence')return;if(playing){stop();return}if(step===view.steps.length-1)setStep(0);$('play').textContent='Ⅱ 일시정지';playing=setInterval(()=>{if(step>=view.steps.length-1){stop();return}setStep(step+1)},5000/Number($('speed').value))};
 $('speed').onchange=()=>{if(playing){stop();$('play').click()}};
@@ -229,7 +229,7 @@ document.addEventListener('click',e=>{
  else if(b.id==='l2-free'){guided=false;renderCoursebar();$('modal').close()}
  else if(b.id==='l2-quorum')fault();
 });
-const initial=restoreHash();if(initial&&initial.id!==view.id||initial?.selected)go(initial.id,{selected:initial.selected,step:initial.step});
+const initial=restoreHash(initialAtlasHash);if(initial&&initial.id!==view.id||initial?.selected)go(initial.id,{selected:initial.selected,step:initial.step});
 else {renderHeader();renderDiagram();applySelection();renderDetail();syncHash()}
 window.addEventListener('hashchange',()=>{let h=restoreHash();if(h)go(h.id,{selected:h.selected,step:h.step})});
 if(!readStore('v2-welcome',false)&&(!initial||initial.id==='C1-01'&&!initial.selected)){save('v2-welcome',true);courseIndex();}
