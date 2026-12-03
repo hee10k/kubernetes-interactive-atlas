@@ -17,7 +17,7 @@ with sync_playwright() as p:
     page.locator('.atlas-gnb [data-atlas-mode="experimental"]').click()
     page.wait_for_function("atlasExperimental.camera.z>0 && document.getElementById('exp-canvas').clientWidth>0")
     assert page.locator("#exp-atlas").is_visible() and not page.locator(".shell").is_visible()
-    assert page.evaluate("atlasExperimental.scenarioCount")==20 and page.evaluate("atlasExperimental.stepCount")==156
+    assert page.evaluate("atlasExperimental.scenarioCount")==20 and page.evaluate("atlasExperimental.stepCount")==162
     assert page.evaluate("atlasExperimental.physicalCount")>=59
     page.evaluate("atlasExperimental.focus('api')")
     page.wait_for_function("atlasExperimental.camera.z>.39")
@@ -51,12 +51,12 @@ with sync_playwright() as p:
       }
       return {scenarios:20,steps:count,instances:atlasExperimental.physicalCount};
     }""")
-    assert result["steps"]==156
+    assert result["steps"]==162
     page.select_option("#exp-scenario-select","DYN-04")
     page.evaluate("atlasExperimental.renderStep(4)")
     assert "Pod 객체" in page.locator(".exp-counts").inner_text()
     page.select_option("#exp-scenario-select","DYN-10")
-    page.evaluate("atlasExperimental.renderStep(3)")
+    page.evaluate("atlasExperimental.renderStep(7)")
     assert "개념적 데이터 이동" in page.locator("#exp-state").inner_text()
     page.select_option("#exp-scenario-select","")
     page.evaluate("atlasExperimental.focus('system')")
