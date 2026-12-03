@@ -1,7 +1,7 @@
 name: Atlas regression tests
 on:
   push:
-    branches: [hide-experimental-atlas, main]
+    branches: [atlas-network-ingress-patterns, main]
   pull_request:
     branches: [main]
 permissions:
