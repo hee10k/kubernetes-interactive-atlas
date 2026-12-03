@@ -167,7 +167,7 @@ function clamp(z){return Math.max(.012,Math.min(6,z));}
 function draw(){
  world.setAttribute('transform','translate('+camera.x+' '+camera.y+') scale('+camera.z+')');
  const f=Math.min(1,Math.max(.3,canvas.clientWidth/900));for(const [g,lim] of layers)g.style.display=camera.z>=lim*f?'':'none';
- for(const q of overviewLabels){let big=camera.z<.15,sz=big?Math.min(250,Math.max(78,13/camera.z)):78;q.t.setAttribute('font-size',sz);q.t.setAttribute('y',q.b.y+Math.max(90,sz+22));q.t.textContent=big?({logical:'Kubernetes','shop-zone':'쇼핑몰',physical:'8노드 배치'}[q.id]||q.title):q.title;q.subtext.style.display=big?'none':'';}
+ for(const q of overviewLabels){let big=camera.z<.15,sz=big?Math.min(q.b.w/6,Math.max(78,13/camera.z)):78;q.t.setAttribute('font-size',sz);q.t.setAttribute('y',q.b.y+Math.max(90,sz+22));q.t.textContent=big?({logical:'Kubernetes','shop-zone':'쇼핑몰',physical:'8노드 배치'}[q.id]||q.title):q.title;q.subtext.style.display=big?'none':'';}
  $('exp-scale').textContent=Math.round(camera.z*100)+'%';updateMini();
 }
 function setCamera(next){camera={x:next.x,y:next.y,z:clamp(next.z)};draw();}
@@ -284,6 +284,7 @@ function setMode(next,update=true){
 function openClassic(id,key){setMode('classic');if(typeof go==='function')go(id,key?{selected:{type:'node',key}}:{});}
 gnb.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.dataset.atlasMode==='experimental'&&typeof stop==='function')stop();setMode(b.dataset.atlasMode);});
 new ResizeObserver(()=>{if(mode==='experimental'&&initialized)draw();}).observe(canvas);
+if(innerWidth>720)root.classList.add('exp-inspector-open');root.addEventListener('keydown',e=>{if(['+','=','-','0','Escape','/'].includes(e.key))e.stopPropagation();});
 defaultDetail();updateControls();setMode(new URLSearchParams(location.search).get('atlas')==='experimental'?'experimental':'classic',false);
 window.atlasExperimental={version:1,viewCount:M.views.length,scenarioCount:seqs.length,stepCount:seqs.reduce((n,v)=>n+v.steps.length,0),nodeCount:nodes.length,physicalCount:Object.keys(physicalNodes).length,get mode(){return mode},get camera(){return {...camera}},focus:id=>focus(id,false),zoom:(x,y,f)=>zoomAt(x,y,f),setMode,setScenario,renderStep,choose,anchors:()=>[...anchors.keys()]};
 })();
