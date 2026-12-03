@@ -88,3 +88,7 @@ The default classic tab preserves v3 and all 71 original views. The experimental
 ## Reference deployment context
 
 Classic C1-01, C1-02, SL-01 and C2-06 now illustrate one on-premises reference deployment: external DNS, edge firewall, service/API LBs, Kubernetes-hosted Gateway and shop workloads, internal PostgreSQL, and optionally external persistent-volume storage. External DB remains an alternative in DEP-11. C1 views combine context with explicit deployment location; diagram IDs are retained, but relation indices in the four redrawn views follow the new graph. The experimental rendering engine is unchanged; it consumes shared updated content. DYN-10 explicitly omits the external firewall to retain the existing scenario structure.
+
+### Public build: classic only
+
+The experimental implementation and its regression tests are preserved. The default `python scripts/build_learning.py` omits its UI and assets, so the published index has no version-switching tabs and only shows the classic Atlas. Use `python scripts/build_learning.py --experimental` for local comparison, then rebuild without the flag before publishing. CI tests both configurations.
