@@ -1,7 +1,7 @@
 name: Atlas regression tests
 on:
   push:
-    branches: [learning-atlas-v2, main]
+    branches: [atlas-content-v3, main]
   pull_request:
     branches: [main]
 permissions:
@@ -17,4 +17,6 @@ jobs:
           python-version: '3.12'
       - run: pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
+      - run: python scripts/build_learning.py
+      - run: git diff --exit-code -- index.html
       - run: python tests/test_learning_atlas.py

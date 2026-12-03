@@ -1,21 +1,18 @@
-"""Regenerate the standalone learning Atlas from tracked source files."""
+"""Build the offline single-page Atlas v3 from the tracked data and template."""
 from pathlib import Path
 import json
-import re
 root=Path(__file__).resolve().parents[1]
 read=lambda name:(root/name).read_text(encoding="utf-8")
-def json_script(name, value):
-    return '<script type="application/json" id="'+name+'">'+value.replace("<",r"\u003c")+'</script>'
+def safe_json(name):
+    value=read(name)
+    json.loads(value)
+    return value.replace("<",r"\u003c")
+def script(name,path):
+    return '<script type="application/json" id="'+name+'">'+safe_json(path)+'</script>'
 html=read("template.html")
-# The original template contains placeholders for the data, style and app.
-if not all(x in html for x in ("/*DATA*/","/*CSS*/","/*APP*/")):
-    # Rebuild from the current standalone shell while replacing all tracked data and code.
-    html=read("index.html")
-    html=re.sub(r"<style>[\s\S]*?</style>",lambda m:"<style>"+read("style.css")+"\n"+read("learning.css")+"</style>",html,count=1)
-    html=re.sub(r'<script type="application/json" id="atlas-data">[\s\S]*?</script>',lambda m:json_script("atlas-data",read("data.json")),html,count=1)
-    html=html.split("</script>",1)[0]+"</script>"+"<script>"+read("app.js")+"</script>"+json_script("learning-data",read("content/learning.json"))+json_script("relationship-data",read("content/relationships.json"))+"<script>"+read("learning.js")+"</script></body></html>\n"
-else:
-    html=html.replace("/*DATA*/",read("data.json").replace("<",r"\u003c")).replace("/*CSS*/",read("style.css")+"\n"+read("learning.css")).replace("/*APP*/",read("app.js"))
-    html=html.replace("</body>",json_script("learning-data",read("content/learning.json"))+json_script("relationship-data",read("content/relationships.json"))+"<script>"+read("learning.js")+"</script></body>",1)
+for marker,value in [("/*STYLE*/",read("style.css")+"\n"+read("atlas-v3.css")),("/*DATA*/",safe_json("data.json")),("/*APP*/",read("app.js"))]:
+    if html.count(marker)!=1: raise ValueError("invalid template marker: "+marker)
+    html=html.replace(marker,value,1)
+html=html.replace("</body>",script("element-data","content/elements-v3.json")+script("relationship-data","content/relationships.json")+"<script>"+read("atlas-v3.js")+"</script></body>",1)
 (root/"index.html").write_text(html,encoding="utf-8")
-print("Generated index.html")
+print("Generated Atlas v3 index.html")
