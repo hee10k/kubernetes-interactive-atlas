@@ -3895,6 +3895,7 @@ function syncDisplay(){
  for(const b of document.querySelectorAll('[data-l2-display]'))b.setAttribute('aria-pressed',String(b.dataset.l2Display===display));
  canvas.hidden=display==='reader';reader.hidden=display!=='reader';$('l2-relations').hidden=view.typ==='deployment'; 
  if(display==='reader')renderReader();
+ $('legend').textContent=display==='map'?'번호를 선택하면 관계 해설 · 점선: 관측/논리 관계':'기존 아틀라스 원본';
 }
 function nodeButton(k,extra=''){
  let e=E[k];return '<button class="l2-entry" data-l2-node="'+esc(k)+'"><small>'+esc(kkind[e.kind]||e.kind)+extra+'</small><strong>'+esc(e.name)+'</strong><span>'+esc(e.ko)+'</span></button>';
@@ -3911,6 +3912,7 @@ function renderReader(){
  reader.innerHTML=h;
 }
 renderDiagram=function(){
+ canvas.hidden=false;
  let original=view.svg,custom=display==='map'&&view.typ==='graph';
  if(custom)view.svg=graphSvg(view);
  try{B.diagram()}finally{view.svg=original}
@@ -3932,14 +3934,14 @@ function roleDetails(k,where){
 }
 renderDetail=function(){
  B.detail();let el=$('detail-content'),d=selected;
- if(d?.type==='node')el.querySelector('h2')?.insertAdjacentHTML('afterend',roleDetails(d.key));
+ if(d?.type==='node'){el.querySelector('h2')?.insertAdjacentHTML('afterend',roleDetails(d.key));let lead=el.querySelector('.lead');if(lead)lead.remove();}
  if(d?.type==='deploy'&&chosenInstance){let [i,j,k]=chosenInstance.split(':');if(d.key===i+':'+j&&E[k])el.querySelector('h2')?.insertAdjacentHTML('afterend','<h3>선택한 실행 인스턴스 · '+esc(eName(k))+'</h3>'+roleDetails(k,view.layout[+i][0]));}
  if(d&&(d.type==='edge'||d.type==='step')){
   const r=chosenRelation();if(r){let a=d.type==='edge'?eName(r.source):view.participants[+r.source],b=d.type==='edge'?eName(r.target):view.participants[+r.target];let kind=relationType(a,b,r.label);el.querySelector('h2')?.insertAdjacentHTML('afterend','<p class="l2-relation-type"><b>'+esc(kind)+'</b> · '+esc(a)+' → '+esc(b)+'</p>');
   el.querySelectorAll('.source-note').forEach(p=>{if(p.textContent.includes('관계 유형 안내'))p.textContent='관계 ID '+r.id+' · 원본 도식에 연결된 개별 해설';});}
  }
  let guide=[...el.children].find(n=>n.tagName==='H3'&&n.textContent.startsWith('해설서 · '));
- if(guide){let disclosure=document.createElement('details');disclosure.className='l2-guide';disclosure.open=!d;let s=document.createElement('summary');s.textContent='원문 해설과 참고 자료 · '+view.id;disclosure.append(s);guide.before(disclosure);let cur=guide.nextSibling;guide.remove();while(cur){let next=cur.nextSibling;disclosure.append(cur);cur=next}}
+ if(guide){let disclosure=document.createElement('details');disclosure.className='l2-guide';disclosure.open=!d||tab!=='overview';let s=document.createElement('summary');s.textContent='원문 해설과 참고 자료 · '+view.id;disclosure.append(s);guide.before(disclosure);let cur=guide.nextSibling;guide.remove();while(cur){let next=cur.nextSibling;disclosure.append(cur);cur=next}}
  el.setAttribute('aria-live','polite');
 };
 renderHeader=function(){
@@ -3953,13 +3955,13 @@ function renderCoursebar(){
  let l=L.lessons[lesson];coursebar.innerHTML='<b>입문 '+(lesson+1)+'/10</b><span>'+esc(l.title)+'</span><button data-l2-lesson="'+lesson+'">학습 설명</button><button data-l2-lesson="'+Math.min(9,lesson+1)+'" '+(lesson===9?'disabled':'')+'>다음</button>';
 }
 function displayMode(mode){
- if(!['map','reader','original'].includes(mode))return;display=mode;save('v2-display',mode);
+ if(!['map','reader','original'].includes(mode))return;if(mode===display)return;display=mode;save('v2-display',mode);
  if(mode!=='reader')canvas.hidden=false;
  renderDiagram();applySelection();syncDisplay();
 }
 function selectNode(k){chosenInstance=null;if(E[k]&&view.nodes.includes(k))select({type:'node',key:k});}
 function showRelations(){let v=view;modal('관계 목록 · '+v.id,(v.typ==='sequence'?v.steps:v.edges||[]).map((_,i)=>relationButton(v,i)).join('')||'<p>이 배치도는 노드별 실행 위치를 보여줍니다.</p>');}
-function selectRelation(i){$('modal').close();if(view.typ==='sequence')setStep(i);else select({type:'edge',key:String(i)});shell.classList.remove('hide-detail','maximized');}
+function selectRelation(i){$('modal').close();if(view.typ==='sequence'){stop();setStep(i);}else select({type:'edge',key:String(i)});shell.classList.remove('hide-detail','maximized');}
 function lessonModal(n){
  lesson=Math.max(0,Math.min(9,n));guided=true;save('lesson-index',lesson);renderCoursebar();let l=L.lessons[lesson],a=answers[lesson];
  modal('입문 과정 '+(lesson+1)+' / '+L.lessons.length,'<div class="l2-lesson"><div class="l2-progress"><span style="width:'+(Object.keys(answers).filter(k=>answers[k]===L.lessons[+k]?.answer).length/10*100)+'%"></span></div><h2>'+esc(l.title)+'</h2><p class="l2-situation">'+esc(l.situation)+'</p><div class="l2-card-grid">'+l.concepts.map(([n,d])=>'<div class="l2-concept"><b>'+esc(n)+'</b><p>'+esc(d)+'</p></div>').join('')+'</div><h3>그림에서 확인하기</h3><div class="related">'+l.views.map(id=>'<button data-l2-lesson-view="'+id+'">'+esc(titleFor(id))+'</button>').join('')+'</div>'+(l.lab?'<button class="primary" data-l2-lab="'+l.lab+'">상태 변화 실습 시작</button>':'')+'<h3>이해도 확인</h3><p>'+esc(l.question)+'</p>'+l.choices.map((t,i)=>'<button class="result l2-answer '+(a===i?'chosen':'')+'" data-l2-answer="'+i+'">'+esc(t)+'</button>').join('')+(a===undefined?'':'<p class="l2-feedback '+(a===l.answer?'correct':'incorrect')+'">'+(a===l.answer?'정답입니다. ':'다시 생각해 보세요. ')+esc(l.why)+'</p>')+'<div class="l2-lesson-actions"><button data-l2-lesson="'+(lesson-1)+'" '+(lesson===0?'disabled':'')+'>이전 학습</button><button data-l2-lesson-index>전체 과정</button><button class="primary" data-l2-lesson="'+(lesson+1)+'" '+(lesson===9?'disabled':'')+'>다음 학습</button></div></div>');
