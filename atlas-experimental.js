@@ -17,9 +17,9 @@ const gnb=html('div',{class:'atlas-gnb',role:'navigation','aria-label':'아틀�
 for(const [mode,label] of [['classic','기존 아틀라스'],['experimental','실험 아틀라스']])html('button',{'data-atlas-mode':mode,text:label},gnb);
 header.after(gnb);document.body.classList.add('atlas-gnb-ready');
 const root=html('section',{id:'exp-atlas',hidden:'','aria-label':'실험 아틀라스'},document.body);
-root.innerHTML='<main id="exp-main"><div class="exp-head"><div><h1>통합 아키텍처 지도</h1><p>한 좌표계에서 시스템 → 실행 프로그램 → 내부 기능을 확대합니다.</p></div><div class="exp-head-actions"><button data-exp-focus="system">전체 구조</button><button data-exp-focus="logical">논리 구조</button><button data-exp-focus="physical">8노드 배치</button><button id="exp-inspect-toggle" aria-label="해설 표시">해설</button></div></div><div id="exp-canvas" tabindex="0" aria-label="연속 확대 지도"><svg id="exp-svg" xmlns="'+N+'" role="group" aria-label="쿠버네티스 통합 지도"></svg><div class="exp-map-tools"><button id="exp-minus" aria-label="축소">−</button><span id="exp-scale">100%</span><button id="exp-plus" aria-label="확대">+</button><button id="exp-fit" aria-label="전체 맞춤">⛶</button></div><div id="exp-minimap" aria-label="미니맵"></div><div class="exp-map-legend">실선: 상호작용 · 점선: 관측·의존 · 선택한 관계는 해설에서 확인</div></div><div id="exp-scenario"><div class="exp-scenario-row"><label for="exp-scenario-select">동작 시나리오</label><select id="exp-scenario-select"><option value="">선택 안 함</option></select><button id="exp-prev" aria-label="이전 단계">◀</button><button id="exp-play">재생</button><button id="exp-next" aria-label="다음 단계">▶</button><input id="exp-scrub" type="range" min="0" max="0" value="0" aria-label="동작 단계"><span id="exp-count"></span></div><div id="exp-state" hidden></div></div></main><aside id="exp-inspector"><div class="exp-inspector-head"><b>해설</b><button id="exp-close" aria-label="해설 닫기">×</button></div><div id="exp-detail"></div></aside>';
+root.innerHTML='<main id="exp-main"><div class="exp-head"><div><h1>통합 아키텍처 지도</h1><p>한 좌표계에서 시스템 → 실행 프로그램 → 내부 기능을 확대합니다.</p></div><div class="exp-head-actions"><button data-exp-focus="system">전체 구조</button><button data-exp-focus="logical">논리 구조</button><button data-exp-focus="physical">8노드 배치</button><button id="exp-inspect-toggle" aria-label="해설 표시">해설</button></div></div><div id="exp-canvas" tabindex="0" aria-label="연속 확대 지도"><svg id="exp-svg" xmlns="'+N+'" role="group" aria-label="쿠버네티스 통합 지도"></svg><div class="exp-map-tools"><button id="exp-minus" aria-label="축소">−</button><span id="exp-scale">100%</span><button id="exp-plus" aria-label="확대">+</button><button id="exp-fit" aria-label="전체 맞춤">⛶</button></div><div id="exp-minimap" aria-label="미니맵"></div><div class="exp-map-legend">실선: 상호작용 · 점선: 관측·의존 · 선택한 관계는 해설에서 확인</div></div><div id="exp-scenario"><div class="exp-scenario-row"><label for="exp-scenario-select">동작 시나리오</label><select id="exp-scenario-select"><option value="">선택 안 함</option></select><button id="exp-prev" aria-label="이전 단계">◀</button><button id="exp-play">재생</button><button id="exp-next" aria-label="다음 단계">▶</button><input id="exp-scrub" type="range" min="0" max="0" value="0" aria-label="동작 단계"><span id="exp-count"></span><label class="exp-follow"><input id="exp-follow" type="checkbox" checked> 경로 따라가기</label></div><div id="exp-state" hidden></div></div></main><aside id="exp-inspector"><div class="exp-inspector-head"><b>해설</b><button id="exp-close" aria-label="해설 닫기">×</button></div><div id="exp-detail"></div></aside>';
 const canvas=$('exp-canvas'),svg=$('exp-svg'),detail=$('exp-detail');
-const WW=7600,HH=5150, anchors=new Map(), layers=[], links=[], boxes={}, nodes=[], physicalNodes={};
+const WW=7600,HH=5150, anchors=new Map(), layers=[], links=[], boxes={}, nodes=[], physicalNodes={}, overviewLabels=[];
 let camera={x:0,y:0,z:.1},initialized=false,mode='classic',selection=null,scenario=null,step=0,playing=null,raf=0,pointer=new Map(),gesture=null,moved=false,downPick=null,focusAnim=0;
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const world=el('g',{},svg);
@@ -36,12 +36,11 @@ function region(id,b,title,sub,theme='external',limit=0){
  boxes[id]=b;anchor(id,b);let g=el('g',{},bg);
  box(g,b,{fill:fill[theme],stroke:color[theme],sw:6,rx:42});
  let titleGroup=el('g',{},g);hit(titleGroup,'region',id);box(titleGroup,{x:b.x+20,y:b.y+18,w:b.w-40,h:140},{fill:fill[theme],stroke:'none',rx:20});
- text(titleGroup,b.x+55,b.y+90,title,78,color[theme],750);
- text(titleGroup,b.x+57,b.y+135,sub,36,'#526579',500);
+ let t=text(titleGroup,b.x+55,b.y+90,title,78,color[theme],750), subtext=text(titleGroup,b.x+57,b.y+135,sub,36,'#526579',500);overviewLabels.push({id,b,t,subtext,title});
  let children=el('g',{},cardLayer);if(limit)layer(children,limit);return children;
 }
 function zone(parent,b,title,theme){
- let g=el('g',{},parent);box(g,b,{fill:'#fff',stroke:color[theme],sw:3,dash:true,rx:25});
+ let behind=el('g',{},bg);layer(behind,b.y>=3100?.09:.105);box(behind,b,{fill:'#fff',stroke:color[theme],sw:3,dash:true,rx:25});let g=el('g',{},parent);
  text(g,b.x+30,b.y+59,title,49,color[theme],700);return g;
 }
 function simple(parent,id,k,b,theme='external',limit=0,loc=null,label=null){
@@ -63,13 +62,13 @@ function edge(parent,id,from,to,kind,label,meta,visibleAt=0,bend=null){
  let t=el('title',{},g);t.textContent=label;g.setAttribute('aria-label',label);
  links.push({id,from,to,kind,label,meta,g,p});return g;
 }
-const sectionLogical=region('logical',{x:650,y:120,w:5000,h:2750},'Kubernetes · 논리 구조','관리 상태와 실제 실행을 연결하는 프로그램', 'control',.18);
-const sectionShop=region('shop-zone',{x:5770,y:120,w:1680,h:2750},'쇼핑몰 서비스','업무 처리와 데이터 저장', 'app',.18);
-const sectionPhysical=region('physical',{x:150,y:3100,w:7300,h:1900},'실제 배치 · 8노드','kubeadm · stacked etcd · Calico VXLAN · iptables', 'external',.14);
-boxes.system={x:0,y:0,w:WW,h:HH};
+const sectionLogical=region('logical',{x:650,y:120,w:5000,h:2750},'Kubernetes · 논리 구조','관리 상태와 실제 실행을 연결하는 프로그램', 'control',.105);
+const sectionShop=region('shop-zone',{x:5770,y:120,w:1680,h:2750},'쇼핑몰 서비스','업무 처리와 데이터 저장', 'app',.105);
+const sectionPhysical=region('physical',{x:150,y:3100,w:7300,h:1900},'실제 배치 · 8노드','kubeadm · stacked etcd · Calico VXLAN · iptables', 'external',.09);
+boxes.system={x:0,y:0,w:WW,h:HH};anchor('k8s',boxes.logical);anchor('shop',boxes['shop-zone']);
 const external=el('g',{},cardLayer);
 for(const [k,y] of [['ops',270],['reg',570],['apilb',870],['extdns',1170],['extlb',1470],['store',1770],['monitor',2070],['backup',2370]]){
- simple(external,k,k,{x:25,y,w:575,h:190},'external',.16);
+ simple(external,k,k,{x:25,y,w:575,h:190},'external',.07);
 }
 const control=zone(sectionLogical,{x:730,y:325,w:4840,h:790},'Control Plane · 공통 관리 상태','control');
 const runtime=zone(sectionLogical,{x:730,y:1170,w:4840,h:760},'Node runtime · 실행 관리','runtime');
@@ -78,7 +77,7 @@ function embedded(parent,id,k,b,theme,views){
  let g=simple(parent,id,k,b,theme);let base=nodes[nodes.length-1];
  if(!views.length)return;
  // Preserve original graph layout inside the program's bounding box. All descendants live in the same world coordinate space.
- const graphGroup=el('g',{},g);layer(graphGroup,.60);
+ const graphGroup=el('g',{},g);layer(graphGroup,.39);
  const slot={x:b.x+20,y:b.y+122,w:b.w-40,h:b.h-142};
  const itemH=slot.h/views.length;
  for(const [j,vid] of views.entries()){
@@ -114,7 +113,7 @@ for(const [i,k] of ['updns','idp','ci','cloud','extdb','kubectl','user'].entries
  const b={x:30+i*1010,y:2910,w:960,h:120};simple(cardLayer,k,k,b,'external',.20);
 }
 // Explicit logical relations: reuse data identities and meanings; connections cross region boundaries at component scale.
-const logicalEdges=el('g',{},edgeLayer);layer(logicalEdges,.20);
+const logicalEdges=el('g',{},edgeLayer);layer(logicalEdges,.105);
 const kinds={A:'control',O:'logical',D:'app',S:'storage',C:'runtime',L:'logical',I:'control',N:'network',F:'fault',P:'logical',R:'external'};
 const used=new Set();
 for(const vid of ['C1-01','C2-01','C2-03','C2-04','C2-05','C2-06','C2-07']){
@@ -123,17 +122,17 @@ for(const vid of ['C1-01','C2-01','C2-03','C2-04','C2-05','C2-06','C2-07']){
  }
 }
 // The physical zone has eight nodes, with actual instances and a separate representation of selected paths.
-const dep=V['DEP-09'];const phyEdges=el('g',{},edgeLayer);layer(phyEdges,.16);
+const dep=V['DEP-09'];const phyEdges=el('g',{},edgeLayer);layer(phyEdges,.09);
 const cpZone=zone(sectionPhysical,{x:260,y:3300,w:7080,h:650},'Control Plane 3대 · stacked etcd','control');
 const wkZone=zone(sectionPhysical,{x:260,y:4050,w:7080,h:790},'Worker 5대 · 예시 워크로드 분산','runtime');
 const cpKeys=['api','etcd','sched','cm','kl','ct','proxy','felix'];
-const wkKeys=[['kl','ct','proxy','felix','dns','web'],['kl','ct','proxy','felix','dns','web','app'],['kl','ct','proxy','felix','csic','app'],['kl','ct','proxy','felix','gwc','gwd','app'],['kl','ct','proxy','felix','csin','pg']];
+const wkKeys=[['kl','ct','proxy','felix','dns','web','rules'],['kl','ct','proxy','felix','dns','web','app','rules'],['kl','ct','proxy','felix','csic','app','rules'],['kl','ct','proxy','felix','gwc','gwd','app','rules'],['kl','ct','proxy','felix','csin','pg','rules']];
 function physicalNode(parent,label,ks,b,theme){
- anchor(label,b);let node=hit(el('g',{},parent),'region',label);boxes[label]=b;box(node,b,{fill:'#fff',stroke:color[theme],sw:5,rx:28});text(node,b.x+24,b.y+55,label+' · Linux 서버',42,color[theme],750);
- const detailGroup=el('g',{},node);layer(detailGroup,.40);
+ anchor(label,b);let node=hit(el('g',{},parent),'region',label);boxes[label]=b;let behind=el('g',{},bg);layer(behind,.09);box(behind,b,{fill:'#fff',stroke:color[theme],sw:5,rx:28});box(node,{x:b.x,y:b.y,w:b.w,h:75},{fill:'#fff',stroke:'none',rx:22});text(node,b.x+24,b.y+55,label+' · Linux 서버',42,color[theme],750);
+ const detailGroup=el('g',{},node);layer(detailGroup,.18);
  let col=theme==='control'?4:2,ww=(b.w-50-(col-1)*15)/col,hh=theme==='control'?175:116;
  for(const [i,k] of ks.entries()){
-  let loc=k==='kl'||k==='ct'?'호스트 프로세스':theme==='control'&&['api','etcd','sched','cm'].includes(k)?'kube-system · Static Pod':k==='felix'?'calico-system':k==='gwc'||k==='gwd'?'gateway-system':k==='csic'||k==='csin'?'storage-system':['web','app','pg'].includes(k)?'shop · Pod':'kube-system · Pod';
+  let loc=k==='rules'?'Linux 커널 데이터 경로':k==='kl'||k==='ct'?'호스트 프로세스':theme==='control'&&['api','etcd','sched','cm'].includes(k)?'kube-system · Static Pod':k==='felix'?'calico-system':k==='gwc'||k==='gwd'?'gateway-system':k==='csic'||k==='csin'?'storage-system':['web','app','pg'].includes(k)?'shop · Pod':'kube-system · Pod';
   let id=label+'/'+k,bb={x:b.x+25+(i%col)*(ww+15),y:b.y+82+Math.floor(i/col)*(hh+16),w:ww,h:hh};
   simple(detailGroup,id,k,bb,k==='pg'||k==='etcd'?'storage':theme,0,label+' · '+loc);
   physicalNodes[id]=k;
@@ -164,10 +163,11 @@ let activePath=el('path',{fill:'none',stroke:'#d97706','stroke-width':12,'stroke
 let moving=el('circle',{r:24,fill:'#d97706',stroke:'#fff','stroke-width':5,display:'none'},moveLayer);
 let sourceRing=el('rect',{fill:'none',stroke:'#f59e0b','stroke-width':14,rx:28,display:'none'},moveLayer),targetRing=el('rect',{fill:'none',stroke:'#0f9a85','stroke-width':14,rx:28,display:'none'},moveLayer);
 function bounds(){return {w:canvas.clientWidth,h:canvas.clientHeight};}
-function clamp(z){return Math.max(.045,Math.min(6,z));}
+function clamp(z){return Math.max(.012,Math.min(6,z));}
 function draw(){
  world.setAttribute('transform','translate('+camera.x+' '+camera.y+') scale('+camera.z+')');
- for(const [g,lim] of layers)g.style.display=camera.z>=lim?'':'none';
+ const f=Math.min(1,Math.max(.3,canvas.clientWidth/900));for(const [g,lim] of layers)g.style.display=camera.z>=lim*f?'':'none';
+ for(const q of overviewLabels){let big=camera.z<.15,sz=big?Math.min(250,Math.max(78,13/camera.z)):78;q.t.setAttribute('font-size',sz);q.t.setAttribute('y',q.b.y+Math.max(90,sz+22));q.t.textContent=big?({logical:'Kubernetes','shop-zone':'쇼핑몰',physical:'8노드 배치'}[q.id]||q.title):q.title;q.subtext.style.display=big?'none':'';}
  $('exp-scale').textContent=Math.round(camera.z*100)+'%';updateMini();
 }
 function setCamera(next){camera={x:next.x,y:next.y,z:clamp(next.z)};draw();}
@@ -226,7 +226,7 @@ root.querySelectorAll('[data-exp-focus]').forEach(b=>b.onclick=()=>focus(b.datas
 const seqs=M.views.filter(v=>v.typ==='sequence');for(const v of seqs)html('option',{value:v.id,text:v.id+' · '+v.title},$('exp-scenario-select'));
 const aliases={
  'kubectl':'kubectl','kubectl drain':'kubectl','API Server':'api','Admission':'api','etcd':'etcd','Controller':'cm','Deployment ctrl':'cm','ReplicaSet ctrl':'cm','Scheduler':'sched','Filter / Score':'sched','Bind plugins':'sched','kubelet':'kl','containerd':'ct','CNI':'cni','Registry':'reg','shim / runc':'ct','API Pod':'app','EndpointSlice ctrl':'cm','kube-proxy':'proxy','Web Pod':'web','DNS Service path':'rules','CoreDNS':'dns','Upstream DNS':'updns','Kernel netfilter':'rules','Browser':'browser','DNS':'extdns','Service LB':'extlb','Gateway proxy':'gwd','PostgreSQL':'pg','Provisioner':'prov','CSI controller':'csic','Attacher':'attach','CSI node':'csin','Runtime':'ct','kubelet A':'WK-01/kl','Node lifecycle ctrl':'cm','Taint eviction ctrl':'cm','API LB':'physical-api-lb','API Server B':'CP-02/api','etcd B':'CP-02/etcd','etcd C':'CP-03/etcd','Controller B':'CP-02/cm','API Server A':'CP-01/api','Metrics Server':'metrics','HPA ctrl':'cm','Workload ctrl':'cm','App':'app','Operator':'ops','etcd cluster':'etcd','Backup store':'backup','Recovered etcd':'etcd',
- 'Pod A':'WK-02/web','Node A veth':'WK-02/felix','VXLAN A':'WK-02/felix','VXLAN B':'WK-03/felix','Node B veth':'WK-03/felix','Pod B':'WK-03/app'
+ 'Pod A':'WK-02/web','Node A veth':'WK-02/rules','VXLAN A':'WK-02/rules','VXLAN B':'WK-03/rules','Node B veth':'WK-03/rules','Pod B':'WK-03/app'
 };
 function resolveActor(actor,index){
  // The combined Nginx/API participant represents two separate programs, depending on the described operation.
@@ -238,7 +238,7 @@ const scenarioState={
  'DYN-04':['목표 replicas=3 · RS 0 · Pod 0','Deployment/RS 관측','RS 목표 3 · Pod 0','ReplicaSet/Pod 관측','Pod 객체 3 · 미배정','미배정 Pod 관측','노드 배정 · 실제 실행 별도'],
  'DYN-05':['Pod 미배정','후보 평가','적격 후보·점수','예약·사전 확인','nodeName 기록','kubelet 실행 준비'],
  'DYN-06':['Sandbox 준비','CNI 설정','Pod IP 준비','이미지 필요 여부','레이어 확보','실행 요청','프로세스 시작','태스크 상태','Pod 상태 보고'],
- 'DYN-07':['준비 검사','검사 결과','Ready 조건','Service/Pod 관측','EndpointSlice 갱신','규칙 변경 관측','커널规则 반영'],
+ 'DYN-07':['준비 검사','검사 결과','Ready 조건','Service/Pod 관측','EndpointSlice 갱신','규칙 변경 관측','커널 규칙 반영'],
  'DYN-09':['Service 상태 관측','전달 규칙 설치','목적지 Service VIP','목적지 DNAT','백엔드 Pod 연결','응답','역변환'],
  'DYN-10':['도메인 조회','주소 반환','TLS 연결','Gateway 연결','HTTP 라우팅','SQL 트랜잭션','커밋 결과','HTTP 201','TLS 응답','브라우저 결과'],
  'DYN-11':['내부 Pod IP','목적 노드 경로','VXLAN 외부 UDP/IP','터널 해제','목적 Pod 전달','역방향 응답'],
@@ -255,7 +255,7 @@ function animateInteraction(a,b,packet){
  if(packet&&!reduced()){moving.setAttribute('display','');moving.setAttribute('fill','#149983');let start=performance.now();function tick(now){if(mode!=='experimental')return;let f=((now-start)%1700)/1700;moving.setAttribute('cx',A.cx+(B.cx-A.cx)*f);moving.setAttribute('cy',A.cy+(B.cy-A.cy)*f);raf=requestAnimationFrame(tick);}raf=requestAnimationFrame(tick);}
 }
 function stopPlay(){if(playing)clearInterval(playing);playing=null;$('exp-play').textContent='재생';}
-function setScenario(id){stopPlay();scenario=V[id]?.typ==='sequence'?V[id]:null;step=0;$('exp-scenario-select').value=scenario?.id||'';if(scenario)renderStep(0,true);else{resetOverlay();$('exp-state').hidden=true;updateControls();defaultDetail();}}
+function setScenario(id){stopPlay();scenario=V[id]?.typ==='sequence'?V[id]:null;step=0;if(scenario)root.classList.add('exp-inspector-open');$('exp-scenario-select').value=scenario?.id||'';if(scenario)renderStep(0,true);else{resetOverlay();$('exp-state').hidden=true;updateControls();defaultDetail();}}
 function updateControls(){
  let n=scenario?.steps.length||0;$('exp-prev').disabled=!n||step===0;$('exp-next').disabled=!n||step===n-1;$('exp-play').disabled=!n;$('exp-scrub').disabled=!n;$('exp-scrub').max=Math.max(0,n-1);$('exp-scrub').value=step;$('exp-count').textContent=n?(step+1)+' / '+n:'';
 }
@@ -266,17 +266,17 @@ function renderStep(i,autoFocus=false){
  animateInteraction(from,to,packet);updateControls();$('exp-state').hidden=false;$('exp-state').replaceChildren();
  html('strong',{text:scenarioState[scenario.id]?.[step]||r.labelKo},$('exp-state'));
  html('span',{text:(!anchors.has(from)||!anchors.has(to)?'지도에 독립 위치가 없는 참여자 · 해설로 표시':packet?'개념적 데이터 이동 · 물리 패킷 경로 아님':'논리적 상호작용 표시')+' · '+a+' → '+b},$('exp-state'));
- clearDetail();relationDetail(scenario.id,step);if(scenario.id==='DYN-04')para('이 예시는 복제 수 3의 성공 흐름입니다. API 객체 생성, 노드 배정, 컨테이너 실행은 비동기적으로 진행됩니다.');
- if(autoFocus){let A=anchors.get(from),B=anchors.get(to);if(A&&B){let x=Math.min(A.x,B.x),y=Math.min(A.y,B.y);fitRect({x,y,w:Math.max(A.x+A.w,B.x+B.w)-x,h:Math.max(A.y+A.h,B.y+B.h)-y},45,true);}else if(A||B)fitRect(A||B,50,true);}
+ clearDetail();relationDetail(scenario.id,step);if(scenario.id==='DYN-04'){let counts=[['Deployment 목표',3],['ReplicaSet 목표',step>=2?3:0],['Pod 객체',step>=4?3:0],['예시 배정',step>=6?3:0]];let g=html('div',{class:'exp-counts'},detail);for(const [label,n] of counts){let c=html('div',{},g);html('small',{text:label},c);html('b',{text:String(n)},c);}para('이 예시는 복제 수 3의 성공 흐름입니다. API 객체 생성, 노드 배정, 컨테이너 실행은 비동기적으로 진행됩니다.');}if(scenario.id==='DYN-16'){let g=html('div',{class:'exp-counts'},detail);for(const [label,n] of [['CP-01','장애'],['CP-02','정상 가정'],['CP-03','정상 가정'],['etcd 과반수','2 / 3']]){let c=html('div',{},g);html('small',{text:label},c);html('b',{text:n},c);}}
+ if(autoFocus&&$('exp-follow').checked){let A=anchors.get(from),B=anchors.get(to);if(A&&B){let x=Math.min(A.x,B.x),y=Math.min(A.y,B.y);fitRect({x,y,w:Math.max(A.x+A.w,B.x+B.w)-x,h:Math.max(A.y+A.h,B.y+B.h)-y},45,true);}else if(A||B)fitRect(A||B,50,true);}
 }
-$('exp-scenario-select').onchange=e=>setScenario(e.target.value);$('exp-prev').onclick=()=>{stopPlay();renderStep(step-1);};$('exp-next').onclick=()=>{stopPlay();renderStep(step+1);};$('exp-scrub').oninput=e=>{stopPlay();renderStep(+e.target.value);};$('exp-play').onclick=()=>{if(playing){stopPlay();return;}if(!scenario)return;if(step===scenario.steps.length-1)renderStep(0);$('exp-play').textContent='정지';playing=setInterval(()=>{if(step===scenario.steps.length-1){stopPlay();return;}renderStep(step+1);},2400);};
+$('exp-scenario-select').onchange=e=>setScenario(e.target.value);$('exp-prev').onclick=()=>{stopPlay();renderStep(step-1,true);};$('exp-next').onclick=()=>{stopPlay();renderStep(step+1,true);};$('exp-scrub').oninput=e=>{stopPlay();renderStep(+e.target.value,true);};$('exp-play').onclick=()=>{if(playing){stopPlay();return;}if(!scenario)return;if(step===scenario.steps.length-1)renderStep(0);$('exp-play').textContent='정지';playing=setInterval(()=>{if(step===scenario.steps.length-1){stopPlay();return;}renderStep(step+1,true);},2400);};
 function setMode(next,update=true){
  if(!['classic','experimental'].includes(next))next='classic';mode=next;
  baseShell.hidden=mode!=='classic';root.hidden=mode!=='experimental';document.body.dataset.atlasMode=mode;
  for(const b of gnb.querySelectorAll('button')){let active=b.dataset.atlasMode===mode;b.setAttribute('aria-current',active?'page':'false');}
  for(const id of ['menu','search-open','help'])$(id).hidden=mode==='experimental';
  if(mode==='experimental'){
-  $('modal').close();if(!initialized){initialized=true;requestAnimationFrame(()=>focus('system',false));}else requestAnimationFrame(draw);
+  if(typeof stop==='function')stop();$('modal').close();if(!initialized){initialized=true;requestAnimationFrame(()=>focus('system',false));}else requestAnimationFrame(draw);
   if(scenario)renderStep(step);
  }else {stopPlay();resetOverlay();try{if(window.atlasV3&&typeof stop==='function')stop();}catch{}}
  if(update){try{let u=new URL(location.href);if(mode==='experimental')u.searchParams.set('atlas','experimental');else u.searchParams.delete('atlas');history.replaceState(null,'',u);}catch{}}
