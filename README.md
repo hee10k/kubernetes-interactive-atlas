@@ -96,3 +96,7 @@ The experimental implementation and its regression tests are preserved. The defa
 ## External network ingress patterns
 
 Default reference: public DNS → firewall DNAT → external L4 load balancer → Worker NodePort → Gateway Pod. No MetalLB in the baseline. DEP-13–17 compare the baseline, MetalLB L2, MetalLB BGP, cloud L4 (AWS NLB instance/IP targets), and cloud L7 (AWS ALB IP target, without a required internal proxy). DEP-12 and DYN-10 now show concrete addresses and forwarding steps. DNS is not on the customer data path. All addresses and names are illustrative; cloud Pod addressing is provider-specific. Existing classic deployment and experiments are retained, with the experimental build still opt-in. DYN-10 step indices changed because previously omitted hops are now explicit.
+
+## Content consolidation
+
+74 primary diagrams (76 retained in data). SL-01 is consolidated into C1-01 (CI/CD, monitoring, storage and backup retained); AUX-13 is consolidated into DYN-13 (old/new replica example in the overview and existing state strip). The two original diagrams remain available by explicit hash URL; they are omitted from navigation and search. C1-01 uses the landscape layout; edge index 11 changed from IdP to CI, with IdP in C2-07. All 76 overview chapters and 220 element explanations were rewritten around role, mechanism and distinction. Selected diagnostic checks retained. The published build still excludes the experimental renderer. No independent line-by-line technical audit or live cluster test is implied.
