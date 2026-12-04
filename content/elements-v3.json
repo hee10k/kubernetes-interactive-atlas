@@ -637,7 +637,7 @@
     },
     "C3-02_snap": {
       "summary": "상태 스냅샷과 로그 압축으로 복구 및 저장 관리",
-      "explanation": "Raft 내부 snapshot은 상태 머신과 로그 진행 위치에 관련된 정보를 보존하고 이전 로그 정리를 지원합니다. 운영자가 etcdctl snapshot save 등으로 얻는 복구용 backend snapshot과 목적·생성 경로를 구분해야 합니다.",
+      "explanation": "Raft 내부 snapshot은 상태 머신과 로그 진행 위치에 관련된 정보를 보존하고 이전 로그 정리를 지원합니다. 운영자가 etcdctl snapshot save 등으로 얻는 복구용 backend snapshot과 목적·생성 경로를 구분해야 합니다. 이 도식은 두 스냅샷 기능을 한 상자에 묶은 개념도입니다.",
       "location": "etcd 내부 기능 묶음 · 개념 분해",
       "detail": null,
       "related": [
