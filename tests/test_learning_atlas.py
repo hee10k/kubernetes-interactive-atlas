@@ -6,6 +6,10 @@ m=json.loads((root/"data.json").read_text())
 e=json.loads((root/"content/elements-v3.json").read_text())["records"]
 r=json.loads((root/"content/relationships.json").read_text())["records"]
 assert len(m["views"])==76 and len(e)==220 and set(e)==set(m["elements"])
+assert len(m["order"])==74 and set(m["archivedViews"])=={"SL-01","AUX-13"}
+assert set(m["order"]) | set(m["archivedViews"]) == {v["id"] for v in m["views"]}
+assert all("#### 동작과 관계" in v["chapter"] and "#### 핵심 구분" in v["chapter"] for v in m["views"])
+assert all(len(x["explanation"])>=45 for x in e.values())
 for v in m["views"]:
     a=v.get("edges") if v["typ"]=="graph" else v.get("steps") if v["typ"]=="sequence" else None
     if a is not None:
@@ -21,12 +25,22 @@ with sync_playwright() as p:
     page.on("pageerror",lambda error:errors.append(str(error)))
     page.goto((root/"index.html").as_uri())
     page.wait_for_function("window.atlasV3 && window.atlasV3.version===3")
-    assert page.evaluate("window.atlasV3.coverage")==513
+    assert page.evaluate("window.atlasV3.coverage")==515
     assert page.evaluate("window.atlasV3.elements")==220
     assert not page.locator("#modal").evaluate("(e)=>e.open")
     assert page.locator(".atlas-gnb, #exp-atlas").count()==0
     assert page.evaluate("typeof window.atlasExperimental === 'undefined'")
     assert page.locator(".shell").is_visible()
+    for selector in ["#by-type","#by-part"]:
+        page.locator(selector).click()
+        assert page.locator("#nav .navitem").count()==74
+        assert page.locator("#nav [data-go=SL-01], #nav [data-go=AUX-13]").count()==0
+    assert page.locator("#detail-content").inner_text().count("동작과 관계")==1
+    assert page.locator("#detail-content").inner_text().count("핵심 구분")==1
+    assert page.locator("#world [data-node=ci], #world [data-node=backup]").count()==2
+    page.evaluate("go('DYN-13');setStep(7)")
+    assert "구/신 2/1" in page.locator("#v3-state").inner_text()
+    page.evaluate("go('C1-01')")
     assert page.locator("#l2-course, #l2-start, #l2-reader, [data-l2-lab], [data-l2-display]").count()==0
     result=page.evaluate("""() => {
       const e=JSON.parse(document.getElementById('element-data').textContent).records;
@@ -48,7 +62,7 @@ with sync_playwright() as p:
       }
       return counts;
     }""")
-    assert result["views"]==76 and result["edges"]==351 and result["steps"]==162 and result["instances"]>30,result
+    assert result["views"]==76 and result["edges"]==353 and result["steps"]==162 and result["instances"]>30,result
     for id in ["C1-01","C1-02","SL-01","C2-06"]:
         page.evaluate("id=>go(id)",id)
         assert page.locator("#world svg[data-context-layout]").count()==1
