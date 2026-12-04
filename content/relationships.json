@@ -115,13 +115,33 @@
       },
       {
         "id": "C1-01:11",
-        "source": "k8s",
-        "target": "idp",
-        "label": "외부 인증 의존",
-        "labelKo": "외부 인증 의존",
-        "kind": "의존·물리 배치",
-        "kindCode": "P",
-        "explanation": "OIDC를 구성한 경우 API Server가 외부 발급자의 정보를 사용하여 토큰을 검증합니다. RBAC 권한 확인은 별개입니다."
+        "source": "ci",
+        "target": "reg",
+        "label": "이미지 발행",
+        "labelKo": "이미지 발행",
+        "kind": "실행·설정",
+        "kindCode": "C",
+        "explanation": "CI가 검증된 컨테이너 이미지를 Registry에 게시합니다."
+      },
+      {
+        "id": "C1-01:12",
+        "source": "ci",
+        "target": "apilb",
+        "label": "배포 선언",
+        "labelKo": "배포 선언",
+        "kind": "관리 API 요청·변경",
+        "kindCode": "A",
+        "explanation": "CD는 허용된 관리망에서 API LB를 통해 매니페스트를 적용합니다. 고객 서비스 LB를 사용하지 않습니다."
+      },
+      {
+        "id": "C1-01:13",
+        "source": "shop",
+        "target": "backup",
+        "label": "DB 백업",
+        "labelKo": "DB 백업",
+        "kind": "저장·합의",
+        "kindCode": "S",
+        "explanation": "업무 DB의 복구 가능한 백업을 독립 저장소에 보관합니다. etcd 백업과는 대상이 다릅니다."
       }
     ],
     "C1-02": [
