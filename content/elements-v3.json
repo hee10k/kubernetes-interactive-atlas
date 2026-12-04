@@ -9,7 +9,6 @@
       "related": [
         "C1-01",
         "C1-02",
-        "SL-01",
         "C2-06"
       ]
     },
@@ -20,7 +19,6 @@
       "detail": null,
       "related": [
         "C1-01",
-        "SL-01",
         "C2-01",
         "DEP-12"
       ]
@@ -33,7 +31,6 @@
       "related": [
         "C1-01",
         "C1-02",
-        "SL-01",
         "DEP-12",
         "DEP-13",
         "DEP-14",
@@ -53,8 +50,7 @@
       ],
       "related": [
         "C1-01",
-        "C1-02",
-        "SL-01"
+        "C1-02"
       ]
     },
     "reg": {
@@ -69,7 +65,6 @@
       ],
       "related": [
         "C1-01",
-        "SL-01",
         "C2-01",
         "C2-03",
         "C3-07"
@@ -83,7 +78,6 @@
       "related": [
         "C1-01",
         "C1-02",
-        "SL-01",
         "DEP-12",
         "DEP-13",
         "DEP-14",
@@ -100,7 +94,6 @@
       "related": [
         "C1-01",
         "C1-02",
-        "SL-01",
         "DEP-12",
         "DEP-13"
       ]
@@ -112,7 +105,6 @@
       "detail": null,
       "related": [
         "C1-01",
-        "SL-01",
         "DEP-12"
       ]
     },
@@ -122,7 +114,6 @@
       "location": null,
       "detail": null,
       "related": [
-        "C1-01",
         "C2-07"
       ]
     },
@@ -132,7 +123,7 @@
       "location": null,
       "detail": null,
       "related": [
-        "SL-01"
+        "C1-01"
       ]
     },
     "store": {
@@ -143,7 +134,6 @@
       "related": [
         "C1-01",
         "C1-02",
-        "SL-01",
         "C2-01",
         "C2-05",
         "C3-11",
@@ -166,7 +156,6 @@
       "detail": null,
       "related": [
         "C1-01",
-        "SL-01",
         "C2-07"
       ]
     },
@@ -176,7 +165,7 @@
       "location": null,
       "detail": null,
       "related": [
-        "SL-01"
+        "C1-01"
       ]
     },
     "browser": {
@@ -590,7 +579,6 @@
       "related": [
         "C1-01",
         "C1-02",
-        "SL-01",
         "C2-01",
         "C2-06",
         "C3-13",
@@ -1902,63 +1890,49 @@
       "explanation": "기존 버전 Pod 3개가 목표 상태를 충족하는 출발점입니다. 새 템플릿을 적용하기 전입니다.",
       "location": null,
       "detail": null,
-      "related": [
-        "AUX-13"
-      ]
+      "related": []
     },
     "AUX-13_t1": {
       "summary": "기존 3개 신규 1개",
       "explanation": "예시의 maxSurge 1 범위에서 새 버전 하나를 추가하여 총 4개가 될 수 있습니다. 새 Pod가 생성되었다고 가용한 것은 아닙니다.",
       "location": null,
       "detail": null,
-      "related": [
-        "AUX-13"
-      ]
+      "related": []
     },
     "AUX-13_t2": {
       "summary": "기존 2개 신규 1개",
       "explanation": "새 Pod의 가용 조건이 충족되면 허용된 중단 범위 안에서 기존 버전을 하나 줄입니다. 총수는 3개이며 준비 상태는 별도 관측합니다.",
       "location": null,
       "detail": null,
-      "related": [
-        "AUX-13"
-      ]
+      "related": []
     },
     "AUX-13_t3": {
       "summary": "기존 2개 신규 2개",
       "explanation": "두 번째 신규 Pod를 추가하여 새 버전으로 점진적으로 교체합니다. 기존 Pod 제거는 가용 조건과 정책에 따릅니다.",
       "location": null,
       "detail": null,
-      "related": [
-        "AUX-13"
-      ]
+      "related": []
     },
     "AUX-13_t4": {
       "summary": "기존 1개 신규 2개",
       "explanation": "새 버전의 가용성을 확인한 뒤 기존 버전을 한 개로 줄인 예시입니다. 준비 실패가 발생하면 롤아웃이 지연될 수 있습니다.",
       "location": null,
       "detail": null,
-      "related": [
-        "AUX-13"
-      ]
+      "related": []
     },
     "AUX-13_t5": {
       "summary": "기존 1개 신규 3개",
       "explanation": "세 번째 신규 Pod를 생성해 목표 신규 복제 수에 접근합니다. 아직 기존 Pod가 하나 남아 있을 수 있습니다.",
       "location": null,
       "detail": null,
-      "related": [
-        "AUX-13"
-      ]
+      "related": []
     },
     "AUX-13_t6": {
       "summary": "기존 0개 신규 3개",
       "explanation": "신규 버전이 목표 수와 가용 조건을 충족하면 기존 복제 수를 0으로 수렴시킵니다. 실제 업데이트 성공은 상태 조건으로 확인합니다.",
       "location": null,
       "detail": null,
-      "related": [
-        "AUX-13"
-      ]
+      "related": []
     },
     "AUX-14_cp": {
       "summary": "제어 기능의 가용성 및 etcd 과반수",
@@ -2022,7 +1996,6 @@
       "related": [
         "C1-01",
         "C1-02",
-        "SL-01",
         "DEP-12",
         "DEP-13",
         "DEP-14",
@@ -2096,10 +2069,7 @@
       "explanation": "MetalLB 예시의 사설 VIP는 IPAddressPool에서 할당된 주소입니다. L2 방식에서는 노드가 ARP/NDP로 응답하고 BGP 방식에서는 노드가 경로를 광고합니다. VIP는 독립 서버의 주소가 아니며, 광고와 커널의 Service 전달 규칙이 함께 동작해야 실제 Pod에 도달합니다. 공인 IP를 자동 발급하지 않습니다.",
       "location": "MetalLB 할당 주소 · 외부 네트워크에서 라우팅 가능해야 함",
       "detail": null,
-      "related": [
-        "DEP-14",
-        "DEP-15"
-      ]
+      "related": []
     },
     "mlbctrl": {
       "summary": "LoadBalancer Service에 VIP 할당",
@@ -2228,10 +2198,7 @@
       "explanation": "ExternalDNS는 지원 DNS 제공자의 API를 사용하여 Service/Ingress 등에서 읽은 주소에 맞춰 DNS 레코드를 자동 관리할 수 있습니다. DNS 서버가 아니며 공인 IP를 발급하거나 실제 HTTPS 패킷을 전달하지 않습니다. 수동 DNS 등록도 가능합니다.",
       "location": "선택적 클러스터 운영 프로그램",
       "detail": null,
-      "related": [
-        "DEP-16",
-        "DEP-17"
-      ]
+      "related": []
     },
     "cloudnode": {
       "summary": "클라우드 노드의 NIC·커널 전달",
