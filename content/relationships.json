@@ -7,41 +7,41 @@
         "id": "C1-01:0",
         "source": "user",
         "target": "extdns",
-        "label": "DNS → 203.0.113.10",
-        "labelKo": "DNS → 203.0.113.10",
+        "label": "도메인 조회",
+        "labelKo": "도메인 조회",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "explanation": "DNS는 공개 접속 주소를 반환할 뿐 고객 HTTPS 패킷을 중계하지 않습니다."
+        "explanation": "고객 측 resolver가 공개 도메인을 조회해 고객 진입 주소를 얻습니다. 실제 HTTPS 연결은 DNS를 경유하지 않습니다."
       },
       {
         "id": "C1-01:1",
         "source": "user",
         "target": "edgefw",
-        "label": "203.0.113.10:443",
-        "labelKo": "203.0.113.10:443",
+        "label": "HTTPS :443",
+        "labelKo": "HTTPS :443",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "explanation": "DNS 응답 203.0.113.10은 외부 방화벽이 수신하는 공인 서비스 주소입니다. 브라우저가 별도의 TCP 443 연결을 시작합니다."
+        "explanation": "고객은 DNS로 해석한 공개 주소에 별도의 TCP/TLS 연결을 시작합니다."
       },
       {
         "id": "C1-01:2",
         "source": "edgefw",
         "target": "extlb",
-        "label": "DNAT → 10.10.1.10:443",
-        "labelKo": "DNAT → 10.10.1.10:443",
+        "label": "접근 제어 · NAT",
+        "labelKo": "접근 제어 · NAT",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "explanation": "방화벽은 허용된 TCP 443 연결의 목적지를 공인 IP에서 사설 주소로 DNAT합니다. 실제 인터넷 라우팅과 반환 경로 및 NAT 정책은 별도로 구성되어야 합니다."
+        "explanation": "외부 방화벽이 접근 정책을 적용하고 기준 구성에서 공개 주소를 외부 L4 LB의 사설 주소로 DNAT합니다."
       },
       {
         "id": "C1-01:3",
         "source": "extlb",
         "target": "gwd",
-        "label": "NodePort :30443 경유",
-        "labelKo": "NodePort :30443 경유",
+        "label": "서비스 진입",
+        "labelKo": "서비스 진입",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "explanation": "외부 L4 LB의 backend pool은 WK-04의 10.10.20.14:30443입니다. 예시에서는 단일 Gateway가 있는 노드로 전달하며 TLS를 종료하지 않습니다. HA 구성에는 여러 정상 백엔드와 헬스 체크가 필요합니다. NodePort를 받은 Linux 커널이 kube-proxy가 구성한 iptables 규칙으로 정상 Gateway Pod 10.244.4.20:8443에 목적지를 변환합니다. NodePort는 주소·포트와 전달 규칙이며 별도 프록시 프로세스가 아닙니다. 상세 전달 도식은 DEP-13입니다."
+        "explanation": "외부 L4 LB가 노드의 NodePort로 연결을 보내고 Linux 데이터 경로가 내부 Gateway Pod에 전달합니다. 실제 주소와 포트는 C1-02와 DEP-13에 표시합니다."
       },
       {
         "id": "C1-01:4",
@@ -1200,7 +1200,7 @@
         "source": "C3-02_back",
         "target": "C3-02_snap",
         "label": "Snapshot data",
-        "explanation": "저장된 상태를 기반으로 일관된 스냅샷 데이터를 만듭니다.",
+        "explanation": "backend의 일관된 시점 상태는 운영 복구용 snapshot의 기반입니다. Raft 내부 snapshot 메타데이터와는 별개 기능입니다.",
         "kind": "저장·합의",
         "kindCode": "S",
         "labelKo": "스냅샷 데이터"
