@@ -294,7 +294,7 @@
     },
     "kubectl": {
       "name": "kubectl",
-      "kind": "Container",
+      "kind": "Executable",
       "desc": "Administrative CLI",
       "ko": "Kubernetes API를 호출하는 관리자 CLI"
     },
@@ -1211,13 +1211,13 @@
     },
     "ingressnode": {
       "name": "WK-04 · kernel datapath",
-      "kind": "Host",
+      "kind": "Execution environment",
       "desc": "Worker의 NIC와 Linux 커널이 Service 패킷을 전달",
       "ko": "Worker의 NIC와 Linux 커널이 Service 패킷을 전달"
     },
     "ingressnode2": {
       "name": "WK-03 · kernel datapath",
-      "kind": "Host",
+      "kind": "Execution environment",
       "desc": "대체 진입 노드의 커널 전달 경로",
       "ko": "대체 진입 노드의 커널 전달 경로"
     },
@@ -1307,13 +1307,13 @@
     },
     "iptarget": {
       "name": "IP Target",
-      "kind": "Virtual address",
+      "kind": "Configuration",
       "desc": "로드밸런서가 접근할 수 있는 Pod IP 대상",
       "ko": "로드밸런서가 접근할 수 있는 Pod IP 대상"
     },
     "insttarget": {
       "name": "Instance Target",
-      "kind": "Virtual address",
+      "kind": "Configuration",
       "desc": "로드밸런서의 노드 IP·NodePort 대상",
       "ko": "로드밸런서의 노드 IP·NodePort 대상"
     },
@@ -1331,7 +1331,7 @@
     },
     "cloudnode": {
       "name": "Cloud Worker · kernel",
-      "kind": "Host",
+      "kind": "Execution environment",
       "desc": "클라우드 노드의 NIC·커널 전달",
       "ko": "클라우드 노드의 NIC·커널 전달"
     },
