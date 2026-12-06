@@ -7894,7 +7894,7 @@
     ],
     "R87": [
       "Version skew policy",
-      "https://kubernetes.io/docs/reference/version-skew-policy/"
+      "https://kubernetes.io/releases/version-skew-policy/"
     ],
     "R88": [
       "kubeadm certificates",
@@ -7930,7 +7930,7 @@
     ],
     "R96": [
       "Dynamic Resource Allocation",
-      "https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/"
+      "https://kubernetes.io/docs/concepts/resource-management/dynamic-resource-allocation/"
     ],
     "R97": [
       "Device Plugins",
