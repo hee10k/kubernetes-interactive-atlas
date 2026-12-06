@@ -1190,7 +1190,7 @@
         "source": "C3-02_raft",
         "target": "C3-02_snap",
         "label": "Snapshot metadata / state",
-        "explanation": "Raft의 로그 압축과 복구에 필요한 스냅샷 관련 상태를 관리합니다.",
+        "explanation": "합의 모듈이 Raft 내부 snapshot으로 로그 유지 범위를 줄이거나 뒤처진 멤버의 복구를 지원합니다.",
         "kind": "내부 처리·상태 전이",
         "kindCode": "I",
         "labelKo": "스냅샷 상태 정보"
@@ -1198,12 +1198,12 @@
       {
         "id": "C3-02:6",
         "source": "C3-02_back",
-        "target": "C3-02_snap",
+        "target": "C3-02_backup",
         "label": "Snapshot data",
-        "explanation": "backend의 일관된 시점 상태는 운영 복구용 snapshot의 기반입니다. Raft 내부 snapshot 메타데이터와는 별개 기능입니다.",
+        "explanation": "운영 백업은 API로 얻은 backend의 일관된 시점 사본을 별도 파일로 보관합니다.",
         "kind": "저장·합의",
         "kindCode": "S",
-        "labelKo": "스냅샷 데이터"
+        "labelKo": "운영용 백업 사본"
       },
       {
         "id": "C3-02:7",
@@ -1446,7 +1446,7 @@
         "source": "C3-05_reserve",
         "target": "C3-05_bind",
         "label": "Proceed / approve",
-        "explanation": "예약 및 필요한 승인·사전 검사를 진행한 뒤 Binding 절차로 넘깁니다.",
+        "explanation": "Reserve와 Permit 호출 뒤 Binding Cycle로 넘어갑니다. Permit이 대기를 반환하면 승인 후 PreBind를 진행합니다.",
         "kind": "내부 처리·상태 전이",
         "kindCode": "I",
         "labelKo": "예약·승인 완료"
@@ -1538,7 +1538,7 @@
         "source": "C3-06_probe",
         "target": "C3-06_status",
         "label": "Probe results",
-        "explanation": "Probe 성공·실패를 Pod 상태 갱신에 사용할 수 있도록 전달합니다.",
+        "explanation": "readiness 결과는 준비 상태에 반영됩니다. startup·liveness의 연속 실패는 컨테이너 종료와 재시작 정책 적용으로 이어집니다.",
         "kind": "응답",
         "kindCode": "R",
         "labelKo": "검사 결과"
@@ -3120,7 +3120,7 @@
         "source": "1",
         "target": "0",
         "label": "Watch PVC / StorageClass",
-        "explanation": "provisioner가 PVC와 StorageClass의 공급 조건을 관측합니다.",
+        "explanation": "provisioner가 PVC와 StorageClass를 관측합니다. WFFC 동적 공급에서는 소비 Pod의 배치 조건과 선택 노드를 기다립니다.",
         "kind": "상태 관측",
         "kindCode": "O",
         "labelKo": "PVC·StorageClass 관측"
@@ -3130,7 +3130,7 @@
         "source": "1",
         "target": "2",
         "label": "CreateVolume",
-        "explanation": "CSI Controller에 볼륨 생성을 요청합니다.",
+        "explanation": "CSI Controller에 볼륨 생성을 요청합니다. WFFC에서는 선택 노드의 토폴로지 정보를 반영합니다.",
         "kind": "실행·설정",
         "kindCode": "C",
         "labelKo": "볼륨 생성 요청"
@@ -3724,7 +3724,7 @@
         "source": "2",
         "target": "1",
         "label": "Mark endpoint terminating",
-        "explanation": "EndpointSlice Controller가 해당 엔드포인트에 종료 조건을 반영합니다.",
+        "explanation": "EndpointSlice 갱신은 kubelet 종료와 병렬입니다. terminating과 ready, serving으로 종료 상태와 준비 상태를 표현합니다.",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "연결 대상 종료 표시"
@@ -3744,7 +3744,7 @@
         "source": "3",
         "target": "5",
         "label": "Run preStop if configured",
-        "explanation": "설정된 경우 kubelet이 preStop 훅을 수행합니다.",
+        "explanation": "설정된 preStop은 정상 종료 신호 전에 실행되며 종료 유예 시간을 사용합니다. EndpointSlice 갱신과의 선후는 보장되지 않습니다.",
         "kind": "실행·설정",
         "kindCode": "C",
         "labelKo": "선택적 preStop"
@@ -5280,6 +5280,600 @@
         "kind": "저장·합의",
         "kindCode": "S",
         "explanation": "DB Pod의 실제 영속 볼륨은 외부 저장소망의 백엔드를 사용할 수 있습니다. 외부 DB는 기본 구성에 포함되지 않습니다."
+      }
+    ],
+    "AUX-15": [
+      {
+        "id": "AUX-15:0",
+        "source": "AUX-15_n1",
+        "target": "AUX-15_n6",
+        "label": "ReplicaSet 경유",
+        "labelKo": "ReplicaSet 경유",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "Deployment가 ReplicaSet을 관리하고 ReplicaSet이 대상 Pod 수를 유지합니다."
+      },
+      {
+        "id": "AUX-15:1",
+        "source": "AUX-15_n2",
+        "target": "AUX-15_n6",
+        "label": "안정된 Pod ID",
+        "labelKo": "안정된 Pod ID",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "Pod가 교체되어도 ordinal에 해당하는 이름과 기존 PVC를 다시 사용할 수 있습니다."
+      },
+      {
+        "id": "AUX-15:2",
+        "source": "AUX-15_n3",
+        "target": "AUX-15_n6",
+        "label": "노드별 배치",
+        "labelKo": "노드별 배치",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "노드 선택 조건에 해당하는 노드별로 Pod를 생성합니다."
+      },
+      {
+        "id": "AUX-15:3",
+        "source": "AUX-15_n4",
+        "target": "AUX-15_n6",
+        "label": "완료 횟수 관리",
+        "labelKo": "완료 횟수 관리",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "Job이 Pod 성공 상태를 관측해 작업 완료와 재시도를 판단합니다."
+      },
+      {
+        "id": "AUX-15:4",
+        "source": "AUX-15_n5",
+        "target": "AUX-15_n4",
+        "label": "예약 실행",
+        "labelKo": "예약 실행",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "CronJob이 예약 시점에 Job 템플릿으로 Job을 생성합니다."
+      }
+    ],
+    "AUX-16": [
+      {
+        "id": "AUX-16:0",
+        "source": "AUX-16_n1",
+        "target": "AUX-16_n2",
+        "label": "공유 환경 제공",
+        "labelKo": "공유 환경 제공",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "init 역시 해당 Pod의 네트워크를 사용할 수 있습니다."
+      },
+      {
+        "id": "AUX-16:1",
+        "source": "AUX-16_n2",
+        "target": "AUX-16_n4",
+        "label": "선행 준비 완료",
+        "labelKo": "선행 준비 완료",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "일반 init이 완료되면 다음 init 또는 앱 시작으로 이어집니다."
+      },
+      {
+        "id": "AUX-16:2",
+        "source": "AUX-16_n1",
+        "target": "AUX-16_n3",
+        "label": "동일 Pod IP",
+        "labelKo": "동일 Pod IP",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "sidecar가 API와 같은 네트워크에서 실행됩니다."
+      },
+      {
+        "id": "AUX-16:3",
+        "source": "AUX-16_n3",
+        "target": "AUX-16_n4",
+        "label": "함께 실행",
+        "labelKo": "함께 실행",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "sidecar의 시작 조건이 충족되면 후속 init과 앱 시작이 진행될 수 있습니다."
+      }
+    ],
+    "AUX-17": [
+      {
+        "id": "AUX-17:0",
+        "source": "AUX-17_n1",
+        "target": "AUX-17_n3",
+        "label": "설정 주입",
+        "labelKo": "설정 주입",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "ConfigMap 키를 환경 변수나 파일로 주입합니다."
+      },
+      {
+        "id": "AUX-17:1",
+        "source": "AUX-17_n2",
+        "target": "AUX-17_n3",
+        "label": "자격 증명 주입",
+        "labelKo": "자격 증명 주입",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "Secret 키를 필요한 컨테이너에만 환경 변수 또는 파일로 제공할 수 있습니다."
+      }
+    ],
+    "AUX-18": [
+      {
+        "id": "AUX-18:0",
+        "source": "AUX-18_n1",
+        "target": "AUX-18_n4",
+        "label": "요청량 기준 배치",
+        "labelKo": "요청량 기준 배치",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "Scheduler가 노드의 배정 가능량에서 이미 배정된 요청량을 고려합니다."
+      },
+      {
+        "id": "AUX-18:1",
+        "source": "AUX-18_n2",
+        "target": "AUX-18_n4",
+        "label": "커널 한도 적용",
+        "labelKo": "커널 한도 적용",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "런타임이 적용한 cgroup 등으로 CPU·메모리 한도를 집행합니다."
+      },
+      {
+        "id": "AUX-18:2",
+        "source": "AUX-18_n1",
+        "target": "AUX-18_n3",
+        "label": "요청 조건 반영",
+        "labelKo": "요청 조건 반영",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "CPU·메모리 요청 설정이 분류 기준에 들어갑니다."
+      },
+      {
+        "id": "AUX-18:3",
+        "source": "AUX-18_n2",
+        "target": "AUX-18_n3",
+        "label": "한도 조건 반영",
+        "labelKo": "한도 조건 반영",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "CPU·메모리 한도와 요청의 설정 여부 및 일치 여부를 평가합니다."
+      }
+    ],
+    "AUX-19": [
+      {
+        "id": "AUX-19:0",
+        "source": "AUX-19_n1",
+        "target": "AUX-19_n2",
+        "label": "주소 기반 접근",
+        "labelKo": "주소 기반 접근",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "설정한 Service 유형에 맞춰 내부 또는 외부 네트워크에서 연결할 수 있습니다."
+      },
+      {
+        "id": "AUX-19:1",
+        "source": "AUX-19_n1",
+        "target": "AUX-19_n3",
+        "label": "DNS 응답 방식 선택",
+        "labelKo": "DNS 응답 방식 선택",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "Headless와 ExternalName의 DNS 결과는 가상 IP를 사용하는 일반 Service와 다릅니다."
+      },
+      {
+        "id": "AUX-19:2",
+        "source": "AUX-19_n4",
+        "target": "AUX-19_n1",
+        "label": "백엔드 참조",
+        "labelKo": "백엔드 참조",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "Ingress 또는 HTTPRoute에서 백엔드 Service를 참조할 수 있습니다."
+      }
+    ],
+    "AUX-20": [
+      {
+        "id": "AUX-20:0",
+        "source": "AUX-20_n2",
+        "target": "AUX-20_n1",
+        "label": "위치 조건 반영",
+        "labelKo": "위치 조건 반영",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "필수 조건은 필터링, 선호 조건은 점수 산정에 영향을 줍니다."
+      },
+      {
+        "id": "AUX-20:1",
+        "source": "AUX-20_n3",
+        "target": "AUX-20_n1",
+        "label": "제한 조건 반영",
+        "labelKo": "제한 조건 반영",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "맞는 toleration이 없으면 해당 taint를 가진 노드가 배치 후보에서 제외될 수 있습니다."
+      },
+      {
+        "id": "AUX-20:2",
+        "source": "AUX-20_n4",
+        "target": "AUX-20_n1",
+        "label": "분산 조건 반영",
+        "labelKo": "분산 조건 반영",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "가용 영역 또는 노드별 복제 편차를 계산합니다."
+      },
+      {
+        "id": "AUX-20:3",
+        "source": "AUX-20_n1",
+        "target": "AUX-20_n5",
+        "label": "후보 없음",
+        "labelKo": "후보 없음",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "설정된 PostFilter 플러그인이 실행되고 preemption이 가용 후보를 확보할 수 있는지 평가합니다."
+      }
+    ],
+    "AUX-21": [
+      {
+        "id": "AUX-21:0",
+        "source": "AUX-21_n1",
+        "target": "AUX-21_n2",
+        "label": "볼륨 마운트",
+        "labelKo": "볼륨 마운트",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "Pod가 PVC 이름을 참조해 준비된 저장소를 사용합니다."
+      },
+      {
+        "id": "AUX-21:1",
+        "source": "AUX-21_n2",
+        "target": "AUX-21_n3",
+        "label": "조건에 맞춰 바인딩",
+        "labelKo": "조건에 맞춰 바인딩",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "볼륨 용량·접근 모드·클래스 등의 조건을 맞춰 PV와 PVC를 연결합니다."
+      },
+      {
+        "id": "AUX-21:2",
+        "source": "AUX-21_n2",
+        "target": "AUX-21_n4",
+        "label": "시점 사본 생성",
+        "labelKo": "시점 사본 생성",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "VolumeSnapshot이 source PVC를 참조하고 드라이버가 스냅샷을 생성합니다."
+      }
+    ],
+    "AUX-22": [
+      {
+        "id": "AUX-22:0",
+        "source": "AUX-22_n1",
+        "target": "AUX-22_n2",
+        "label": "정책의 범위",
+        "labelKo": "정책의 범위",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "정책은 속한 Namespace의 Pod를 선택합니다. 상대 Namespace를 매칭하려면 namespaceSelector를 사용할 수 있습니다."
+      },
+      {
+        "id": "AUX-22:1",
+        "source": "AUX-22_n2",
+        "target": "AUX-22_n4",
+        "label": "대상 Pod 선택",
+        "labelKo": "대상 Pod 선택",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "정책이 DB Pod를 선택하고 적용할 트래픽 방향을 지정합니다."
+      },
+      {
+        "id": "AUX-22:2",
+        "source": "AUX-22_n3",
+        "target": "AUX-22_n4",
+        "label": "TCP 연결",
+        "labelKo": "TCP 연결",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "활성 정책의 해당 방향에서 허용되고 네트워크 경로가 있으면 API에서 DB에 연결할 수 있습니다."
+      }
+    ],
+    "AUX-23": [
+      {
+        "id": "AUX-23:0",
+        "source": "AUX-23_n1",
+        "target": "AUX-23_n2",
+        "label": "연결과 신원",
+        "labelKo": "연결과 신원",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "TLS로 API에 연결하며, 클라이언트 인증서 방식에서는 인증서가 요청자 신원에도 쓰입니다."
+      },
+      {
+        "id": "AUX-23:1",
+        "source": "AUX-23_n2",
+        "target": "AUX-23_n3",
+        "label": "사용자와 그룹 전달",
+        "labelKo": "사용자와 그룹 전달",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "확인된 요청자의 권한으로 리소스·메서드·범위를 평가합니다."
+      },
+      {
+        "id": "AUX-23:2",
+        "source": "AUX-23_n3",
+        "target": "AUX-23_n4",
+        "label": "허용 요청 검사",
+        "labelKo": "허용 요청 검사",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "인가된 요청에 설정된 Admission 단계가 적용됩니다."
+      }
+    ],
+    "AUX-24": [
+      {
+        "id": "AUX-24:0",
+        "source": "AUX-24_n1",
+        "target": "AUX-24_n3",
+        "label": "필드 소유권 기록",
+        "labelKo": "필드 소유권 기록",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "SSA를 사용한 적용은 객체의 managedFields에 관리자별 소유 필드를 남깁니다."
+      },
+      {
+        "id": "AUX-24:1",
+        "source": "AUX-24_n2",
+        "target": "AUX-24_n3",
+        "label": "객체 변경·검증",
+        "labelKo": "객체 변경·검증",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "Admission 과정에서 적용되는 webhook이 저장될 객체를 변경하거나 요청을 거부할 수 있습니다."
+      },
+      {
+        "id": "AUX-24:2",
+        "source": "AUX-24_n3",
+        "target": "AUX-24_n4",
+        "label": "삭제 전 정리 대기",
+        "labelKo": "삭제 전 정리 대기",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "finalizer가 남은 객체는 deletionTimestamp가 설정된 상태로 유지됩니다."
+      },
+      {
+        "id": "AUX-24:3",
+        "source": "AUX-24_n3",
+        "target": "AUX-24_n5",
+        "label": "소유 관계 추적",
+        "labelKo": "소유 관계 추적",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "GC가 객체의 ownerReferences를 바탕으로 종속 객체를 처리합니다."
+      }
+    ],
+    "AUX-25": [
+      {
+        "id": "AUX-25:0",
+        "source": "AUX-25_n1",
+        "target": "AUX-25_n2",
+        "label": "과거 버전 정리",
+        "labelKo": "과거 버전 정리",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "기록 보존 범위를 줄여 backend 내부 공간을 재사용할 수 있게 합니다."
+      },
+      {
+        "id": "AUX-25:1",
+        "source": "AUX-25_n2",
+        "target": "AUX-25_n3",
+        "label": "빈 공간 확보 후 반환",
+        "labelKo": "빈 공간 확보 후 반환",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "compaction으로 발생한 빈 공간을 defragmentation에서 회수할 수 있습니다."
+      },
+      {
+        "id": "AUX-25:2",
+        "source": "AUX-25_n1",
+        "target": "AUX-25_n4",
+        "label": "일관된 시점 보관",
+        "labelKo": "일관된 시점 보관",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "운영용 도구로 백업을 만들어 복원 연습에 활용합니다."
+      }
+    ],
+    "AUX-26": [
+      {
+        "id": "AUX-26:0",
+        "source": "AUX-26_n1",
+        "target": "AUX-26_n2",
+        "label": "허용 순서 확인",
+        "labelKo": "허용 순서 확인",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "kubeadm의 목표 버전 경로와 HA API 서버 사이의 허용 버전 차이를 확인합니다."
+      },
+      {
+        "id": "AUX-26:1",
+        "source": "AUX-26_n2",
+        "target": "AUX-26_n3",
+        "label": "노드 단위 진행",
+        "labelKo": "노드 단위 진행",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "제어 계층과 노드 구성 요소의 지원 버전 순서를 유지하면서 Worker를 순차 작업합니다."
+      },
+      {
+        "id": "AUX-26:2",
+        "source": "AUX-26_n4",
+        "target": "AUX-26_n2",
+        "label": "관리 연결 신뢰",
+        "labelKo": "관리 연결 신뢰",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "만료된 제어 계층 인증서는 연결을 실패시킬 수 있으므로 정상 접속 여부를 확인합니다."
+      }
+    ],
+    "AUX-27": [
+      {
+        "id": "AUX-27:0",
+        "source": "AUX-27_n1",
+        "target": "AUX-27_n2",
+        "label": "지표 조회",
+        "labelKo": "지표 조회",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "대시보드에서 지표를 같은 시간 축으로 비교합니다."
+      },
+      {
+        "id": "AUX-27:1",
+        "source": "AUX-27_n1",
+        "target": "AUX-27_n3",
+        "label": "경보 전달",
+        "labelKo": "경보 전달",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "규칙이 발화하면 Alertmanager가 라우팅합니다."
+      },
+      {
+        "id": "AUX-27:2",
+        "source": "AUX-27_n2",
+        "target": "AUX-27_n4",
+        "label": "실패 요청 분석",
+        "labelKo": "실패 요청 분석",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "오류 지표가 상승한 시점의 로그와 트레이스를 찾아 서비스 구간별 원인을 확인합니다."
+      }
+    ],
+    "AUX-28": [
+      {
+        "id": "AUX-28:0",
+        "source": "AUX-28_n1",
+        "target": "AUX-28_n3",
+        "label": "복제본 규모 변경",
+        "labelKo": "복제본 규모 변경",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "컨트롤러가 확장 대상의 복제 수를 조정하고 워크로드 컨트롤러가 Pod를 생성합니다."
+      },
+      {
+        "id": "AUX-28:1",
+        "source": "AUX-28_n2",
+        "target": "AUX-28_n3",
+        "label": "Pod 요청량 조정",
+        "labelKo": "Pod 요청량 조정",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "권고된 요청량을 사용하는 방식은 VPA 업데이트 모드에 따라 다릅니다."
+      },
+      {
+        "id": "AUX-28:2",
+        "source": "AUX-28_n3",
+        "target": "AUX-28_n4",
+        "label": "배치 불가 신호",
+        "labelKo": "배치 불가 신호",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "노드가 늘어도 affinity, 볼륨 위치, 장치 조건을 충족하지 못하면 Pod는 계속 대기할 수 있습니다."
+      }
+    ],
+    "AUX-29": [
+      {
+        "id": "AUX-29:0",
+        "source": "AUX-29_n1",
+        "target": "AUX-29_n2",
+        "label": "스키마 제공",
+        "labelKo": "스키마 제공",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "CRD에 정의한 리소스 유형으로 객체를 생성합니다."
+      },
+      {
+        "id": "AUX-29:1",
+        "source": "AUX-29_n2",
+        "target": "AUX-29_n3",
+        "label": "선언 관측",
+        "labelKo": "선언 관측",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "Operator가 DBCluster의 변경을 관측해 관리 대상 객체를 조정합니다."
+      },
+      {
+        "id": "AUX-29:2",
+        "source": "AUX-29_n4",
+        "target": "AUX-29_n5",
+        "label": "확장 API 연결 등록",
+        "labelKo": "확장 API 연결 등록",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "등록된 그룹과 버전의 요청이 aggregation layer에서 확장 API 서버로 전달됩니다."
+      }
+    ],
+    "AUX-30": [
+      {
+        "id": "AUX-30:0",
+        "source": "AUX-30_n1",
+        "target": "AUX-30_n4",
+        "label": "확장 자원 경로",
+        "labelKo": "확장 자원 경로",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "Pod의 확장 자원 요청이 가능한 노드에 배정된 후 장치를 준비합니다."
+      },
+      {
+        "id": "AUX-30:1",
+        "source": "AUX-30_n2",
+        "target": "AUX-30_n3",
+        "label": "장치 조건 매칭",
+        "labelKo": "장치 조건 매칭",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "스케줄러가 DRA 장치 정보와 Claim의 조건을 비교해 배치와 할당을 판단합니다."
+      },
+      {
+        "id": "AUX-30:2",
+        "source": "AUX-30_n3",
+        "target": "AUX-30_n4",
+        "label": "할당 장치 참조",
+        "labelKo": "할당 장치 참조",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "Claim으로 선택된 장치를 드라이버와 kubelet이 실행 노드에서 준비합니다."
+      }
+    ],
+    "AUX-31": [
+      {
+        "id": "AUX-31:0",
+        "source": "AUX-31_n2",
+        "target": "AUX-31_n1",
+        "label": "관리 권한 부여",
+        "labelKo": "관리 권한 부여",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "팀 주체가 승인된 범위에서만 객체를 읽거나 변경할 수 있게 설정합니다."
+      },
+      {
+        "id": "AUX-31:1",
+        "source": "AUX-31_n3",
+        "target": "AUX-31_n1",
+        "label": "통신 경로 정책",
+        "labelKo": "통신 경로 정책",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "팀 Pod를 선택해 허용되는 트래픽을 설정합니다."
+      },
+      {
+        "id": "AUX-31:2",
+        "source": "AUX-31_n4",
+        "target": "AUX-31_n1",
+        "label": "자원 배정 제한",
+        "labelKo": "자원 배정 제한",
+        "kind": "구성·제어",
+        "kindCode": "C",
+        "explanation": "워크로드의 자원 요구를 검증하고 Namespace 총량을 넘는 요청을 거부할 수 있습니다."
       }
     ]
   }

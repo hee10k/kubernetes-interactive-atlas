@@ -636,8 +636,8 @@
       ]
     },
     "C3-02_snap": {
-      "summary": "상태 스냅샷과 로그 압축으로 복구 및 저장 관리",
-      "explanation": "Raft 내부 snapshot은 상태 머신과 로그 진행 위치에 관련된 정보를 보존하고 이전 로그 정리를 지원합니다. 운영자가 etcdctl snapshot save 등으로 얻는 복구용 backend snapshot과 목적·생성 경로를 구분해야 합니다. 이 도식은 두 스냅샷 기능을 한 상자에 묶은 개념도입니다.",
+      "summary": "합의 로그 유지·복구",
+      "explanation": "Raft 내부 snapshot은 이미 적용된 로그를 정리하고 뒤처진 멤버에게 상태를 전송하는 데 쓰입니다. 제어 계층 복구용 백업 파일은 별도로 생성합니다.",
       "location": "etcd 내부 기능 묶음 · 개념 분해",
       "detail": null,
       "related": [
@@ -772,7 +772,7 @@
     },
     "C3-05_reserve": {
       "summary": "선택한 노드 자원 예약 및 필요한 경우 승인 대기",
-      "explanation": "Reserve는 선택 노드 관련 예약 상태를 준비하는 확장 지점이고 Permit은 설정된 경우 승인·대기·거절을 처리합니다. 실패 시 Unreserve 등 정리와 재시도를 수행할 수 있습니다. 모든 플러그인이 이 단계에서 실제 작업을 하는 것은 아닙니다.",
+      "explanation": "Reserve 플러그인이 선택한 노드에 필요한 상태를 예약합니다. Permit은 허용·거부·대기를 결정하며, 대기는 Binding Cycle 시작 시 처리합니다. 예약 실패 시 Unreserve가 정리합니다.",
       "location": "kube-scheduler 내부 기능 · 별도 Pod 아님",
       "detail": null,
       "related": [
@@ -817,7 +817,7 @@
     },
     "C3-06_probe": {
       "summary": "Startup·Liveness·Readiness 검사 실행",
-      "explanation": "Probe manager는 startup/liveness/readiness 검사 결과를 관리합니다. startup은 초기화 보호, liveness 실패는 재시작 판단, readiness 실패는 일반적으로 요청 대상 제외에 사용됩니다. 검사 성공이 업무 전체 정상성을 자동 보장하지는 않습니다.",
+      "explanation": "startup과 liveness 실패는 임계값에 도달하면 컨테이너 종료와 재시작 정책으로 이어집니다. readiness 실패는 Pod 준비 상태에 영향을 주며 그 자체로 컨테이너를 종료하지 않습니다.",
       "location": "kubelet 내부 기능 · 별도 Pod 아님",
       "detail": null,
       "related": [
@@ -916,7 +916,7 @@
     },
     "C3-08_ipt": {
       "summary": "iptables 모드에서 netfilter 규칙을 갱신",
-      "explanation": "iptables proxier는 Service IP와 포트, NodePort 및 endpoint 조건을 iptables/netfilter 규칙으로 반영하는 구현입니다. 커널이 새 연결의 DNAT와 conntrack을 처리합니다. IPVS/nftables/eBPF 구현의 상세 규칙은 다를 수 있습니다.",
+      "explanation": "이 상자는 Linux iptables 모드에서 netfilter 규칙을 설치하는 역할입니다. nftables 등 다른 모드는 다른 커널 기능을 이용합니다.",
       "location": "kube-proxy 내부 기능 · 별도 Pod 아님",
       "detail": null,
       "related": [
@@ -934,7 +934,7 @@
     },
     "C3-09_ipam": {
       "summary": "Pod IP 주소를 할당하거나 반납",
-      "explanation": "IPAM은 Pod에 사용할 IP를 예약하고 사용 종료 시 반납하는 주소 관리 기능입니다. Calico IPPool과 주소 할당 상태를 사용해 충돌을 방지합니다. Pod IP 수명은 Pod/네트워크 생명주기에 의존하며 Service IP와 다릅니다.",
+      "explanation": "이 그림은 Calico IPAM을 사용하는 구성입니다. CNI 플러그인이 IPAM을 통해 Pod 주소를 할당받고 삭제 시 반환할 수 있습니다.",
       "location": "Calico CNI 내부 기능 · 별도 Pod 아님",
       "detail": null,
       "related": [
@@ -1105,7 +1105,7 @@
     },
     "C3-13_program": {
       "summary": "프록시 등 실제 데이터 경로에 설정 반영",
-      "explanation": "Data plane programming은 계산한 설정을 실행 프록시 또는 클라우드 LB에 반영하는 기능입니다. 동적 설정 API, 재구성, 공급자 API 등 구현 방식이 다릅니다. 성공적인 설정 적용과 백엔드 애플리케이션의 건강은 별개입니다.",
+      "explanation": "구현체가 선언을 데이터 경로에 반영합니다. 클러스터의 프록시를 갱신하거나 관리형 로드밸런서에 설정을 적용할 수 있습니다.",
       "location": "Gateway Controller 내부 기능 · 별도 Pod 아님",
       "detail": null,
       "related": [
@@ -2098,6 +2098,737 @@
       "related": [
         "DEP-16",
         "DEP-17"
+      ]
+    },
+    "AUX-15_n1": {
+      "summary": "교체 가능한 복제본",
+      "explanation": "Deployment는 ReplicaSet을 조정해 웹처럼 교체 가능한 장기 실행 Pod를 롤링 업데이트합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-03",
+        "AUX-15"
+      ]
+    },
+    "AUX-15_n2": {
+      "summary": "안정된 이름과 저장소",
+      "explanation": "StatefulSet은 Pod ID를 유지합니다. 일반적으로 Headless Service와 volumeClaimTemplates를 함께 사용합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-03",
+        "AUX-15"
+      ]
+    },
+    "AUX-15_n3": {
+      "summary": "대상 노드마다 실행",
+      "explanation": "DaemonSet은 노드 조건에 맞는 각 노드에 로그 수집기나 네트워크 에이전트 같은 Pod를 유지합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-03",
+        "AUX-15"
+      ]
+    },
+    "AUX-15_n4": {
+      "summary": "완료까지 작업 관리",
+      "explanation": "Job은 지정한 완료 횟수에 도달하도록 Pod를 관리합니다. 실패하면 정책에 따라 재시도할 수 있습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-03",
+        "AUX-15"
+      ]
+    },
+    "AUX-15_n5": {
+      "summary": "예약 시각에 Job 생성",
+      "explanation": "CronJob은 예약에 따라 Job을 생성합니다. 동시 실행 정책과 실행 마감 시간을 설정할 수 있습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-03",
+        "AUX-15"
+      ]
+    },
+    "AUX-15_n6": {
+      "summary": "컨테이너 실행 단위",
+      "explanation": "워크로드 컨트롤러는 Pod 템플릿을 사용합니다. 배정된 노드의 kubelet이 실제 컨테이너를 실행합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-03",
+        "AUX-15"
+      ]
+    },
+    "AUX-16_n1": {
+      "summary": "공유 네트워크 환경",
+      "explanation": "런타임은 Pod 네트워크를 제공하는 sandbox를 준비합니다. Linux 구현의 구체적인 프로세스 구조는 런타임마다 다릅니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C2-03",
+        "AUX-16"
+      ]
+    },
+    "AUX-16_n2": {
+      "summary": "시작 전 준비",
+      "explanation": "일반 init 컨테이너는 순서대로 성공해야 다음 단계가 진행됩니다. 예를 들어 초기 파일을 공유 볼륨에 준비합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C2-03",
+        "AUX-16"
+      ]
+    },
+    "AUX-16_n3": {
+      "summary": "앱과 함께 실행",
+      "explanation": "네이티브 sidecar는 init 순서에서 시작된 뒤 앱과 함께 실행됩니다. Job에서는 앱의 완료를 가로막지 않습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C2-03",
+        "AUX-16"
+      ]
+    },
+    "AUX-16_n4": {
+      "summary": "업무 요청 처리",
+      "explanation": "API 컨테이너는 같은 Pod 내 sidecar에 localhost로 접속할 수 있습니다. 다른 Pod의 DB 접근은 별도 네트워크 연결입니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C2-03",
+        "AUX-16"
+      ]
+    },
+    "AUX-17_n1": {
+      "summary": "일반 설정 저장",
+      "explanation": "로그 수준, 기능 플래그, 비밀이 아닌 주소나 설정 파일을 ConfigMap에 둘 수 있습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C2-06",
+        "AUX-17"
+      ]
+    },
+    "AUX-17_n2": {
+      "summary": "민감한 값 저장",
+      "explanation": "Secret은 DB 암호 등에 사용합니다. 접근 권한을 제한하고 API 저장소의 암호화 설정을 검토합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C2-06",
+        "AUX-17"
+      ]
+    },
+    "AUX-17_n3": {
+      "summary": "설정을 받아 실행",
+      "explanation": "Pod 템플릿에서 env, envFrom 또는 volume과 volumeMounts를 사용해 필요한 키를 컨테이너에 전달합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C2-06",
+        "AUX-17"
+      ]
+    },
+    "AUX-18_n1": {
+      "summary": "배치에 쓰는 요청량",
+      "explanation": "CPU 250m는 0.25코어입니다. Scheduler는 요청량을 노드의 배정 가능 자원과 비교합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-12",
+        "AUX-18"
+      ]
+    },
+    "AUX-18_n2": {
+      "summary": "실행 중 한도",
+      "explanation": "CPU 제한은 실행 시간을 조절합니다. 메모리 제한은 커널이 메모리 압박을 감지하면 OOM 종료로 이어질 수 있습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-12",
+        "AUX-18"
+      ]
+    },
+    "AUX-18_n3": {
+      "summary": "Pod 자원 설정 분류",
+      "explanation": "CPU·메모리 요청과 한도에 따라 QoS가 정해집니다. 노드 압박 시 QoS 이름만으로 퇴거 순서가 결정되지는 않습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-12",
+        "AUX-18"
+      ]
+    },
+    "AUX-18_n4": {
+      "summary": "배치·실행 자원 제공",
+      "explanation": "Node Allocatable은 시스템 예약 등을 제외한 Pod 배정 가능량입니다. 컨테이너 실행에는 커널과 kubelet이 관여합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-12",
+        "AUX-18"
+      ]
+    },
+    "AUX-19_n1": {
+      "summary": "Pod 접근 규약",
+      "explanation": "Service는 유형과 selector·포트 등으로 접근 방식을 정의합니다. NodePort와 LoadBalancer는 일반적으로 ClusterIP를 함께 가집니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-04",
+        "AUX-19"
+      ]
+    },
+    "AUX-19_n2": {
+      "summary": "주소와 포트 기반 진입",
+      "explanation": "LoadBalancer의 NodePort 사용 여부는 구현과 설정을 따릅니다. NodePort와 외부 LB 주소는 서로 다른 접근점입니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-04",
+        "AUX-19"
+      ]
+    },
+    "AUX-19_n3": {
+      "summary": "DNS 기반 발견이나 별칭",
+      "explanation": "Headless는 구성에 따라 대상 주소를 DNS에 게시하고 ExternalName은 CNAME을 반환합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-04",
+        "AUX-19"
+      ]
+    },
+    "AUX-19_n4": {
+      "summary": "HTTP 호스트·경로 라우팅",
+      "explanation": "Ingress는 컨트롤러가 필요하며 Gateway API도 GatewayClass에 맞는 구현체가 필요합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-04",
+        "AUX-19"
+      ]
+    },
+    "AUX-20_n1": {
+      "summary": "필터링과 점수 계산",
+      "explanation": "Scheduler는 필수 조건을 먼저 검사하고 선호 조건을 충족하는 적격 후보를 평가합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-05",
+        "AUX-20"
+      ]
+    },
+    "AUX-20_n2": {
+      "summary": "배치 위치 제어",
+      "explanation": "특정 종류 노드를 선택하거나 같은 구역에 관련 Pod를 두고, 충돌하는 Pod를 분리할 수 있습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-05",
+        "AUX-20"
+      ]
+    },
+    "AUX-20_n3": {
+      "summary": "노드의 배치·실행 제한",
+      "explanation": "NoSchedule은 신규 배치, NoExecute는 이미 실행 중인 Pod에도 영향을 줍니다. 효과에 맞는 toleration이 필요합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-05",
+        "AUX-20"
+      ]
+    },
+    "AUX-20_n4": {
+      "summary": "도메인별 복제본 균형",
+      "explanation": "maxSkew와 whenUnsatisfiable 설정으로 영역별 Pod 수 편차를 제어합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-05",
+        "AUX-20"
+      ]
+    },
+    "AUX-20_n5": {
+      "summary": "우선순위 기반 후보 회복",
+      "explanation": "높은 우선순위 Pod가 배치될 수 있도록 낮은 우선순위 Pod의 삭제를 검토합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-05",
+        "AUX-20"
+      ]
+    },
+    "AUX-21_n1": {
+      "summary": "볼륨을 소비",
+      "explanation": "PostgreSQL 컨테이너가 Pod에 정의된 볼륨을 특정 경로에 마운트해 데이터 파일을 사용합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-07",
+        "AUX-21"
+      ]
+    },
+    "AUX-21_n2": {
+      "summary": "저장 공간 요청",
+      "explanation": "PVC가 용량과 접근 모드를 선언합니다. 지원 StorageClass에서 PVC 용량을 늘릴 수 있습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-07",
+        "AUX-21"
+      ]
+    },
+    "AUX-21_n3": {
+      "summary": "볼륨 표현",
+      "explanation": "PV가 실제 저장소와 회수 정책을 가리킵니다. Pod 단위 배타 접근이 필요하면 CSI의 RWOP 지원을 확인합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-07",
+        "AUX-21"
+      ]
+    },
+    "AUX-21_n4": {
+      "summary": "시점 사본 요청",
+      "explanation": "지원되는 저장소의 시점 사본을 요청합니다. PVC의 dataSource로 복원을 요청할 수 있습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-07",
+        "AUX-21"
+      ]
+    },
+    "AUX-22_n1": {
+      "summary": "논리적 관리 범위",
+      "explanation": "shop Namespace 안에서 API 객체와 라벨을 관리합니다. Namespace 생성만으로 Pod 통신이 격리되지 않습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C2-04",
+        "AUX-22"
+      ]
+    },
+    "AUX-22_n2": {
+      "summary": "Pod 트래픽 허용 규칙",
+      "explanation": "podSelector로 정책 적용 대상을 지정하고 ingress와 egress 규칙으로 허용되는 출발지·목적지·포트를 정의합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C2-04",
+        "AUX-22"
+      ]
+    },
+    "AUX-22_n3": {
+      "summary": "허용할 출발지",
+      "explanation": "API Pod의 라벨을 DB ingress 허용 규칙에서 사용합니다. 이 Pod도 egress가 격리된 경우 DB 접근 허용이 필요합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C2-04",
+        "AUX-22"
+      ]
+    },
+    "AUX-22_n4": {
+      "summary": "보호할 대상",
+      "explanation": "DB Pod 라벨을 정책 적용 대상으로 지정해 필요한 TCP 포트에만 접근을 허용할 수 있습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C2-04",
+        "AUX-22"
+      ]
+    },
+    "AUX-23_n1": {
+      "summary": "인증서와 신뢰",
+      "explanation": "신뢰하는 CA로 서버 인증서를 검증합니다. API 서버·etcd·kubelet 연결에 사용되는 인증서와 신뢰 범위는 구성에 따라 다릅니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-08",
+        "AUX-23"
+      ]
+    },
+    "AUX-23_n2": {
+      "summary": "요청자 신원 확인",
+      "explanation": "API 서버는 승인된 인증 방식으로 사용자 또는 ServiceAccount 등의 신원과 그룹을 확인합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-08",
+        "AUX-23"
+      ]
+    },
+    "AUX-23_n3": {
+      "summary": "요청 권한 판단",
+      "explanation": "RoleBinding과 ClusterRoleBinding으로 주체에 권한을 연결합니다. RBAC 권한은 허용 규칙의 합으로 평가됩니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-08",
+        "AUX-23"
+      ]
+    },
+    "AUX-23_n4": {
+      "summary": "객체 정책 검사",
+      "explanation": "권한을 통과한 요청 중 Admission이 적용되는 요청을 변경하거나 검증합니다. 정책 위반이면 저장 전에 거부할 수 있습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-08",
+        "AUX-23"
+      ]
+    },
+    "AUX-24_n1": {
+      "summary": "필드 소유권 관리",
+      "explanation": "서버가 필드 관리자별 소유권을 저장합니다. 다른 관리자가 소유한 필드의 값 변경 시 충돌할 수 있습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-01",
+        "AUX-24"
+      ]
+    },
+    "AUX-24_n2": {
+      "summary": "변경 또는 검증",
+      "explanation": "API 서버가 매칭되는 요청에서 webhook을 호출합니다. 응답 실패 처리와 타임아웃에 따라 요청 결과가 달라집니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-01",
+        "AUX-24"
+      ]
+    },
+    "AUX-24_n3": {
+      "summary": "객체와 메타데이터",
+      "explanation": "객체의 managedFields, ownerReferences, deletionTimestamp, finalizers에서 생명주기와 관리 정보를 확인합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-01",
+        "AUX-24"
+      ]
+    },
+    "AUX-24_n4": {
+      "summary": "삭제 대기 조건",
+      "explanation": "해당 키를 관리하는 컨트롤러가 정리를 끝내고 키를 제거하면 삭제가 계속될 수 있습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-01",
+        "AUX-24"
+      ]
+    },
+    "AUX-24_n5": {
+      "summary": "종속 객체 정리",
+      "explanation": "ownerReferences를 통해 종속 객체를 찾고 삭제 전파 정책에 따라 정리합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-01",
+        "AUX-24"
+      ]
+    },
+    "AUX-25_n1": {
+      "summary": "클러스터 상태 보존",
+      "explanation": "API 객체 상태와 리비전이 backend에 저장됩니다. 기존 백업으로 복구하면 백업 시점 이후 변경은 되돌아갑니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-02",
+        "AUX-25"
+      ]
+    },
+    "AUX-25_n2": {
+      "summary": "과거 리비전 정리",
+      "explanation": "지정한 리비전 이전 이력을 정리합니다. 오래된 리비전을 요청한 Watch 클라이언트는 상태를 다시 읽어야 할 수 있습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-02",
+        "AUX-25"
+      ]
+    },
+    "AUX-25_n3": {
+      "summary": "파일 공간 반환",
+      "explanation": "backend의 빈 공간을 파일 시스템에 돌려줍니다. 작업 중 대상 멤버의 읽기·쓰기가 블로킹될 수 있습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-02",
+        "AUX-25"
+      ]
+    },
+    "AUX-25_n4": {
+      "summary": "복구 시점 보존",
+      "explanation": "검증된 운영 백업은 멤버 구성 재건에 사용됩니다. 백업 접근과 보관 범위는 etcd 데이터의 민감성을 고려합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-02",
+        "AUX-25"
+      ]
+    },
+    "AUX-26_n1": {
+      "summary": "구성 요소 버전 호환",
+      "explanation": "대상 릴리스의 정책에서 API 서버, kubelet, kubectl 및 제어 구성 요소 사이에 허용되는 버전 차이를 확인합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "DYN-15",
+        "AUX-26"
+      ]
+    },
+    "AUX-26_n2": {
+      "summary": "관리 API 제공",
+      "explanation": "HA 구성은 제어 노드를 순차 갱신하며 업그레이드 전후 정상 API와 etcd 과반수를 확인합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "DYN-15",
+        "AUX-26"
+      ]
+    },
+    "AUX-26_n3": {
+      "summary": "작업 전 Pod 퇴거",
+      "explanation": "노드를 새 배치에서 제외하고 퇴거 가능한 Pod를 내보냅니다. 복귀 때 uncordon과 실제 배치 가능 여부를 확인합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "DYN-15",
+        "AUX-26"
+      ]
+    },
+    "AUX-26_n4": {
+      "summary": "TLS 신뢰 유지",
+      "explanation": "관리 주체와 인증서마다 만료와 교체 절차가 다릅니다. 갱신 후 구성 요소가 새 인증서를 읽었는지 확인합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "DYN-15",
+        "AUX-26"
+      ]
+    },
+    "AUX-27_n1": {
+      "summary": "메트릭 수집과 조회",
+      "explanation": "요청 지연과 오류율, 노드·컨테이너 자원, 제어 계층 메트릭을 수집하도록 대상을 설정할 수 있습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C2-07",
+        "AUX-27"
+      ]
+    },
+    "AUX-27_n2": {
+      "summary": "지표 비교와 시각화",
+      "explanation": "같은 구간의 요청량·오류율·지연 지표를 두고 장애 범위를 좁힙니다. 이후 같은 시각의 로그와 트레이스로 개별 요청을 조사합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C2-07",
+        "AUX-27"
+      ]
+    },
+    "AUX-27_n3": {
+      "summary": "경보 처리와 전달",
+      "explanation": "Prometheus가 평가해 보낸 경보를 그룹화하고 담당 수신처로 라우팅할 수 있습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C2-07",
+        "AUX-27"
+      ]
+    },
+    "AUX-27_n4": {
+      "summary": "요청 단위 원인 추적",
+      "explanation": "이벤트와 컨테이너 로그, 전파된 트레이스 ID를 같은 시간대로 묶어 장애의 원인을 찾습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C2-07",
+        "AUX-27"
+      ]
+    },
+    "AUX-28_n1": {
+      "summary": "복제 수 조정",
+      "explanation": "대상의 scale 하위 리소스를 사용해 메트릭과 목표에 맞는 복제 수를 계산·기록합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-15",
+        "AUX-28"
+      ]
+    },
+    "AUX-28_n2": {
+      "summary": "요청량 권고·조정",
+      "explanation": "별도 VPA 구성이 필요합니다. 모드와 환경에 따라 재생성이나 인플레이스 갱신이 일어날 수 있습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-15",
+        "AUX-28"
+      ]
+    },
+    "AUX-28_n3": {
+      "summary": "복제·자원 설정 적용",
+      "explanation": "복제 수가 늘거나 요청량이 커지면 기존 노드에 들어가지 못하는 Pod가 생길 수 있습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-15",
+        "AUX-28"
+      ]
+    },
+    "AUX-28_n4": {
+      "summary": "노드 공급 조정",
+      "explanation": "배치 불가 Pod의 요구 조건을 만족할 노드 공급을 시도하며, 조건에 따라 불필요한 노드를 축소합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-15",
+        "AUX-28"
+      ]
+    },
+    "AUX-29_n1": {
+      "summary": "리소스 유형 등록",
+      "explanation": "CRD는 이름, 버전, 스키마 등 새 사용자 정의 리소스의 형태를 등록합니다. 등록 후 API 서버가 새 리소스의 조회·변경을 처리합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-02",
+        "AUX-29"
+      ]
+    },
+    "AUX-29_n2": {
+      "summary": "DB 목표 상태 선언",
+      "explanation": "DB 인스턴스 수와 백업 정책 등을 표현하는 학습용 커스텀 리소스입니다. 컨트롤러는 이 객체를 읽어 실제 DB 리소스를 조정합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-02",
+        "AUX-29"
+      ]
+    },
+    "AUX-29_n3": {
+      "summary": "DB 운영 상태 조정",
+      "explanation": "커스텀 컨트롤러가 DB 의도와 실제 상태를 비교하고 변경을 적용합니다. 예를 들어 필요한 StatefulSet이나 서비스 구성을 맞춥니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-02",
+        "AUX-29"
+      ]
+    },
+    "AUX-29_n4": {
+      "summary": "확장 API 서버 등록",
+      "explanation": "kube-apiserver의 aggregation layer가 등록된 API 그룹·버전 요청을 지정된 서버로 전달할 수 있습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-02",
+        "AUX-29"
+      ]
+    },
+    "AUX-30_n1": {
+      "summary": "노드의 장치 노출",
+      "explanation": "플러그인이 kubelet에 등록해 장치를 확장 자원으로 광고하고 할당된 장치 사용을 준비합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-20",
+        "AUX-30"
+      ]
+    },
+    "AUX-30_n2": {
+      "summary": "DRA 장치 재고",
+      "explanation": "DRA 드라이버가 할당 가능한 장치와 그 속성·용량 등을 API에 게시합니다. 스케줄러가 Claim과 비교할 장치 정보를 이 객체에서 읽습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-20",
+        "AUX-30"
+      ]
+    },
+    "AUX-30_n3": {
+      "summary": "장치 사용 조건 선언",
+      "explanation": "Pod가 이름이나 템플릿으로 Claim을 참조하며 할당 시 DeviceClass와 드라이버 조건을 사용합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-20",
+        "AUX-30"
+      ]
+    },
+    "AUX-30_n4": {
+      "summary": "장치가 필요한 실행 단위",
+      "explanation": "GPU 워크로드는 확장 자원 또는 DRA Claim 경로로 필요한 장치를 요청합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-20",
+        "AUX-30"
+      ]
+    },
+    "AUX-31_n1": {
+      "summary": "팀별 논리 범위",
+      "explanation": "팀별 API 객체 이름과 할당량을 관리합니다. 저장소, 노드 및 클러스터 수준 권한도 별도로 고려해야 합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-22",
+        "AUX-31"
+      ]
+    },
+    "AUX-31_n2": {
+      "summary": "API 권한 제한",
+      "explanation": "팀 사용자가 필요한 Namespace·리소스·동작의 권한을 받도록 역할과 바인딩을 구성합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-22",
+        "AUX-31"
+      ]
+    },
+    "AUX-31_n3": {
+      "summary": "통신 경로 제한",
+      "explanation": "다른 팀의 워크로드 접근을 제한하고 필요한 공유 DNS와 백엔드 연결은 명시적으로 허용할 수 있습니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-22",
+        "AUX-31"
+      ]
+    },
+    "AUX-31_n4": {
+      "summary": "팀 총량·개별 기본값",
+      "explanation": "Quota가 객체 수 및 자원 합계를 제한하며 LimitRange는 개별 객체의 최소·최대나 기본값 등을 관리합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "AUX-22",
+        "AUX-31"
+      ]
+    },
+    "C3-02_backup": {
+      "summary": "운영 복구용 백업",
+      "explanation": "etcdctl snapshot save로 현재 backend의 일관된 사본을 저장할 수 있습니다. 재해 복구에는 검증된 백업과 별도의 복원 절차가 필요합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-02",
+        "AUX-25",
+        "DYN-20"
+      ]
+    },
+    "AUX-29_n5": {
+      "summary": "확장 API 요청 처리",
+      "explanation": "등록한 API 그룹과 버전의 요청을 별도 API 서버가 처리합니다. APIService로 접점을 연결하고 양쪽 인증과 TLS 신뢰를 구성합니다.",
+      "location": null,
+      "detail": null,
+      "related": [
+        "C3-01",
+        "AUX-29"
       ]
     }
   }

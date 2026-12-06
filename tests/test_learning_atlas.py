@@ -5,12 +5,15 @@ root=Path(__file__).resolve().parents[1]
 m=json.loads((root/"data.json").read_text())
 e=json.loads((root/"content/elements-v3.json").read_text())["records"]
 r=json.loads((root/"content/relationships.json").read_text())["records"]
-assert len(m["views"])==76 and len(e)==220 and set(e)==set(m["elements"])
-assert len(m["order"])==74 and set(m["archivedViews"])=={"SL-01","AUX-13"}
+assert len(m["views"])==93 and len(e)==293 and set(e)==set(m["elements"])
+assert len(m["order"])==91 and set(m["archivedViews"])=={"SL-01","AUX-13"}
 assert set(m["order"]) | set(m["archivedViews"]) == {v["id"] for v in m["views"]}
 assert all("#### 동작과 관계" in v["chapter"] and "#### 핵심 구분" in v["chapter"] for v in m["views"])
 assert all(len(x["explanation"])>=45 for x in e.values())
+views={v["id"]:v for v in m["views"]}
 for v in m["views"]:
+    assert set(v.get("related", [])) <= set(views)
+    assert set(v["refs"].split()) <= set(m["references"])
     a=v.get("edges") if v["typ"]=="graph" else v.get("steps") if v["typ"]=="sequence" else None
     if a is not None:
         assert len(a)==len(r[v["id"]])
@@ -25,16 +28,24 @@ with sync_playwright() as p:
     page.on("pageerror",lambda error:errors.append(str(error)))
     page.goto((root/"index.html").as_uri())
     page.wait_for_function("window.atlasV3 && window.atlasV3.version===3")
-    assert page.evaluate("window.atlasV3.coverage")==515
-    assert page.evaluate("window.atlasV3.elements")==220
+    assert page.evaluate("window.atlasV3.coverage")==571
+    assert page.evaluate("window.atlasV3.elements")==293
     assert not page.locator("#modal").evaluate("(e)=>e.open")
     assert page.locator(".atlas-gnb, #exp-atlas").count()==0
     assert page.evaluate("typeof window.atlasExperimental === 'undefined'")
     assert page.locator(".shell").is_visible()
     for selector in ["#by-type","#by-part"]:
         page.locator(selector).click()
-        assert page.locator("#nav .navitem").count()==74
+        assert page.locator("#nav .navitem").count()==91
         assert page.locator("#nav [data-go=SL-01], #nav [data-go=AUX-13]").count()==0
+    page.evaluate("go('C2-06')")
+    page.locator("#detail-content [data-go=AUX-17]").click()
+    assert page.evaluate("view.id")=="AUX-17"
+    assert "ConfigMap" in page.locator("#detail-content h2").inner_text()
+    assert page.locator("#detail-content a[href*=configmap]").count()==1
+    page.evaluate("go('C3-02')")
+    assert page.locator("#world [data-node=C3-02_snap], #world [data-node=C3-02_backup]").count()==2
+    page.evaluate("go('C1-01')")
     assert page.locator("#detail-content").inner_text().count("동작과 관계")==1
     assert page.locator("#detail-content").inner_text().count("핵심 구분")==1
     assert page.locator("#world [data-node=ci], #world [data-node=backup]").count()==2
@@ -62,7 +73,7 @@ with sync_playwright() as p:
       }
       return counts;
     }""")
-    assert result["views"]==76 and result["edges"]==353 and result["steps"]==162 and result["instances"]>30,result
+    assert result["views"]==93 and result["edges"]==409 and result["steps"]==162 and result["instances"]>30,result
     for id in ["C1-01","C1-02","SL-01","C2-06"]:
         page.evaluate("id=>go(id)",id)
         assert page.locator("#world svg[data-context-layout]").count()==1

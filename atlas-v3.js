@@ -13,7 +13,7 @@ const palette={A:'#235fa4',O:'#8055a8',D:'#168575',S:'#9b6522',C:'#3e7890',L:'#6
 const short={
  user:'상품 조회·주문',ops:'배포·운영',shop:'웹·API·DB 업무 처리',k8s:'앱 배치·상태 관리',reg:'실행 이미지 저장·제공',extdns:'도메인 이름 해석',extlb:'고객 연결 분산',apilb:'관리 API 연결 분산',idp:'외부 인증 토큰 발급',ci:'빌드·검증·배포 자동화',store:'영속 데이터 저장',extdb:'외부 업무 DB',monitor:'메트릭·경보',backup:'복구 사본 저장',browser:'고객 단말의 웹 프로그램',web:'웹 파일·API 요청 전달',app:'상품·주문 처리',pg:'상품·주문 데이터',redis:'선택적 캐시',api:'클러스터 상태 조회·변경',etcd:'클러스터 상태 저장',cm:'목표 상태에 맞게 조정',sched:'실행할 노드 선택',kl:'노드의 Pod 실행 관리',ct:'이미지·컨테이너 관리',shim:'태스크 실행 보조',runc:'격리된 프로세스 시작',kernel:'실제 프로세스·I/O 실행',proxy:'Service 전달 규칙 관리',cni:'Pod 주소·인터페이스 설정',felix:'노드 경로·정책 반영',calctrl:'Calico 상태 조정',rules:'커널 패킷 전달',dns:'서비스 이름 해석',updns:'외부 이름 조회',prov:'볼륨 생성 요청',attach:'노드 볼륨 연결 요청',csic:'저장소 공급·연결',csin:'노드 볼륨 사용 준비',registrar:'CSI 소켓 등록',gwc:'Gateway 설정 변환',gwd:'실제 HTTP/TLS 전달',metrics:'최근 자원 사용량 제공',ccm:'클라우드 인프라 연동',cloud:'외부 인프라 관리 API',obs:'로그·메트릭 수집',kubectl:'관리 명령을 API로 전송',
  'C3-01_auth':'요청자 신원 확인','C3-01_az':'요청 권한 검사','C3-01_ad':'변경 정책·검증','C3-01_rest':'API 요청 분기','C3-01_storage':'객체 읽기·쓰기','C3-01_watch':'변경 관측용 캐시',
- 'C3-02_rpc':'KV·Watch 요청 수신','C3-02_raft':'과반수 로그 합의','C3-02_wal':'합의 로그 디스크 기록','C3-02_mvcc':'키별 변경 버전','C3-02_back':'실제 키·값 저장','C3-02_snap':'시점 사본·로그 압축',
+ 'C3-02_rpc':'KV·Watch 요청 수신','C3-02_raft':'과반수 로그 합의','C3-02_wal':'합의 로그 디스크 기록','C3-02_mvcc':'키별 변경 버전','C3-02_back':'실제 키·값 저장','C3-02_snap':'합의 로그 유지·복구',
  'C3-03_inf':'객체 목록·변경 관측','C3-03_queue':'컨트롤러별 작업 대기','C3-03_dep':'ReplicaSet 관리','C3-03_rs':'Pod 수 조정','C3-03_end':'서비스 연결 대상 관리','C3-03_node':'Node 상태·taint 관리',
  'C3-04_obs':'Deployment·RS 관측','C3-04_plan':'교체할 복제 수 계산','C3-04_mut':'ReplicaSet 생성·조정','C3-04_status':'가용·진행 상태 계산',
  'C3-05_cache':'Pod·Node 로컬 상태','C3-05_queue':'미배정 Pod 대기','C3-05_filter':'필수 조건 검사','C3-05_score':'적격 후보 점수 평가','C3-05_reserve':'예약·승인 대기','C3-05_bind':'선택 노드 기록',
@@ -114,7 +114,7 @@ const routes=[
  {name:'PostgreSQL 영속 볼륨 경로',text:'WK-05의 DB 프로세스가 마운트된 경로에서 파일 I/O를 수행합니다. CSI Node Plugin은 볼륨 사용 준비를 담당하고 실제 읽기·쓰기는 Linux의 파일시스템 및 저장소 연결 경로가 수행합니다.',ids:['C2-05','DYN-12','AUX-07']}
 ];
 renderDetail=function(){
- let v=view,d=selected,h='',ids=continuation[v.id]||[];
+ let v=view,d=selected,h='',ids=[...(v.related||[]),...(continuation[v.id]||[])];
  if(!d){h='<span class="pill">'+esc(v.id)+'</span><h2>'+esc(v.title)+'</h2>'+overview(v)+relatedClean(ids)+sources(v);}
  else if(d.type==='node'){
   let e=E[d.key];h='<span class="pill">'+esc(types[e.kind]||e.kind)+'</span><h2>'+esc(e.name)+'</h2>'+elementInfo(d.key)+linkList(v,d.key)+relatedClean([...(relViews[d.key]||[]),...C[d.key].related.filter(id=>id!==e.drill)])+guide(v);
@@ -229,7 +229,7 @@ const stateRows={
  'DYN-09':['Service/EndpointSlice 상태 읽음','커널 규칙 구성','목적지 10.96.0.100:8080','목적지 → 선택된 Pod IP:8080','백엔드 Pod로 TCP 전달','백엔드 응답','conntrack 역변환 후 응답'],
  'DYN-10':["DNS: shop.example.test","A → 203.0.113.10","TCP/TLS → 공인 IP:443","DNAT → 10.10.1.10:443","LB → 10.10.20.14:30443","DNAT → 10.244.4.20:8443","TLS 종료 → Web Service","/api → API Service :8080","SQL 트랜잭션 :5432","DB 커밋 결과","HTTP 201","HTTP 응답","TLS 응답 패킷","NodePort 연결 응답","LB 응답","공인 IP:443 → 고객"],
  'DYN-11':['내부 Pod 패킷 생성','목적지 원격 노드 선택','외부 UDP/IP에 내부 프레임 캡슐화','목적 노드에서 터널 해제','목적 Pod IP로 전달','역방향 응답'],
- 'DYN-12':['PVC 요구사항 확인','볼륨 생성 요청','볼륨 식별자 확보','PV/PVC 연결 · 마운트 별도','필요할 때 노드 연결 대상 관측','노드 연결 요청','연결 상태 반영','kubelet이 볼륨 사용 준비','지원 시 공용 경로 준비','Pod 대상 경로 게시'],
+ 'DYN-12':['PVC 조건 확인 · WFFC는 배치 연계','토폴로지에 맞춘 볼륨 생성 요청','볼륨 식별자 확보','PV/PVC 연결 · 마운트 별도','필요할 때 노드 연결 대상 관측','노드 연결 요청','연결 상태 반영','kubelet이 볼륨 사용 준비','지원 시 공용 경로 준비','Pod 대상 경로 게시'],
  'DYN-13':['구/신 목표 3/0 · v2 템플릿으로 변경','구/신 3/0 · 롤아웃 조정 시작','구/신 3/1 · 새 RS 목표 증가','구/신 3/1 · 새 Pod 객체 생성','구/신 3/1 · 배정된 Pod 실행 준비','구/신 3/1 · Ready 관측','구/신 3/1 · Available 평가','구/신 2/1 · 기존 RS 목표 감소','구/신 2/1 · 기존 Pod 종료 진행 (반복하여 0/3 수렴)'],
  'DYN-14':['기존 Pod 삭제 요청','기존 실행 종료 진행','목표 수 부족 관측','새 UID의 대체 Pod 생성','새 노드 배정','새 컨테이너 실행 준비','대체 상태 보고'],
  'DYN-15':['정상 Lease 갱신','갱신 중단 · 즉시 판정 아님','감지 조건 충족','Node 상태와 taint 변경','퇴거 정책·시간 평가','조건 충족 Pod 삭제 요청','복제 수 부족에 따라 대체 객체 생성','정상 노드에 새 Pod 배정'],
