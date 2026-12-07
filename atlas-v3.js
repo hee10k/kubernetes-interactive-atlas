@@ -268,14 +268,19 @@ const termDefs=[
  ['targetPort','Service로 들어온 트래픽을 Pod 안의 몇 번 포트로 전달할지 지정합니다. 예: Service port 80을 컨테이너 수신 포트 8080으로 연결할 때 targetPort: 8080을 씁니다.'],
  ['PVC','필요한 저장 용량(1Gi)과 접근 모드(ReadWriteOnce)를 선언하는 요청 객체입니다.'],
  ['PV','실제 디스크 볼륨과 회수 정책(Retain/Delete)을 표현하는 클러스터 범위 API 객체입니다.'],
- ['CSI','다양한 외부 스토리지를 연결하기 위한 표준 플러그인 규약입니다. CSI 드라이버가 볼륨 생성 → 노드 Attach → /data 경로 마운트 순서로 처리합니다.'],
+ ['CSI','다양한 외부 스토리지를 연결하기 위한 표준 플러그인 규약입니다. 중앙의 CSI Controller가 볼륨 생성·노드 Attach를, 노드의 CSI Node가 포맷·마운트를 분담합니다.'],
+ ['CNI','Container Network Interface의 약자입니다. 쿠버네티스가 Pod에 가상 네트워크 인터페이스와 IP를 붙일 때 Calico·Cilium 같은 외부 네트워크 플러그인을 호출하는 표준 규격입니다.'],
+ ['Calico','CNI 표준을 구현한 대표적인 오픈소스 네트워크 플러그인입니다. 각 노드의 Pod IP 대역 할당, 노드 간 패킷 전달(VXLAN/BGP), NetworkPolicy 방화벽 규칙을 실제로 구현합니다.'],
+ ['Felix','Calico 플러그인 안에서 모든 노드마다 1개씩 실행(calico-node DaemonSet)되는 현장 에이전트입니다. API Server의 Pod·NetworkPolicy 변경을 감시해 자기 노드 Linux 커널의 라우팅 테이블과 iptables 규칙을 직접 갱신합니다.'],
+ ['kube-proxy','모든 노드에서 실행(DaemonSet)되며 API Server의 Service·EndpointSlice 변경을 감시해 Linux 커널에 Service VIP→Pod IP 변환(DNAT) 규칙을 써넣는 프로그램입니다. 실제 패킷을 직접 중계하지는 않습니다.'],
+ ['Gateway','TCP 4계층 포트만 보는 Service·L4 LB와 달리, 클러스터 입구에서 HTTPS(TLS) 암호화를 풀고 도메인 이름이나 URL 경로(/api, /)별로 내부 Service에 트래픽을 갈라주는 L7 진입점(Gateway API·Ingress)입니다.'],
  ['DNS','사람이 읽는 이름(shop-api)을 IP 주소(10.96.0.100)로 바꿔 주는 시스템입니다.'],
  ['search','/etc/resolv.conf에 들어 있는 기본 도메인 접미사 목록입니다. 예: cka-shop Namespace에서는 shop-api만 쳐도 shop-api.cka-shop.svc.cluster.local로 자동 확장됩니다.'],
  ['CIDR','IP 대역 크기를 슬래시 표기로 나타낸 것입니다. 예: 10.244.1.0/24는 256개 주소를 뜻하며, 노드마다 서로 다른 /24 대역을 나누어 Pod IP 충돌을 막습니다.'],
  ['VIP','네트워크 카드에 직접 박힌 IP가 아니라 커널 규칙이나 로드밸런서에서 논리적으로 제공하는 가상 IP(예: ClusterIP 10.96.0.100)입니다.'],
  ['127.0.0.1','자신의 네트워크 공간(루프백)만 가리키는 주소입니다. 컨테이너가 127.0.0.1에만 listen하면 같은 Pod 안 Sidecar만 붙고 다른 Pod·Service는 접속할 수 없습니다.'],
  ['0.0.0.0','Pod가 가진 모든 네트워크 인터페이스에서 요청을 받겠다는 바인딩 주소입니다. 외부·Service 트래픽을 받으려면 이 주소(또는 Pod IP)로 열어야 합니다.'],
- ['DNAT','패킷의 목적지 IP 또는 포트를 바꾸는 주소 변환입니다. 예: 커널이 Service VIP 10.96.0.100:80을 실제 Pod IP 10.244.1.10:8080으로 바꿔 전달합니다.'],
+ ['DNAT','패킷 헤더의 목적지 IP·포트를 바꾸는 주소 변환입니다. 예: 외부 방화벽이 공인 203.0.113.10:443을 내부 사설 LB 10.10.1.10:443으로 바꾸거나, 노드 커널이 Service VIP 10.96.0.100:80을 실제 Pod IP 10.244.1.10:8080으로 바꿔 전달하고 응답 시 역변환합니다.'],
  ['SNAT','패킷의 출발지 IP 주소를 바꾸는 주소 변환입니다. 예: externalTrafficPolicy: Cluster인 NodePort로 들어온 패킷을 다른 노드로 넘길 때 노드 IP로 출발지를 바꿉니다.'],
  ['conntrack','Linux 커널이 진행 중인 TCP/UDP 연결의 변환 전후 주소를 기억하는 추적 테이블입니다. 기존 연결을 역변환해 돌려주므로 기존 장기 연결은 새 백엔드가 추가돼도 바로 옮겨가지 않습니다.'],
  ['iptables','Linux 커널의 netfilter 규칙을 설정해 패킷 필터링과 NAT를 수행하는 도구입니다.'],
@@ -339,7 +344,28 @@ function linkList(v,k){
  const list=v.edges.map((r,i)=>({r,i})).filter(({r})=>r[0]===k||r[1]===k);
  return list.length?'<h3>직접 연결된 관계</h3><div class="v3-link-list">'+list.map(({r,i})=>'<button data-edge-select="'+i+'"><b>'+esc(rel(v,i).labelKo)+'</b><small>'+esc(eName(r[0]))+' → '+esc(eName(r[1]))+'</small></button>').join('')+'</div>':'';
 }
-function overview(v){let s=chapterSections(v),h='<p class="v3-explanation">'+esc(s.intro.trim()||v.summary)+'</p>';for(const [k,t] of Object.entries(s))if(k!=='intro')h+='<h3>'+esc(k)+'</h3>'+md(t);if(['AUX-04','AUX-27','DYN-08','DYN-12','DYN-20'].includes(v.id))h+='<button type="button" class="diag-inline-btn" data-diag-guide>트러블슈팅 진단 표 보기 ↗</button>';return h+terms(v.chapter);}
+const viewFaqs={
+ 'C1-01':[
+  ['외부 방화벽의 DNAT는 무엇이고 왜 필요한가요?','인터넷에는 공인 IP 입구 하나(203.0.113.10:443)만 공개하고 실제 내부 로드밸런서와 서버들은 외부에서 직접 접근할 수 없는 사설 IP 대역에 숨겨 보호하기 위한 목적지 주소 변환 기술입니다. 방화벽이 패킷 헤더의 목적지 IP를 사설 L4 LB(10.10.1.10:443)로 덮어써 전달하고 변환 기록을 상태 테이블에 남겨 두었다가, 응답이 나갈 때 출발지를 다시 공인 IP로 되돌립니다(클러스터 내부에서도 Service VIP를 실제 Pod IP로 바꿀 때 같은 DNAT 원리를 씁니다).','find','C1-01|edgefw','외부 방화벽']
+ ],
+ 'C2-01':[
+  ['Calico는 기본 내장 프로그램인가요, 왜 필요한가요?','쿠버네티스 기본 내장 프로그램이 아니라 표준 네트워크 규격(CNI)에 맞춰 별도로 설치하는 대표적인 네트워크 플러그인 제품입니다(환경에 따라 Cilium·Flannel 등으로 대체 가능). 서로 다른 노드에 떠 있는 Pod끼리 고유 IP로 통신하게 해 주고 NetworkPolicy 방화벽 규칙을 실제로 구현합니다.','find','C2-01|felix','Calico Felix'],
+  ['Felix는 Calico와 어떤 관계인가요?','Calico 제품군 안에서 모든 노드마다 1개씩 실행(calico-node DaemonSet)되는 현장 에이전트 프로그램입니다. kube-apiserver에서 Pod 위치와 NetworkPolicy 변경을 감시해 자기 노드 Linux 커널의 라우팅 경로와 iptables 필터를 갱신하며, 실제 고객 패킷은 Felix를 거치지 않고 커널이 바로 전달합니다.','find','C2-01|felix','Calico Felix'],
+  ['kube-proxy는 패킷을 직접 중계하는 프록시 서버인가요?','이름과 달리 패킷을 받아 중계하지 않고, 모든 노드에서 Linux 커널에 Service 주소 변환(DNAT) 규칙만 써넣는 관리 데몬입니다. Service VIP(예: 10.96.0.100:80)와 정상 Pod 목록(EndpointSlice)을 읽어 커널 iptables/nftables를 갱신해 두면, 실제 패킷 변환과 전달은 커널이 직접 수행합니다.','find','C2-01|proxy','kube-proxy'],
+  ['CSI controller driver와 CSI node driver는 서로 어떤 관계인가요?','같은 스토리지 제조사(예: AWS EBS CSI, Ceph CSI)가 한 세트로 제공하는 중앙 관리자(Deployment)와 노드 현장 작업자(DaemonSet)입니다. 중앙의 CSI Controller가 스토리지 API를 원격 호출해 디스크를 만들고 노드에 꽂아 주면(Attach), 그 노드의 CSI Node가 kubelet 요청을 받아 디스크를 포맷하고 Pod 경로(/data)에 마운트합니다.','find','C2-01|csic','CSI Controller'],
+  ['노드에 볼륨을 연결(Attach)하는 작업은 언제, 누가 하나요?','PVC를 만든 시점이 아니라 그 PVC를 쓰는 Pod가 Scheduler에 의해 특정 노드(예: WK-05)에 배정된 직후에 실행됩니다. kube-controller-manager가 VolumeAttachment 객체를 기록하면 중앙의 CSI Controller Pod(external-attacher + CSI Controller driver)가 스토리지 API를 호출해 해당 노드에 디스크를 장착합니다(단, NFS 같은 공유 파일 스토리지는 Attach 단계 없이 노드에서 바로 마운트합니다).','go','C2-05','C2-05 스토리지 구조'],
+  ['Storage backend에는 어떤 종류가 있고 데이터는 어떻게 오가나요?','① 노드 1대에 가상 디스크로 꽂아 포맷해 쓰는 블록 스토리지(AWS EBS·Ceph RBD, 주로 RWO), ② 여러 노드가 네트워크 폴더로 동시 마운트하는 공유 파일 스토리지(NFS·EFS, RWX 가능), ③ 특정 노드 디스크를 직접 쓰는 로컬 스토리지(hostPath·Local PV) 세 가지가 대표적입니다. CSI 드라이버는 초기 연결·마운트 때만 관여하며, 이후 DB의 실제 파일 읽기·쓰기는 노드 Linux 커널이 Storage backend와 직접 수행합니다.','find','C2-01|store','Storage backend'],
+  ['Service와 외부 LB가 있는데 Gateway는 언제, 왜 필요한가요?','Service와 L4 LB는 IP와 포트 번호(TCP 4계층)만 보므로, 공인 IP 하나로 들어온 요청을 도메인(shop.example.com vs admin.example.com)이나 URL 경로(/api vs /)별로 다른 앱에 갈라주거나 HTTPS(TLS) 암호화를 풀지 못합니다. 이 외부 HTTP/HTTPS(7계층) 도메인·경로 분기와 TLS 종료가 필요할 때 입구에 Gateway(또는 Ingress)를 두며, 클러스터 내부 Pod 간 통신에는 필요하지 않습니다.','find','C2-01|gwd','Gateway Proxy'],
+  ['Gateway Controller는 왜 kube-apiserver와 연결되나요?','운영자가 프록시 설정 파일을 직접 수정하는 대신 Gateway·HTTPRoute YAML과 TLS 인증서(Secret)를 kubectl로 kube-apiserver에 등록하기 때문입니다. Gateway Controller는 kube-apiserver를 감시(Watch)해 이 규칙과 백엔드 EndpointSlice를 읽어 Gateway Proxy에 적용할 뿐이며, 고객의 실제 HTTP 트래픽은 Gateway Proxy로만 흐릅니다.','find','C2-01|gwc','Gateway Controller']
+ ]
+};
+function faqPanel(id){
+ const list=viewFaqs[id];if(!list)return '';
+ return '<details class="l2-guide v3-faq"><summary>자주 묻는 핵심 질문 ('+list.length+'개)</summary><dl>'+
+  list.map(([q,a,act,target,btn])=>'<dt><span>'+esc(q)+'</span>'+(act?'<button type="button" data-'+act+'="'+esc(target)+'">'+esc(btn)+' →</button>':'')+'</dt><dd>'+esc(a)+'</dd>').join('')+
+  '</dl></details>';
+}
+function overview(v){let s=chapterSections(v),h='<p class="v3-explanation">'+esc(s.intro.trim()||v.summary)+'</p>';for(const [k,t] of Object.entries(s))if(k!=='intro')h+='<h3>'+esc(k)+'</h3>'+md(t);if(['AUX-04','AUX-27','DYN-08','DYN-12','DYN-20'].includes(v.id))h+='<button type="button" class="diag-inline-btn" data-diag-guide>트러블슈팅 진단 표 보기 ↗</button>';return h+faqPanel(v.id)+terms(v.chapter);}
 function sources(v){return '<details class="l2-guide"><summary>공식 참고 자료</summary>'+references(v)+'</details>';}
 function guide(v){return '<details class="l2-guide"><summary>전체 도식 해설 · '+v.id+'</summary>'+overview(v)+sources(v)+'</details>';}
 function relatedClean(ids){let a=[...new Set(ids.map(id=>M.archivedViews?.[id]||id))].filter(id=>V[id]&&id!==view.id);return a.length?'<h3>이어서 볼 구조</h3>'+related(a.slice(0,8)):'';}
@@ -498,7 +524,7 @@ function renderState(){
 const baseSetStep=B.step;
 results=function(q){
  let s=q.toLowerCase().trim();if(!s){$('results').innerHTML='<h3>추천 시작점</h3><button class="result" data-cka="DYN-03"><b>CKA 첫 실습 시작</b><small>DYN-03 · 첫 배포부터 순서대로 실습하기</small></button><button class="result" data-prep-guide><b>실습 환경 준비·셸·정리 가이드</b><small>로컬 kind 클러스터, 셸 기호, 정리 범위 안내</small></button><button class="result" data-diag-guide><b>CKA 트러블슈팅 진단 표</b><small>증상별 원인 좁히기 (DNS·Service·PVC·노드)</small></button>'+['DEP-01','C1-01','C2-01','AUX-03','DEP-09'].map(id=>'<button class="result" data-go="'+id+'">'+id+' · '+esc(V[id].title)+'</button>').join('');return;}
- const aliases={파드:'pod',포드:'pod',스케줄러:'scheduler',컨트롤러:'controller',노드:'node',서비스:'service',컨테이너:'container',볼륨:'volume',디플로이먼트:'deployment',네임스페이스:'namespace',쿠버네티스:'kubernetes',이티씨디:'etcd',인증서:'x509',권한:'rbac',백업:'snapshot',스냅샷:'snapshot',복구:'restore',업그레이드:'upgrade',포트:'targetport',로그:'logs',방화벽:'networkpolicy',자동확장:'hpa',용량:'pvc',스케줄링:'taint',종료:'oomkilled',리소스:'request',접속:'service',도메인:'dns',스왑:'swap',스테이트풀셋:'statefulset',정리:'cleanup'};
+ const aliases={파드:'pod',포드:'pod',스케줄러:'scheduler',컨트롤러:'controller',노드:'node',서비스:'service',컨테이너:'container',볼륨:'volume',디플로이먼트:'deployment',네임스페이스:'namespace',쿠버네티스:'kubernetes',이티씨디:'etcd',인증서:'x509',권한:'rbac',백업:'snapshot',스냅샷:'snapshot',복구:'restore',업그레이드:'upgrade',포트:'targetport',로그:'logs',방화벽:'networkpolicy',자동확장:'hpa',용량:'pvc',스케줄링:'taint',종료:'oomkilled',리소스:'request',접속:'service',도메인:'dns',스왑:'swap',스테이트풀셋:'statefulset',정리:'cleanup',칼리코:'calico',펠릭스:'felix',큐브프록시:'kube-proxy',게이트웨이:'gateway',스토리지:'csi',네트워크플러그인:'cni'};
  s=aliases[s]||s;let result=[];
  if(['준비','클러스터','kind','minikube','cleanup','정리','셸','리눅스'].some(k=>k.includes(s)||s.includes(k))){
   result.push({score:78,html:'<button class="result" data-prep-guide><b>실습 환경 준비·셸 기초·정리 가이드</b><small>kind 클러스터, 셸 기호, 클러스터 범위 정리 안내</small></button>'});
@@ -515,7 +541,7 @@ results=function(q){
  if(['진단','트러블슈팅','장애','실패','pending','service','pvc'].some(k=>k.includes(s)||s.includes(k))){
   result.push({score:75,html:'<button class="result" data-diag-guide><b>CKA 트러블슈팅 진단 표</b><small>증상별 원인 좁히기 (DNS·Service·PVC·노드)</small></button>'});
  }
- for(const [k,e] of Object.entries(E)){let name=e.name.toLowerCase(),desc=(e.ko+' '+e.desc).toLowerCase(),score=name===s?100:name.startsWith(s)?80:name.includes(s)?65:desc.includes(s)?20:0;if(!score)continue;let id=M.nav[k]&&V[M.nav[k]]?.nodes.includes(k)?M.nav[k]:matchingViews(k)[0];if(id)result.push({score,html:'<button class="result" data-find="'+id+'|'+esc(k)+'"><b>'+esc(e.name)+'</b><small>'+esc(e.ko)+' · '+id+'</small></button>'});}
+ for(const [k,e] of Object.entries(E)){let name=e.name.toLowerCase(),desc=(e.ko+' '+e.desc).toLowerCase(),score=name===s?100:name.startsWith(s)?80:name.includes(s)?65:desc.includes(s)?20:0;if(!score)continue;let id=M.nav[k]&&V[M.nav[k]]?.nodes?.includes(k)?M.nav[k]:matchingViews(k)[0];if(id)result.push({score,html:'<button class="result" data-find="'+id+'|'+esc(k)+'"><b>'+esc(e.name)+'</b><small>'+esc(e.ko)+' · '+id+'</small></button>'});}
  for(const v of M.views.filter(v=>!M.archivedViews?.[v.id])){let title=(v.id+' '+v.title).toLowerCase(),score=v.id.toLowerCase()===s?100:title.includes(s)?65:v.chapter.toLowerCase().includes(s)?10:0;if(score)result.push({score,html:'<button class="result" data-go="'+v.id+'"><b>'+v.id+' · '+esc(v.title)+'</b><small>다이어그램 · '+esc(v.summary)+'</small></button>'});}
  for(const v of M.views.filter(v=>!M.archivedViews?.[v.id])){for(const [i,r] of (R[v.id]||[]).entries()){if(r.label.toLowerCase().includes(s))result.push({score:30,html:'<button class="result" data-l2-find-relation="'+v.id+'|'+i+'"><b>'+esc(r.label)+'</b><small>관계 · '+v.id+' · '+esc(r.explanation)+'</small></button>'});}}
  result.sort((a,b)=>b.score-a.score);$('results').innerHTML=result.slice(0,60).map(x=>x.html).join('')||'<p>일치하는 항목이 없습니다.</p>';

@@ -31,7 +31,7 @@
         "labelKo": "접근 제어 · NAT",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "explanation": "외부 방화벽이 접근 정책을 적용하고 기준 구성에서 공개 주소를 외부 L4 LB의 사설 주소로 DNAT합니다."
+        "explanation": "외부 방화벽이 허용된 포트(443)만 통과시키고, 패킷의 목적지 주소를 공인 IP(203.0.113.10:443)에서 내부 사설 L4 LB 주소(10.10.1.10:443)로 덮어써 전달합니다(DNAT). 동시에 상태 테이블에 변환 기록을 남겨 두어 응답 패킷이 나갈 때 출발지 주소를 다시 공인 IP로 되돌립니다."
       },
       {
         "id": "C1-01:3",
@@ -41,7 +41,7 @@
         "labelKo": "서비스 진입",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "explanation": "외부 L4 LB가 노드의 NodePort로 연결을 보내고 Linux 데이터 경로가 내부 Gateway Pod에 전달합니다. 실제 주소와 포트는 C1-02와 DEP-13에 표시합니다."
+        "explanation": "사설 L4 LB는 TCP 4계층 포트만 보고 워커 노드의 NodePort(예: 10.10.20.14:30443)로 연결을 넘기고, 노드 커널이 이를 Gateway Proxy Pod로 전달합니다. L4 LB는 도메인이나 URL 경로를 읽지 못하므로 L7 분기가 필요할 때 뒤에 Gateway를 둡니다."
       },
       {
         "id": "C1-01:4",
@@ -51,7 +51,7 @@
         "labelKo": "HTTP 라우팅",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "explanation": "기준 예시에서 Gateway가 TLS를 종료하고 Web Service를 통해 쇼핑몰 Nginx로 요청을 전달합니다."
+        "explanation": "Gateway Proxy가 HTTPS 암호화(TLS)를 풀고 도메인·URL 경로(예: / → Web Service, /api → API Service)를 읽어 알맞은 내부 쇼핑몰 Pod로 HTTP 요청을 분기합니다."
       },
       {
         "id": "C1-01:5",
@@ -111,7 +111,7 @@
         "labelKo": "영속 볼륨 I/O",
         "kind": "저장·합의",
         "kindCode": "S",
-        "explanation": "클러스터 내부의 PostgreSQL Pod가 영속 볼륨을 사용합니다. 실제 백엔드는 클러스터 외부일 수 있습니다. CSI의 볼륨 공급·연결과 실제 파일 I/O는 별개입니다."
+        "explanation": "클러스터 내부 PostgreSQL Pod가 마운트된 영속 볼륨(블록 디스크 또는 네트워크 파일 스토리지)에 데이터를 읽고 씁니다. CSI 드라이버는 처음 볼륨을 연결·마운트할 때만 관여하며, 이후 실제 데이터 I/O는 노드의 Linux 커널이 Storage backend와 직접 수행합니다."
       },
       {
         "id": "C1-01:11",
@@ -454,7 +454,7 @@
         "source": "proxy",
         "target": "api",
         "label": "Watch Services / EndpointSlices",
-        "explanation": "kube-proxy가 Service와 EndpointSlice를 읽어 커널 전달 규칙을 갱신합니다.",
+        "explanation": "kube-proxy가 API Server에서 Service와 정상 백엔드 목록(EndpointSlice) 변경을 감시해 노드 커널의 iptables/nftables DNAT 규칙을 갱신합니다. 실제 앱 패킷은 kube-proxy 프로세스를 통과하지 않고 커널이 직접 전달합니다.",
         "kind": "상태 관측",
         "kindCode": "O",
         "labelKo": "Service·대상 관측"
@@ -464,7 +464,7 @@
         "source": "felix",
         "target": "api",
         "label": "Watch network state",
-        "explanation": "Felix가 네트워크 정책과 엔드포인트 상태를 관측합니다.",
+        "explanation": "Calico CNI의 노드 에이전트인 Felix가 API Server에서 Pod IP 위치와 NetworkPolicy 변경을 감시해 자기 노드 커널의 라우팅 경로와 방화벽 필터를 갱신합니다. 실제 Pod 간 패킷은 Felix를 거치지 않고 커널이 바로 전달합니다.",
         "kind": "상태 관측",
         "kindCode": "O",
         "labelKo": "네트워크 상태 관측"
@@ -494,7 +494,7 @@
         "source": "csic",
         "target": "store",
         "label": "Manage volumes [driver API]",
-        "explanation": "CSI Controller가 저장소 백엔드에 볼륨 생성·연결을 요청합니다. 연결 필요 여부는 구현에 따릅니다.",
+        "explanation": "클러스터 중앙의 CSI Controller 드라이버가 외부 스토리지 API를 호출해 볼륨을 생성(PVC 생성 시점)하고, Pod가 특정 노드에 스케줄링된 직후 VolumeAttachment 요청에 따라 해당 노드에 디스크를 원격 장착(Attach)합니다.",
         "kind": "저장·합의",
         "kindCode": "S",
         "labelKo": "볼륨 관리"
@@ -504,7 +504,7 @@
         "source": "kl",
         "target": "csin",
         "label": "CSI [gRPC]",
-        "explanation": "kubelet이 CSI 노드 소켓으로 볼륨 준비와 게시를 요청합니다.",
+        "explanation": "CSI Controller가 배정 노드에 디스크 연결(Attach)을 마치면, 그 노드의 kubelet이 로컬 소켓으로 같은 노드의 CSI Node 드라이버를 호출해 파일시스템 포맷과 Pod 디렉터리 마운트를 수행합니다(NFS 등 공유 파일 스토리지는 Attach 없이 바로 마운트).",
         "kind": "실행·설정",
         "kindCode": "C",
         "labelKo": "노드 볼륨 준비"
@@ -514,7 +514,7 @@
         "source": "gwc",
         "target": "api",
         "label": "Watch routes",
-        "explanation": "Gateway Controller가 Gateway와 Route 등 관련 객체 변경을 읽습니다.",
+        "explanation": "운영자가 kubectl로 등록한 Gateway·HTTPRoute 라우팅 규칙과 TLS Secret, 백엔드 EndpointSlice가 API Server에 저장되어 있으므로 Gateway Controller가 이를 감시(Watch)해 읽어 옵니다. 고객의 실제 HTTP 트래픽이 API Server로 흐르는 선이 아닙니다.",
         "kind": "상태 관측",
         "kindCode": "O",
         "labelKo": "Gateway 설정 관측"
@@ -524,7 +524,7 @@
         "source": "gwc",
         "target": "gwd",
         "label": "Configure proxy [implementation API]",
-        "explanation": "Gateway Controller가 구현체별 방식으로 실제 프록시 설정을 갱신합니다.",
+        "explanation": "Gateway Controller가 API Server에서 읽은 선언형 도메인·경로 규칙을 실제 트래픽 처리용 Gateway Proxy(Envoy/Nginx Pod)의 실행 설정으로 번역해 반영합니다. 외부 고객 요청은 이 Gateway Proxy만 통과합니다.",
         "kind": "실행·설정",
         "kindCode": "C",
         "labelKo": "프록시 설정 적용"

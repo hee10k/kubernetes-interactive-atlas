@@ -10,6 +10,8 @@ assert len(m["order"])==68 and len(m["archivedViews"])==25 and {"SL-01","AUX-13"
 assert set(m["order"]) | set(m["archivedViews"]) == {v["id"] for v in m["views"]}
 assert all("#### 동작과 관계" in v["chapter"] and "#### 핵심 구분" in v["chapter"] for v in m["views"])
 assert all(len(x["explanation"])>=45 for x in e.values())
+assert all(v.get("drill") not in m["archivedViews"] for v in m["elements"].values())
+assert all(v not in m["archivedViews"] for v in m["nav"].values())
 views={v["id"]:v for v in m["views"]}
 for v in m["views"]:
     assert set(v.get("related", [])) <= set(views)
@@ -197,6 +199,27 @@ with sync_playwright() as p:
     page.locator("#modal-close").click()
     page.locator("#cka-reset").click()
     assert page.locator("#nav .cka-done").count()==0
+    page.evaluate("go('C1-01')")
+    assert page.locator("#detail-content .v3-faq dt").count()==1
+    assert "DNAT" in page.locator("#detail-content .v3-terms").text_content()
+    page.locator("#detail-content .v3-faq summary").click()
+    page.locator("#detail-content .v3-faq [data-find='C1-01|edgefw']").click()
+    assert page.evaluate("selected.key")=="edgefw"
+    assert page.locator("#detail-content > .v3-contrast").count()==1
+    page.evaluate("go('C2-01')")
+    assert page.locator("#detail-content .v3-faq dt").count()==8
+    for term in ["CNI","Calico","Felix","kube-proxy","Gateway"]:
+        assert term in page.locator("#detail-content .v3-terms").text_content()
+    for node_key in ["felix","proxy","csic","csin","store","gwc","gwd"]:
+        page.evaluate("k=>select({type:'node',key:k})",node_key)
+        assert page.locator("#detail-content > .v3-contrast").count()==1
+    page.evaluate("select({type:'node',key:'csic'})")
+    page.locator("#detail-content [data-drill]").first.click()
+    assert page.evaluate("view.id")=="C2-05"
+    page.locator("#search-open").click()
+    page.locator("#query").fill("칼리코")
+    assert page.locator("#results [data-term-modal='Calico']").count()==1
+    page.locator("#modal-close").click()
     assert not errors,errors
     print(json.dumps(result,ensure_ascii=False))
     browser.close()
