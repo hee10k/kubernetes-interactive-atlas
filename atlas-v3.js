@@ -3,6 +3,50 @@
 'use strict';
 const C=JSON.parse($('element-data').textContent).records;
 const R=JSON.parse($('relationship-data').textContent).records;
+const labs=JSON.parse($('cka-data').textContent);
+const labByView=Object.fromEntries(labs.map(lab=>[lab.view,lab]));
+ckaOrder=labs.map(lab=>lab.view);
+const completedLabs=new Set(readStore('cka-completed',[]));
+const labButton=(id,label)=>'<button data-cka="'+id+'">'+esc(label)+'</button>';
+function labPanel(id){
+ const lab=labByView[id];
+ if(!lab)return '';
+ const next=labs[labs.indexOf(lab)+1];
+ const files=Object.entries(lab.files||{}).map(([name,content])=>
+  '<details><summary>'+esc(name)+'</summary><pre tabindex="0"><code>'+esc(content)+'</code></pre></details>').join('');
+ return '<details class="l2-guide cka-lab"><summary>CKA 실습 · '+esc(lab.title)+'</summary>'+
+  '<h3>시작 상태</h3><p>'+esc(lab.start)+'</p><h3>과제</h3><p>'+esc(lab.task)+'</p>'+
+  '<h3>성공 조건</h3><p>'+esc(lab.success)+'</p>'+files+
+  '<details><summary>실행 명령과 해설</summary><pre tabindex="0"><code>'+esc(lab.commands)+'</code></pre><p>'+esc(lab.answer)+'</p></details>'+
+  '<p><a href="'+esc(lab.docs)+'" target="_blank" rel="noopener">실습 공식 문서 ↗</a></p>'+
+  '<label class="cka-complete"><input type="checkbox" data-cka-complete="'+id+'" '+(completedLabs.has(id)?'checked':'')+'> 성공 조건을 직접 확인함</label>'+
+  '<div class="related">'+(next?labButton(next.view,'다음 실습 · '+next.title):'')+
+  lab.next.map(viewId=>labByView[viewId]?labButton(viewId,titleFor(viewId)):'<button data-go="'+viewId+'">'+esc(titleFor(viewId))+'</button>').join('')+
+  '</div></details>';
+}
+function openLab(id){
+ if(!labByView[id])return;
+ $('modal').close();
+ $('by-part').click();
+ go(id);
+ shell.classList.remove('hide-detail','maximized');
+ const panel=document.querySelector('.cka-lab');
+ panel.open=true;
+ panel.querySelector('summary').focus();
+ panel.scrollIntoView({block:'nearest'});
+}
+$('cka-start').onclick=()=>openLab(labs.find(lab=>!completedLabs.has(lab.view))?.view||labs[0].view);
+document.addEventListener('change',event=>{
+ const box=event.target;
+ const id=box.dataset.ckaComplete;
+ if(!labByView[id])return;
+ if(box.checked)completedLabs.add(id);else completedLabs.delete(id);
+ save('cka-completed',[...completedLabs]);
+});
+document.addEventListener('click',event=>{
+ const button=event.target.closest('button[data-cka]');
+ if(button)openLab(button.dataset.cka);
+});
 const B={diagram:renderDiagram,detail:renderDetail,header:renderHeader,go,record,select,step:setStep,relation:relationKo,fit,parent,drill};
 let drillStack=[];
 const titleFor=id=>V[id]?.title||id;
@@ -115,7 +159,7 @@ const routes=[
 ];
 renderDetail=function(){
  let v=view,d=selected,h='',ids=[...(v.related||[]),...(continuation[v.id]||[])];
- if(!d){h='<span class="pill">'+esc(v.id)+'</span><h2>'+esc(v.title)+'</h2>'+overview(v)+relatedClean(ids)+sources(v);}
+ if(!d){h='<span class="pill">'+esc(v.id)+'</span><h2>'+esc(v.title)+'</h2>'+labPanel(v.id)+overview(v)+relatedClean(ids)+sources(v);}
  else if(d.type==='node'){
   let e=E[d.key];h='<span class="pill">'+esc(types[e.kind]||e.kind)+'</span><h2>'+esc(e.name)+'</h2>'+elementInfo(d.key)+linkList(v,d.key)+relatedClean([...(relViews[d.key]||[]),...C[d.key].related.filter(id=>id!==e.drill)])+guide(v);
  }else if(d.type==='edge'||d.type==='step'){
@@ -136,7 +180,7 @@ renderDetail=function(){
  }else if(d.type==='route'&&v.id==='DEP-09'&&routes[+d.key]){
   let r=routes[+d.key];h='<span class="pill">실행 배치의 연결 경로</span><h2>'+esc(r.name)+'</h2><p>'+esc(r.text)+'</p>'+relatedClean(r.ids)+guide(v);
  }else h='<h2>인프라 연결</h2><p>'+esc(v.extra||v.summary)+'</p>'+guide(v);
- $('detail-content').innerHTML=h;$('detail-content').setAttribute('aria-live','polite');
+ $('detail-content').innerHTML=h+(d?labPanel(v.id):'');$('detail-content').setAttribute('aria-live','polite');
 };
 const NS='http://www.w3.org/2000/svg';
 function textFit(t,width){
@@ -249,6 +293,11 @@ results=function(q){
  let s=q.toLowerCase().trim();if(!s){$('results').innerHTML='<h3>추천 시작점</h3>'+['DEP-01','C1-01','C2-01','AUX-03','DEP-09'].map(id=>'<button class="result" data-go="'+id+'">'+id+' · '+esc(V[id].title)+'</button>').join('');return;}
  const aliases={파드:'pod',포드:'pod',스케줄러:'scheduler',컨트롤러:'controller',노드:'node',서비스:'service',컨테이너:'container',볼륨:'volume',디플로이먼트:'deployment',네임스페이스:'namespace',쿠버네티스:'kubernetes',이티씨디:'etcd'};
  s=aliases[s]||s;let result=[];
+ for(const lab of labs){
+  if([lab.title,lab.task,lab.answer,lab.commands].some(text=>text.toLowerCase().includes(s))){
+   result.push({score:lab.title.toLowerCase().includes(s)?90:35,html:'<button class="result" data-cka="'+lab.view+'"><b>'+esc(lab.title)+'</b><small>CKA 실습 · '+lab.view+'</small></button>'});
+  }
+ }
  for(const [k,e] of Object.entries(E)){let name=e.name.toLowerCase(),desc=(e.ko+' '+e.desc).toLowerCase(),score=name===s?100:name.startsWith(s)?80:name.includes(s)?65:desc.includes(s)?20:0;if(!score)continue;let id=M.nav[k]&&V[M.nav[k]]?.nodes.includes(k)?M.nav[k]:matchingViews(k)[0];if(id)result.push({score,html:'<button class="result" data-find="'+id+'|'+esc(k)+'"><b>'+esc(e.name)+'</b><small>'+esc(e.ko)+' · '+id+'</small></button>'});}
  for(const v of M.views.filter(v=>!M.archivedViews?.[v.id])){let title=(v.id+' '+v.title).toLowerCase(),score=v.id.toLowerCase()===s?100:title.includes(s)?65:v.chapter.toLowerCase().includes(s)?10:0;if(score)result.push({score,html:'<button class="result" data-go="'+v.id+'"><b>'+v.id+' · '+esc(v.title)+'</b><small>다이어그램 · '+esc(v.summary)+'</small></button>'});}
  for(const v of M.views.filter(v=>!M.archivedViews?.[v.id])){for(const [i,r] of (R[v.id]||[]).entries()){if(r.label.toLowerCase().includes(s))result.push({score:30,html:'<button class="result" data-l2-find-relation="'+v.id+'|'+i+'"><b>'+esc(r.label)+'</b><small>관계 · '+v.id+' · '+esc(r.explanation)+'</small></button>'});}}
@@ -288,7 +337,7 @@ $('fault')?.remove();
 $('help').onclick=()=>modal('지도 사용법','<p>휠·핀치로 확대, 드래그로 이동합니다. 항목이나 연결선을 선택하면 해설이 열립니다. + 표시 항목을 더블클릭하거나 연속 확대하면 내부 구조를 탐색합니다.</p><p>동작 도식은 기존 재생 컨트롤에서 단계별로 읽습니다. 원본 도식은 저장소의 데이터에 보존되어 있습니다.</p>');
 const initial=restoreHash(initialAtlasHash);
 if(initial)go(initial.id,{selected:initial.selected,step:initial.step});
-else {renderHeader();renderDiagram();applySelection();renderDetail();syncHash();}
+else {renderNav();renderHeader();renderDiagram();applySelection();renderDetail();syncHash();}
 renderState();
 window.addEventListener('hashchange',()=>{let h=restoreHash();if(h)go(h.id,{selected:h.selected,step:h.step})});
 window.atlasV3={version:3,coverage:Object.values(R).reduce((n,x)=>n+x.length,0),elements:Object.keys(C).length};

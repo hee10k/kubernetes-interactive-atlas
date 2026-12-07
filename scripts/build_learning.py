@@ -17,6 +17,6 @@ html=read("template.html")
 for marker,value in [("/*STYLE*/",read("style.css")+"\n"+read("atlas-v3.css")+("\n"+read("atlas-experimental.css") if args.experimental else "")),("/*DATA*/",safe_json("data.json")),("/*APP*/",read("app.js"))]:
     if html.count(marker)!=1: raise ValueError("invalid template marker: "+marker)
     html=html.replace(marker,value,1)
-html=html.replace("</body>",script("element-data","content/elements-v3.json")+script("relationship-data","content/relationships.json")+"<script>"+read("atlas-v3.js")+"</script>"+("<script>"+read("atlas-experimental.js")+"</script>" if args.experimental else "")+"</body>",1)
+html=html.replace("</body>",script("cka-data","content/cka.json")+script("element-data","content/elements-v3.json")+script("relationship-data","content/relationships.json")+"<script>"+read("atlas-v3.js")+"</script>"+("<script>"+read("atlas-experimental.js")+"</script>" if args.experimental else "")+"</body>",1)
 (root/"index.html").write_text(html,encoding="utf-8")
 print("Generated Atlas classic + experimental index.html" if args.experimental else "Generated classic Atlas index.html")

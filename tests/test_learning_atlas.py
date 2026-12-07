@@ -125,6 +125,20 @@ with sync_playwright() as p:
     mobile.evaluate("select({type:'node',key:'k8s'})")
     assert mobile.locator("#details").is_visible()
     assert mobile.locator("#details").bounding_box()["height"]<500
+    page.locator("#cka-start").click()
+    assert page.evaluate("view.id")=="DYN-03"
+    assert page.locator(".cka-lab[open]").is_visible()
+    page.locator(".cka-lab summary").filter(has_text="shop.yaml").click()
+    assert "kind: Deployment" in page.locator(".cka-lab pre:visible").first.inner_text()
+    page.locator("[data-cka-complete]").check()
+    page.reload()
+    page.locator("#cka-start").click()
+    assert page.evaluate("view.id")=="AUX-04"
+    page.locator("#search-open").click()
+    page.locator("#query").fill("Kustomize")
+    page.locator("#results [data-cka=C2-07]").click()
+    assert page.locator(".cka-lab[open]").is_visible()
+    assert page.evaluate("view.id")=="C2-07"
     assert not errors,errors
     print(json.dumps(result,ensure_ascii=False))
     browser.close()
