@@ -28,6 +28,13 @@
 .cka-copy{position:absolute;top:6px;right:6px;font-size:11px;padding:3px 8px;background:var(--bg);border-radius:5px}
 .diag-inline-btn{font-size:12px;margin:4px 0 8px}
 @media(max-width:720px){.brand small{display:none}#cka-start,#diag-open{font-size:11px;padding:5px 7px}}
+.navitem .cka-env{font-size:9px;color:var(--muted);background:var(--bg);border:1px solid var(--line);padding:1px 4px;border-radius:4px;white-space:nowrap;align-self:center}
+.cka-sim{margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:7px;background:var(--panel)}
+.cka-sim-row{display:flex;flex-direction:column;gap:4px;margin:7px 0;font-size:12px}
+.cka-sim-row select{padding:5px 7px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink)}
+.cka-sim-out{margin-top:8px}
+.cka-sim-out.ok{border-color:#168575;background:#e8f5ef;color:#14283c}
+.cka-sim-out.bad{border-color:#d74b4b;background:#fdecec;color:#14283c}
 .navitem .cka-done{font-size:10px;color:var(--accent);background:var(--tint);padding:1px 5px;border-radius:4px;margin-left:auto;white-space:nowrap}
 .navitem .cka-done+.done{margin-left:3px}
 .cka-quiz{margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:7px;background:var(--panel)}

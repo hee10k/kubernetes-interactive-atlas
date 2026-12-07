@@ -138,11 +138,23 @@ with sync_playwright() as p:
     page.reload()
     page.locator("#cka-start").click()
     assert page.evaluate("view.id")=="AUX-04"
+    assert "가상 접점" in page.locator("#world [data-node=AUX-04_svc]").text_content()
+    assert page.locator("#nav [data-go=DYN-03] .cka-env").inner_text()=="1노드"
+    assert page.locator("#nav [data-go=DYN-20] .cka-env").inner_text()=="VM·SSH"
     assert "targetPort" in page.locator("#detail-content").inner_text()
     assert page.locator("#detail-content .v3-terms").count()>=1
     assert page.locator("#detail-content [data-go=DYN-07], #detail-content [data-go=C3-08]").count()==2
     page.locator("[data-cka-quiz='AUX-04:1']").click()
     assert "정답입니다" in page.locator(".cka-quiz-why").inner_text()
+    page.locator("[data-cka-sim='AUX-04']").click()
+    assert "Connection refused" in page.locator(".cka-sim-out").inner_text()
+    page.locator(".cka-sim select[data-sim-field='0']").select_option("shop-api")
+    page.locator(".cka-sim select[data-sim-field='1']").select_option("80")
+    page.locator("[data-cka-sim='AUX-04']").click()
+    assert "200 OK" in page.locator(".cka-sim-out").inner_text()
+    page.locator(".cka-lab [data-prep-guide]").click()
+    assert "kind create cluster" in page.locator("#modal-body").inner_text()
+    page.locator("#modal-close").click()
     page.locator(".diag-inline-btn").click()
     assert page.locator("#modal[open]").is_visible()
     assert page.locator("#modal .diag-table").count()>=3
@@ -165,6 +177,8 @@ with sync_playwright() as p:
     assert page.locator("#results [data-cka=AUX-28]").count()==1
     page.locator("#query").fill("Headless")
     assert page.locator("#results [data-cka=AUX-19]").count()==1
+    page.locator("#query").fill("StatefulSet")
+    assert page.locator("#results [data-cka=AUX-15]").count()==1
     page.locator("#query").fill("PV")
     page.locator("#results [data-term-modal='PV']").click()
     assert page.locator("#modal [data-go=C3-08]").count()==0

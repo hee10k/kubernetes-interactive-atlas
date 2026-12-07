@@ -6,6 +6,7 @@ const R=JSON.parse($('relationship-data').textContent).records;
 const labs=JSON.parse($('cka-data').textContent);
 const labByView=Object.fromEntries(labs.map(lab=>[lab.view,lab]));
 ckaOrder=labs.map(lab=>lab.view);
+ckaEnv=Object.fromEntries(labs.map(lab=>[lab.view,lab.env||'1노드']));
 const completedLabs=new Set(readStore('cka-completed',[]));
 const labButton=(id,label)=>'<button data-cka="'+id+'">'+esc(label)+'</button>';
 const diagTablesHtml=[
@@ -39,6 +40,29 @@ const diagTablesHtml=[
  ]]
 ].map(([title,cols,rows])=>'<h3>'+esc(title)+'</h3><table class="diag-table"><thead><tr>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>').join('');
 function openDiagGuide(){modal('CKA 트러블슈팅 진단 표','<p class="source-note">해설서 10부 종합 진단 표를 기반으로 증상별 원인 좁히기 순서를 정리했습니다.</p>'+diagTablesHtml);}
+function openPrepGuide(){
+ modal('실습 환경 준비·셸 기초·정리 가이드',
+  '<h3>1. 로컬 연습용 클러스터 만들기 (1노드 실습용)</h3>'+
+  '<p class="v3-explanation">사이드바의 <code>1노드</code> 표시 실습은 내 PC의 kind 또는 minikube로 바로 연습할 수 있습니다. <code>멀티노드</code>·<code>VM·SSH</code> 실습은 다중 노드 kind나 별도 Linux VM이 필요합니다.</p>'+
+  codeBlock('# kind 설치 후 단일 노드 클러스터 생성 예시\nkind create cluster --name cka-lab\nkubectl get nodes\n# 실습용 2개 이상 워커 노드가 필요할 때: kind-config.yaml에 worker 2대 정의') +
+  '<h3>2. 실습 명령에 나오는 Linux 셸 기호</h3>'+
+  '<table class="diag-table"><thead><tr><th>표기</th><th>의미</th></tr></thead><tbody>'+
+  '<tr><td><code>|</code> (파이프)</td><td>앞 명령의 출력 결과를 다음 명령의 입력으로 넘깁니다. 예: <code>... | base64 -d</code></td></tr>'+
+  '<tr><td><code>&gt;</code> / <code>&gt;&amp;2</code></td><td>출력을 파일로 저장(<code>&gt;</code>)하거나 표준 오류(<code>&gt;&amp;2</code>)로 보냅니다.</td></tr>'+
+  '<tr><td><code>&amp;&amp;</code> / <code>|| true</code></td><td>앞 명령이 성공할 때만 다음 실행(<code>&amp;&amp;</code>), 일부러 실패를 유도할 때 에러 종료 무시(<code>|| true</code>)</td></tr>'+
+  '<tr><td><code>grep</code> / <code>awk</code> / <code>sed</code></td><td>텍스트에서 특정 줄 찾기(<code>grep</code>), 열 추출(<code>awk</code>), 문자열 치환(<code>sed</code>)</td></tr>'+
+  '</tbody></table>'+
+  '<h3>3. 실습 후 정리 범위 구분 (중요)</h3>'+
+  '<p class="v3-explanation"><code>kubectl delete namespace cka-shop</code>은 Namespace 안에 만든 Deployment·Pod·Service·PVC·Role만 삭제합니다. 아래처럼 클러스터 전체에 속한 리소스는 별도로 삭제해야 남지 않습니다.</p>'+
+  codeBlock('# Namespace 단위 일괄 정리\nkubectl delete namespace cka-shop\n# 클러스터 범위(Cluster-scope) 리소스 별도 정리 대상 예시\nkubectl delete pv manual-pv\nkubectl delete clusterrole node-viewer && kubectl delete clusterrolebinding shop-node-viewer\nkubectl delete namespace cnpg-system && kubectl delete crd clusters.postgresql.cnpg.io')
+ );
+}
+function simHtml(id,sim){
+ if(!sim)return '';
+ return '<div class="cka-sim" data-sim-lab="'+id+'"><p><b>브라우저 모의 실습</b> · '+esc(sim.prompt)+'</p><pre tabindex="0"><code>'+esc(sim.broken)+'</code></pre>'+
+  sim.fields.map((f,i)=>'<label class="cka-sim-row"><span>'+esc(f.label)+'</span><select data-sim-field="'+i+'">'+f.options.map(o=>'<option value="'+esc(o)+'">'+esc(o)+'</option>').join('')+'</select></label>').join('')+
+  '<button type="button" data-cka-sim="'+id+'">실행 검증 (모의)</button><pre class="cka-sim-out" hidden><code></code></pre></div>';
+}
 function quizHtml(id,quiz){
  if(!quiz)return '';
  return '<div class="cka-quiz" data-quiz-lab="'+id+'"><p>확인 질문 · '+esc(quiz.question)+'</p><div class="cka-quiz-choices">'+
@@ -67,12 +91,13 @@ function labPanel(id){
   '<h3>시작 상태</h3><p>'+esc(lab.start)+'</p><h3>과제</h3><p>'+esc(lab.task)+'</p>'+
   '<h3>성공 조건</h3><p>'+esc(lab.success)+'</p>'+files+
   '<details><summary>실행 명령과 해설</summary>'+codeBlock(lab.commands)+'<p>'+esc(lab.answer)+'</p></details>'+
-  quizHtml(id,lab.quiz)+labTerms+
+  quizHtml(id,lab.quiz)+simHtml(id,lab.sim)+labTerms+
   '<p><a href="'+esc(lab.docs)+'" target="_blank" rel="noopener">실습 공식 문서 ↗</a></p>'+
   '<label class="cka-complete"><input type="checkbox" data-cka-complete="'+id+'" '+(completedLabs.has(id)?'checked':'')+'> 성공 조건을 직접 확인함</label>'+
   '<div class="related">'+(next?labButton(next.view,'다음 실습 · '+next.title):'')+
   extraNext.map(viewId=>labByView[viewId]?labButton(viewId,titleFor(viewId)):'<button data-go="'+viewId+'">'+esc(titleFor(viewId))+'</button>').join('')+
   '<button type="button" data-diag-guide>트러블슈팅 진단 표 ↗</button>'+
+  '<button type="button" data-prep-guide>준비·셸·정리 가이드 ↗</button>'+
   '</div></details>';
 }
 function openLab(id){
@@ -101,6 +126,19 @@ document.addEventListener('click',event=>{
  if(button){openLab(button.dataset.cka);return;}
  const diag=event.target.closest('button[data-diag-guide]');
  if(diag){openDiagGuide();return;}
+ const prep=event.target.closest('button[data-prep-guide]');
+ if(prep){openPrepGuide();return;}
+ const sbtn=event.target.closest('button[data-cka-sim]');
+ if(sbtn){
+  const id=sbtn.dataset.ckaSim,sim=labByView[id]?.sim;if(!sim)return;
+  const box=sbtn.closest('.cka-sim'),vals=[...box.querySelectorAll('select[data-sim-field]')].map(el=>el.value);
+  const allOk=sim.fields.every((f,i)=>vals[i]===f.correct);
+  let outKey=allOk?'ok':(id==='AUX-04'?(vals[0]!==sim.fields[0].correct?'bad_selector':'bad_port'):'bad');
+  const outEl=box.querySelector('.cka-sim-out');
+  outEl.hidden=false;outEl.className='cka-sim-out '+(allOk?'ok':'bad');
+  outEl.querySelector('code').textContent=sim.outputs[outKey];
+  return;
+ }
  const tbtn=event.target.closest('button[data-term-modal]');
  if(tbtn){openTermModal(tbtn.dataset.termModal);return;}
  const cbtn=event.target.closest('button[data-copy-pre]');
@@ -145,7 +183,8 @@ const short={
  'C3-12_grpc':'CSI 노드 요청 수신','C3-12_stage':'공용 경로 준비','C3-12_publish':'Pod 경로 게시','C3-12_mount':'장치·파일시스템 준비',
  'C3-13_watch':'Gateway·Route 관측','C3-13_validate':'참조·권한 확인','C3-13_translate':'프록시 설정 변환','C3-13_program':'실행 프록시에 적용','C3-13_status':'적용 결과 보고',
  'C3-14_discover':'수집 대상 노드 검색','C3-14_scrape':'자원 메트릭 수집','C3-14_cache':'최근 측정값 보관','C3-14_serve':'메트릭 API 응답',
- 'C3-15_target':'현재 복제 수 읽기','C3-15_metric':'메트릭 읽기','C3-15_calc':'목표 복제 수 계산','C3-15_behavior':'안정화·한도 적용','C3-15_write':'목표 복제 수 기록'
+ 'C3-15_target':'현재 복제 수 읽기','C3-15_metric':'메트릭 읽기','C3-15_calc':'목표 복제 수 계산','C3-15_behavior':'안정화·한도 적용','C3-15_write':'목표 복제 수 기록',
+ 'AUX-04_svc':'10.96.0.100:8080 · 가상 접점','AUX-04_sel':'app: shop-api · 대상 라벨','AUX-04_p1':'10.244.1.10 · Ready (전달)','AUX-04_p2':'10.244.2.10 · NotReady (제외)','AUX-04_ctrl':'대상 Pod를 관측·반영','AUX-04_es':'백엔드 IP·포트·준비 목록'
 };
 const captions={
  'C1-01':V['C1-01'].summary,
@@ -206,7 +245,18 @@ const termDefs=[
  ['Static Pod','kubelet이 /etc/kubernetes/manifests 등 로컬 매니페스트를 읽어 API Server 없이도 직접 관리하는 Pod입니다.'],
  ['Ready','트래픽을 받을 준비가 되었는지를 나타내는 조건입니다.'],
  ['Taint','노드의 배치 또는 실행 제한을 표현하는 속성입니다.'],
- ['Toleration','Pod가 대응되는 taint를 허용하도록 설정하는 조건입니다.']
+ ['Toleration','Pod가 대응되는 taint를 허용하도록 설정하는 조건입니다.'],
+ ['TCP','연결을 맺고 순서·재전송을 보장하며 데이터를 주고받는 전송 프로토콜입니다. HTTP·SQL·SSH 등이 TCP 위에서 동작합니다.'],
+ ['UDP','연결 설정 없이 빠르게 데이터그램을 보내는 전송 프로토콜입니다. DNS 질의(53)나 VXLAN 터널(4789)에 주로 사용합니다.'],
+ ['HTTP','웹 페이지와 REST API 요청·응답을 주고받는 애플리케이션 계층 프로토콜입니다.'],
+ ['TLS','네트워크 통신을 암호화하고 인증서로 서버·클라이언트 신원을 확인하는 보안 프로토콜입니다.'],
+ ['YAML','들여쓰기(보통 공백 2칸)로 계층을 표현하는 설정 문서 형식입니다. 쿠버네티스 매니페스트 작성의 기본 형식입니다.'],
+ ['JSON','중괄호와 키-값 쌍으로 데이터를 표현하는 형식입니다. kubectl patch나 API 서버 내부 데이터 교환에 많이 씁니다.'],
+ ['base64','이진 데이터를 ASCII 문자로 변환하는 인코딩 방식입니다. 암호화가 아니므로 Secret의 값은 base64 -d로 바로 읽을 수 있습니다.'],
+ ['swap','메모리가 부족할 때 디스크 일부를 메모리처럼 사용하는 기능입니다. kubelet은 정확한 자원 제어와 OOM 동작을 위해 기본적으로 swap 비활성화를 요구합니다.'],
+ ['StatefulSet','고정된 Pod 이름(web-0, web-1)과 순서, 개별 영속 볼륨(volumeClaimTemplates)을 유지해야 하는 상태 저장 워크로드 객체입니다.'],
+ ['PDB','PodDisruptionBudget의 약자입니다. 노드 drain 같은 자발적 중단 중에도 최소한 유지해야 할 가용 Pod 수(또는 최대 허용 중단 수)를 제한합니다.'],
+ ['kubectl debug','셸 도구가 없는 최소 이미지나 실행 중인 Pod에 임시 디버깅 컨테이너를 붙여 상태를 점검할 수 있게 해주는 명령입니다.']
 ];
 function matchTerm(text,k){
  if(/^[a-z0-9./-]+$/i.test(k)){
@@ -394,9 +444,12 @@ function renderState(){
 }
 const baseSetStep=B.step;
 results=function(q){
- let s=q.toLowerCase().trim();if(!s){$('results').innerHTML='<h3>추천 시작점</h3><button class="result" data-cka="DYN-03"><b>CKA 첫 실습 시작</b><small>DYN-03 · 첫 배포부터 순서대로 실습하기</small></button><button class="result" data-diag-guide><b>CKA 트러블슈팅 진단 표</b><small>증상별 원인 좁히기 (DNS·Service·PVC·노드)</small></button>'+['DEP-01','C1-01','C2-01','AUX-03','DEP-09'].map(id=>'<button class="result" data-go="'+id+'">'+id+' · '+esc(V[id].title)+'</button>').join('');return;}
- const aliases={파드:'pod',포드:'pod',스케줄러:'scheduler',컨트롤러:'controller',노드:'node',서비스:'service',컨테이너:'container',볼륨:'volume',디플로이먼트:'deployment',네임스페이스:'namespace',쿠버네티스:'kubernetes',이티씨디:'etcd',인증서:'x509',권한:'rbac',백업:'snapshot',스냅샷:'snapshot',복구:'restore',업그레이드:'upgrade',포트:'targetport',로그:'logs',방화벽:'networkpolicy',자동확장:'hpa',용량:'pvc',스케줄링:'taint',종료:'oomkilled',리소스:'request',접속:'service',도메인:'dns'};
+ let s=q.toLowerCase().trim();if(!s){$('results').innerHTML='<h3>추천 시작점</h3><button class="result" data-cka="DYN-03"><b>CKA 첫 실습 시작</b><small>DYN-03 · 첫 배포부터 순서대로 실습하기</small></button><button class="result" data-prep-guide><b>실습 환경 준비·셸·정리 가이드</b><small>로컬 kind 클러스터, 셸 기호, 정리 범위 안내</small></button><button class="result" data-diag-guide><b>CKA 트러블슈팅 진단 표</b><small>증상별 원인 좁히기 (DNS·Service·PVC·노드)</small></button>'+['DEP-01','C1-01','C2-01','AUX-03','DEP-09'].map(id=>'<button class="result" data-go="'+id+'">'+id+' · '+esc(V[id].title)+'</button>').join('');return;}
+ const aliases={파드:'pod',포드:'pod',스케줄러:'scheduler',컨트롤러:'controller',노드:'node',서비스:'service',컨테이너:'container',볼륨:'volume',디플로이먼트:'deployment',네임스페이스:'namespace',쿠버네티스:'kubernetes',이티씨디:'etcd',인증서:'x509',권한:'rbac',백업:'snapshot',스냅샷:'snapshot',복구:'restore',업그레이드:'upgrade',포트:'targetport',로그:'logs',방화벽:'networkpolicy',자동확장:'hpa',용량:'pvc',스케줄링:'taint',종료:'oomkilled',리소스:'request',접속:'service',도메인:'dns',스왑:'swap',스테이트풀셋:'statefulset',정리:'cleanup'};
  s=aliases[s]||s;let result=[];
+ if(['준비','클러스터','kind','minikube','cleanup','정리','셸','리눅스'].some(k=>k.includes(s)||s.includes(k))){
+  result.push({score:78,html:'<button class="result" data-prep-guide><b>실습 환경 준비·셸 기초·정리 가이드</b><small>kind 클러스터, 셸 기호, 클러스터 범위 정리 안내</small></button>'});
+ }
  for(const lab of labs){
   if([lab.title,lab.task,lab.answer,lab.commands].some(text=>text.toLowerCase().includes(s))){
    result.push({score:lab.title.toLowerCase().includes(s)?90:35,html:'<button class="result" data-cka="'+lab.view+'"><b>'+esc(lab.title)+'</b><small>CKA 실습 · '+lab.view+'</small></button>'});
