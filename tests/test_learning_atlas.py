@@ -6,7 +6,7 @@ m=json.loads((root/"data.json").read_text())
 e=json.loads((root/"content/elements-v3.json").read_text())["records"]
 r=json.loads((root/"content/relationships.json").read_text())["records"]
 assert len(m["views"])==93 and len(e)==293 and set(e)==set(m["elements"])
-assert len(m["order"])==91 and set(m["archivedViews"])=={"SL-01","AUX-13"}
+assert len(m["order"])==68 and len(m["archivedViews"])==25 and {"SL-01","AUX-13","C1-02","DEP-14","AUX-30"} <= set(m["archivedViews"])
 assert set(m["order"]) | set(m["archivedViews"]) == {v["id"] for v in m["views"]}
 assert all("#### 동작과 관계" in v["chapter"] and "#### 핵심 구분" in v["chapter"] for v in m["views"])
 assert all(len(x["explanation"])>=45 for x in e.values())
@@ -36,8 +36,8 @@ with sync_playwright() as p:
     assert page.locator(".shell").is_visible()
     for selector in ["#by-type","#by-part"]:
         page.locator(selector).click()
-        assert page.locator("#nav .navitem").count()==91
-        assert page.locator("#nav [data-go=SL-01], #nav [data-go=AUX-13]").count()==0
+        assert page.locator("#nav .navitem").count()==68
+        assert page.locator("#nav [data-go=SL-01], #nav [data-go=AUX-13], #nav [data-go=C1-02], #nav [data-go=DEP-14], #nav [data-go=AUX-30]").count()==0
     page.evaluate("go('C2-06')")
     page.locator("#detail-content [data-go=AUX-17]").click()
     assert page.evaluate("view.id")=="AUX-17"
@@ -139,8 +139,9 @@ with sync_playwright() as p:
     page.locator("#cka-start").click()
     assert page.evaluate("view.id")=="AUX-04"
     assert "가상 접점" in page.locator("#world [data-node=AUX-04_svc]").text_content()
-    assert page.locator("#nav [data-go=DYN-03] .cka-env").inner_text()=="1노드"
-    assert page.locator("#nav [data-go=DYN-20] .cka-env").inner_text()=="VM·SSH"
+    assert page.locator("#nav [data-go=AUX-04] .cka-env").inner_text()=="1노드"
+    assert page.locator("#nav [data-go=DYN-03] .cka-env").text_content()=="1노드"
+    assert page.locator("#nav [data-go=DYN-20] .cka-env").text_content()=="VM·SSH"
     assert "targetPort" in page.locator("#detail-content").inner_text()
     assert page.locator("#detail-content .v3-terms").count()>=1
     assert page.locator("#detail-content [data-go=DYN-07], #detail-content [data-go=C3-08]").count()==2
@@ -161,7 +162,18 @@ with sync_playwright() as p:
     page.locator("#modal-close").click()
     page.locator("#diag-open").click()
     assert page.locator("#modal[open]").is_visible()
+    assert "kubectl describe" in page.locator("#modal-body").inner_text()
+    page.locator("[data-mixed-quiz='0:1']").click()
+    assert "정답입니다" in page.locator("#modal [data-mixed-idx='0'] .cka-quiz-why").inner_text()
     page.locator("#modal-close").click()
+    page.locator("[data-nav-filter='cka']").click()
+    assert page.locator("#nav .navitem").count()==26
+    page.locator("[data-nav-filter='local']").click()
+    assert page.locator("#nav .navitem").count()==21
+    page.locator("[data-nav-filter='all']").click()
+    assert page.locator("#nav .navitem").count()==68
+    page.evaluate("go('AUX-05')")
+    assert "대기" in page.locator("#world [data-node=AUX-05_pend]").text_content()
     page.locator("#search-open").click()
     page.locator("#query").fill("Kustomize")
     page.locator("#results [data-cka=C2-07]").click()

@@ -10,6 +10,11 @@ ckaEnv=Object.fromEntries(labs.map(lab=>[lab.view,lab.env||'1노드']));
 const completedLabs=new Set(readStore('cka-completed',[]));
 const labButton=(id,label)=>'<button data-cka="'+id+'">'+esc(label)+'</button>';
 const diagTablesHtml=[
+ ['명령별 관측 대상 비교 (describe · logs · get -o yaml)',['명령','무엇을 볼 때 쓰나요?','대표 단서'],[
+  ['kubectl describe','배정 실패, 이미지·볼륨·Probe 오류','Events, Conditions(Ready), Last State(OOMKilled)'],
+  ['kubectl logs (--previous)','앱 코드·설정 시작 오류 (CrashLoopBackOff)','스택 트레이스, 표준 오류 메시지, 종료 직전 로그'],
+  ['kubectl get ... -o yaml','선언된 실제 필드 값 비교·복제','selector, targetPort, finalizers, ownerReferences']
+ ]],
  ['이름 해석부터 API Pod에 도달하기까지',['단계','전달 대상','주요 정보'],[
   ['DNS','Web Pod → kube-dns Service → CoreDNS','api.shop.svc.cluster.local → 10.96.0.100'],
   ['TCP 연결','Web Pod → Service VIP','10.244.1.10:임시포트 → 10.96.0.100:8080'],
@@ -39,7 +44,25 @@ const diagTablesHtml=[
   ['Pod CrashLoopBackOff','컨테이너 실행 오류 또는 OOMKilled(137)','kubectl logs --previous, describe pod Last State']
  ]]
 ].map(([title,cols,rows])=>'<h3>'+esc(title)+'</h3><table class="diag-table"><thead><tr>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>').join('');
-function openDiagGuide(){modal('CKA 트러블슈팅 진단 표','<p class="source-note">해설서 10부 종합 진단 표를 기반으로 증상별 원인 좁히기 순서를 정리했습니다.</p>'+diagTablesHtml);}
+const mixedDrills=[
+ {q:'증상: curl http://shop-api 가 Connection refused로 실패합니다. kubectl get endpointslice 출력에는 10.244.1.10:81 이 보입니다. 가장 유력한 원인과 첫 확인 명령은?',
+  c:['라벨 selector 불일치 → get pods --show-labels','포트(targetPort) 불일치 또는 컨테이너 미수신 → describe svc와 ss -lntp/Pod 포트 확인','CoreDNS 장애 → /etc/resolv.conf 확인'],
+  a:1,why:'EndpointSlice에 주소가 이미 있으므로 selector는 일치합니다. 포트가 81로 되어 있는데 앱이 80만 열고 있거나 127.0.0.1에만 listen할 때 Connection refused가 발생합니다.'},
+ {q:'증상: kubectl get pods 실행 시 "The connection to the server ...:6443 was refused" 오류가 나며 아무 명령도 먹지 않습니다. 어디부터 점검해야 하나요?',
+  c:['kubectl logs kube-apiserver -n kube-system','Control Plane 노드에 SSH 접속 → systemctl status kubelet, crictl ps -a, /etc/kubernetes/manifests/ 확인','Pod의 NetworkPolicy 삭제'],
+  a:1,why:'API Server가 내려가면 kubectl 자체가 통신할 수 없으므로 노드에 직접 SSH 접속해 kubelet(systemd)과 Static Pod(crictl)를 확인해야 합니다.'},
+ {q:'증상: Deployment로 Pod를 띄웠는데 STATUS가 Pending에서 넘어가지 않습니다. 가장 먼저 실행할 명령은?',
+  c:['kubectl logs <Pod명>','kubectl describe pod <Pod명> (Events의 FailedScheduling 사유 확인)','kubectl rollout undo'],
+  a:1,why:'Pending은 컨테이너가 아직 시작조차 못 한 상태이므로 logs가 비어 있습니다. describe pod의 Events에서 자원 부족·Taint·PVC 대기 원인을 봐야 합니다.'}
+];
+function openDiagGuide(){
+ const drills=mixedDrills.map((m,i)=>'<div class="cka-quiz" data-mixed-idx="'+i+'"><p>실전 판단 '+(i+1)+' · '+esc(m.q)+'</p><div class="cka-quiz-choices">'+
+  m.c.map((opt,j)=>'<button type="button" data-mixed-quiz="'+i+':'+j+'">'+esc(opt)+'</button>').join('')+
+  '</div><div class="cka-quiz-why" hidden></div></div>').join('');
+ modal('CKA 트러블슈팅 진단 표',
+  '<p class="source-note">명령 비교, 증상별 원인 표, 혼합 실전 판단 문제를 한곳에 모았습니다.</p>'+
+  diagTablesHtml+'<h3>혼합 트러블슈팅 실전 연습</h3>'+drills);
+}
 function openPrepGuide(){
  modal('실습 환경 준비·셸 기초·정리 가이드',
   '<h3>1. 로컬 연습용 클러스터 만들기 (1노드 실습용)</h3>'+
@@ -103,6 +126,7 @@ function labPanel(id){
 function openLab(id){
  if(!labByView[id])return;
  $('modal').close();
+ if(ckaFilter==='local'&&ckaEnv[id]!=='1노드'){ckaFilter='all';document.querySelectorAll('.cka-filter button').forEach(b=>b.classList.toggle('active',b.dataset.navFilter==='all'));}
  $('by-part').click();
  go(id);
  shell.classList.remove('hide-detail','maximized');
@@ -158,6 +182,23 @@ document.addEventListener('click',event=>{
   const why=box.querySelector('.cka-quiz-why');
   why.hidden=false;
   why.innerHTML='<b>'+(+idx===quiz.answer?'정답입니다. ':'오해하기 쉬운 부분입니다. ')+'</b>'+esc(quiz.why);
+  return;
+ }
+ const mbtn=event.target.closest('button[data-mixed-quiz]');
+ if(mbtn){
+  const [mi,idx]=mbtn.dataset.mixedQuiz.split(':'),m=mixedDrills[+mi];if(!m)return;
+  const box=mbtn.closest('.cka-quiz');
+  box.querySelectorAll('button[data-mixed-quiz]').forEach((b,i)=>{b.classList.toggle('ok',i===m.a);b.classList.toggle('no',i===+idx&&i!==m.a);});
+  const why=box.querySelector('.cka-quiz-why');
+  why.hidden=false;
+  why.innerHTML='<b>'+(+idx===m.a?'정답입니다. ':'다시 생각해 보세요. ')+'</b>'+esc(m.why);
+  return;
+ }
+ const fbtn=event.target.closest('button[data-nav-filter]');
+ if(fbtn){
+  ckaFilter=fbtn.dataset.navFilter;
+  document.querySelectorAll('.cka-filter button').forEach(b=>b.classList.toggle('active',b.dataset.navFilter===ckaFilter));
+  renderNav();
  }
 });
 const B={diagram:renderDiagram,detail:renderDetail,header:renderHeader,go,record,select,step:setStep,relation:relationKo,fit,parent,drill};
@@ -184,7 +225,19 @@ const short={
  'C3-13_watch':'Gateway·Route 관측','C3-13_validate':'참조·권한 확인','C3-13_translate':'프록시 설정 변환','C3-13_program':'실행 프록시에 적용','C3-13_status':'적용 결과 보고',
  'C3-14_discover':'수집 대상 노드 검색','C3-14_scrape':'자원 메트릭 수집','C3-14_cache':'최근 측정값 보관','C3-14_serve':'메트릭 API 응답',
  'C3-15_target':'현재 복제 수 읽기','C3-15_metric':'메트릭 읽기','C3-15_calc':'목표 복제 수 계산','C3-15_behavior':'안정화·한도 적용','C3-15_write':'목표 복제 수 기록',
- 'AUX-04_svc':'10.96.0.100:8080 · 가상 접점','AUX-04_sel':'app: shop-api · 대상 라벨','AUX-04_p1':'10.244.1.10 · Ready (전달)','AUX-04_p2':'10.244.2.10 · NotReady (제외)','AUX-04_ctrl':'대상 Pod를 관측·반영','AUX-04_es':'백엔드 IP·포트·준비 목록'
+ 'AUX-04_svc':'10.96.0.100:8080 · 가상 접점','AUX-04_sel':'app: shop-api · 대상 라벨','AUX-04_p1':'10.244.1.10 · Ready (전달)','AUX-04_p2':'10.244.2.10 · NotReady (제외)','AUX-04_ctrl':'대상 Pod를 관측·반영','AUX-04_es':'백엔드 IP·포트·준비 목록',
+ 'AUX-01_o':'apps/v1 · API 종류','AUX-01_m':'이름·UID·Namespace','AUX-01_s':'복제 수·셀렉터·Pod 틀','AUX-01_st':'현재 실행 수·상태 조건','AUX-01_rv':'동시 수정 충돌 방지 토큰',
+ 'AUX-02_cluster':'Node·PV·StorageClass·ClusterRole','AUX-02_sys':'시스템 Pod·Service','AUX-02_lease':'노드 생존 신호 Lease','AUX-02_pub':'공개 정보 (cluster-info)','AUX-02_shopns':'업무 객체 (shop 예시)','AUX-02_cal':'Calico CNI Pod','AUX-02_other':'선택 확장 프로그램',
+ 'AUX-03_d':'목표 복제 3개 선언','AUX-03_rs':'실제 Pod 개수 유지','AUX-03_p1':'독립 Pod A (고유 UID)','AUX-03_p2':'독립 Pod B (고유 UID)','AUX-03_p3':'독립 Pod C (고유 UID)',
+ 'AUX-05_pend':'배정·이미지 준비 대기','AUX-05_run':'배정 완료·컨테이너 기동','AUX-05_fail':'오류로 최종 종료','AUX-05_ok':'정상 완료 종료 (Job 등)','AUX-05_unk':'노드 통신 두절·상태 불명',
+ 'AUX-06_w':'이미지 받기·재시작 대기','AUX-06_r':'프로세스 실행 중','AUX-06_t':'종료 코드·사유 기록','AUX-06_p':'Always·OnFailure·Never',
+ 'AUX-07_pod':'volumes·volumeMounts 선언','AUX-07_pvc':'10Gi 저장 공간 요청','AUX-07_sc':'동적 공급 정책·드라이버','AUX-07_pv':'실제 볼륨·volumeHandle',
+ 'AUX-08_pod':'serviceAccountName: api-sa','AUX-08_sa':'shop Namespace API 신원','AUX-08_rb':'주체와 Role 연결','AUX-08_role':'허용 동사·리소스 규칙','AUX-08_crb':'클러스터 전체 권한 연결','AUX-08_cr':'클러스터·전체 NS 규칙',
+ 'AUX-09_a':'호스트 Node A · 10.10.20.11','AUX-09_pa':'Web Pod · 10.244.1.10','AUX-09_b':'호스트 Node B · 10.10.20.12','AUX-09_pb':'API Pod · 10.244.2.10','AUX-09_vip':'ClusterIP · 10.96.0.100:8080',
+ 'AUX-10_eth':'외부 MAC · 다음 홉 전달','AUX-10_ip':'Node A IP → Node B IP','AUX-10_udp':'외부 UDP 목적지 :4789','AUX-10_vx':'VNI · 오버레이 터널 식별','AUX-10_inner':'내부 MAC·Pod IP·TCP·데이터',
+ 'AUX-11_leader':'리더 A · 변경 로그 제안','AUX-11_b':'멤버 B · 복제 응답(정상)','AUX-11_c':'멤버 C · 장애 가정','AUX-11_q':'과반 2/3 · 쓰기 합의 가능','AUX-11_bad':'1/3 · 과반 상실(쓰기 중단)',
+ 'AUX-12_req':'신규 요청 · CPU 2 / RAM 4Gi','AUX-12_a':'WK-01 · 여유 CPU 1 / RAM 4 (탈락)','AUX-12_b':'WK-02 · 여유 CPU 4 / RAM 8 (적격)','AUX-12_c':'WK-03 · 여유 CPU 3 / RAM 1 (탈락)','AUX-12_score':'통과 후보 점수 비교',
+ 'AUX-14_cp':'제어 계층 3멤버·과반수','AUX-14_wk':'Worker 풀·복제 여유','AUX-14_edge':'DNS·LB·Gateway 진입','AUX-14_svc':'고객 주문 종단 성공','AUX-14_db':'DB 복제·복구 전략','AUX-14_st':'영속 볼륨·백업 저장소'
 };
 const captions={
  'C1-01':V['C1-01'].summary,
@@ -206,25 +259,25 @@ const termDefs=[
  ['Pod','Kubernetes의 배치 단위. 하나 이상의 컨테이너가 네트워크와 지정된 볼륨 등을 공유합니다.'],
  ['API 객체','클러스터의 설정·목표·관측 상태를 표현하는 데이터. 실행 프로그램이 아닙니다.'],
  ['List/Watch','목록을 먼저 읽고 이후 변경 알림을 받는 API 사용 방식입니다.'],
- ['CRI','kubelet이 컨테이너 런타임을 호출하는 공통 규약입니다.'],
- ['OCI','컨테이너 이미지와 실행 규격을 표준화한 사양입니다.'],
- ['Request','스케줄링에 사용하는 자원 요구량. 실시간 CPU 사용률이 아닙니다.'],
- ['Allocatable','노드에서 Pod에 배정할 수 있도록 계산한 자원 총량입니다.'],
- ['EndpointSlice','Service 백엔드의 주소·포트·조건을 담는 API 객체입니다.'],
- ['Service','Pod 주소가 변해도 접근할 수 있는 논리적인 이름·주소·포트입니다.'],
- ['targetPort','Service로 들어온 요청을 백엔드 Pod의 어느 포트로 넘길지 지정하는 필드입니다. 컨테이너가 실제로 listen 중인 포트와 같아야 연결됩니다.'],
- ['PVC','필요한 저장 공간과 조건을 선언하는 요청 객체입니다.'],
- ['PV','실제 볼륨을 나타내는 API 객체입니다.'],
- ['CSI','저장소 공급·연결·사용 준비를 요청하는 표준 인터페이스입니다.'],
- ['DNS','이름을 IP 등 주소 정보로 해석합니다.'],
- ['search','/etc/resolv.conf에 정의된 기본 도메인 접미사 목록입니다. 짧은 이름(shop-api)만 조회해도 같은 Namespace 경로로 자동 확장해 줍니다.'],
- ['CIDR','IP 대역과 크기를 10.244.0.0/16처럼 슬래시 표기로 나타내는 방법입니다. 숫자가 작을수록 포함되는 IP 주소 범위가 넓습니다.'],
- ['VIP','물리 네트워크 카드에 직접 할당된 주소가 아니라 커널 규칙이나 로드밸런서에서 논리적으로 제공하는 가상 IP 주소입니다.'],
- ['127.0.0.1','자신의 네트워크 공간(루프백)만 가리키는 주소입니다. 컨테이너가 이 주소에만 바인딩하면 외부 Pod나 Service 요청을 받을 수 없습니다.'],
- ['0.0.0.0','호스트나 Pod가 가진 모든 네트워크 인터페이스에서 요청을 받겠다는 바인딩 주소입니다.'],
- ['DNAT','패킷의 목적지 IP 또는 포트를 변환하는 동작입니다.'],
- ['SNAT','패킷의 출발지 IP 주소를 변환하는 동작입니다.'],
- ['conntrack','Linux 커널이 진행 중인 TCP/UDP 연결 상태를 기억하는 추적 테이블입니다. 기존 연결과 새 연결의 전달 결과가 달라질 수 있는 이유입니다.'],
+ ['CRI','kubelet이 컨테이너 런타임과 통신하는 표준 규약입니다. 실제로 kubelet이 /run/containerd/containerd.sock으로 gRPC 요청을 보내 Sandbox와 컨테이너를 띄웁니다.'],
+ ['OCI','컨테이너 이미지 형식과 실행 방식을 표준화한 규격입니다. containerd가 OCI 이미지를 풀고 runc가 OCI 설정대로 Linux 프로세스를 시작합니다.'],
+ ['Request','스케줄링 시 노드의 남은 자원을 계산할 때 쓰는 최소 보장 요구량입니다. 예: 실시간 사용률이 5%라도 requests.cpu 합이 꽉 차면 새 Pod는 Pending 됩니다.'],
+ ['Allocatable','노드 전체 스펙에서 OS·kubelet 몫을 빼고 실제 Pod에 배정할 수 있는 총량입니다.'],
+ ['EndpointSlice','Service 백엔드의 IP·포트·ready 조건을 담는 API 객체입니다. 예: Pod Ready가 꺼지면 EndpointSlice의 ready가 false로 바뀝니다.'],
+ ['Service','재시작마다 바뀌는 Pod IP 대신 고정 가상 IP와 DNS 이름(예: shop-api)을 제공하는 논리적 접근점입니다.'],
+ ['targetPort','Service로 들어온 트래픽을 Pod 안의 몇 번 포트로 전달할지 지정합니다. 예: Service port 80을 컨테이너 수신 포트 8080으로 연결할 때 targetPort: 8080을 씁니다.'],
+ ['PVC','필요한 저장 용량(1Gi)과 접근 모드(ReadWriteOnce)를 선언하는 요청 객체입니다.'],
+ ['PV','실제 디스크 볼륨과 회수 정책(Retain/Delete)을 표현하는 클러스터 범위 API 객체입니다.'],
+ ['CSI','다양한 외부 스토리지를 연결하기 위한 표준 플러그인 규약입니다. CSI 드라이버가 볼륨 생성 → 노드 Attach → /data 경로 마운트 순서로 처리합니다.'],
+ ['DNS','사람이 읽는 이름(shop-api)을 IP 주소(10.96.0.100)로 바꿔 주는 시스템입니다.'],
+ ['search','/etc/resolv.conf에 들어 있는 기본 도메인 접미사 목록입니다. 예: cka-shop Namespace에서는 shop-api만 쳐도 shop-api.cka-shop.svc.cluster.local로 자동 확장됩니다.'],
+ ['CIDR','IP 대역 크기를 슬래시 표기로 나타낸 것입니다. 예: 10.244.1.0/24는 256개 주소를 뜻하며, 노드마다 서로 다른 /24 대역을 나누어 Pod IP 충돌을 막습니다.'],
+ ['VIP','네트워크 카드에 직접 박힌 IP가 아니라 커널 규칙이나 로드밸런서에서 논리적으로 제공하는 가상 IP(예: ClusterIP 10.96.0.100)입니다.'],
+ ['127.0.0.1','자신의 네트워크 공간(루프백)만 가리키는 주소입니다. 컨테이너가 127.0.0.1에만 listen하면 같은 Pod 안 Sidecar만 붙고 다른 Pod·Service는 접속할 수 없습니다.'],
+ ['0.0.0.0','Pod가 가진 모든 네트워크 인터페이스에서 요청을 받겠다는 바인딩 주소입니다. 외부·Service 트래픽을 받으려면 이 주소(또는 Pod IP)로 열어야 합니다.'],
+ ['DNAT','패킷의 목적지 IP 또는 포트를 바꾸는 주소 변환입니다. 예: 커널이 Service VIP 10.96.0.100:80을 실제 Pod IP 10.244.1.10:8080으로 바꿔 전달합니다.'],
+ ['SNAT','패킷의 출발지 IP 주소를 바꾸는 주소 변환입니다. 예: externalTrafficPolicy: Cluster인 NodePort로 들어온 패킷을 다른 노드로 넘길 때 노드 IP로 출발지를 바꿉니다.'],
+ ['conntrack','Linux 커널이 진행 중인 TCP/UDP 연결의 변환 전후 주소를 기억하는 추적 테이블입니다. 기존 연결을 역변환해 돌려주므로 기존 장기 연결은 새 백엔드가 추가돼도 바로 옮겨가지 않습니다.'],
  ['iptables','Linux 커널의 netfilter 규칙을 설정해 패킷 필터링과 NAT를 수행하는 도구입니다.'],
  ['커널','Linux 운영체제의 핵심 영역(커널 공간)입니다. 프로세스 격리, 메모리 회수, iptables 패킷 전달을 직접 실행하므로 사용자 공간 프로그램과 구분됩니다.'],
  ['namespace','Linux 커널의 자원 격리 기능(network/PID 등)과 Kubernetes의 논리적 이름 공간(Namespace) 두 맥락에서 쓰입니다. 같은 localhost라도 network namespace가 다르면 서로 다른 공간입니다.'],
@@ -413,7 +466,7 @@ renderHeader=function(){
  $('scope').textContent=({C1:'전체 시스템',C2:'실행 프로그램',C3:'내부 기능',DEP:'실제 배치',DYN:'동작 흐름',AUX:'보조 개념',SL:'전체 인프라'})[view.id.split('-')[0]]+' · '+view.id;
  $('subtitle').textContent='';$('subtitle').hidden=true;
  document.querySelector('.layerbar').hidden=false;$('layers').hidden=!view.id.startsWith('DEP');
- if(view.id.startsWith('DEP')){$('layers').innerHTML=[['DEP-01','일반 서버'],['DEP-02','컨테이너'],['DEP-03','1노드'],['DEP-04','2노드'],['DEP-05','3노드'],['DEP-06','3노드 HA'],['DEP-07','4노드'],['DEP-08','5노드'],['DEP-09','8노드'],['DEP-13','외부 진입 비교']].map(([id,t])=>'<button data-go="'+id+'" '+(id===view.id?'aria-current="page"':'')+'>'+t+'</button>').join('');}
+ if(view.id.startsWith('DEP')){$('layers').innerHTML=[['DEP-01','일반 서버'],['DEP-02','컨테이너'],['DEP-03','1노드'],['DEP-09','8노드 HA'],['DEP-10','외부 etcd'],['DEP-13','NodePort 진입']].map(([id,t])=>'<button data-go="'+id+'" '+(id===view.id?'aria-current="page"':'')+'>'+t+'</button>').join('');}
 };
 const stateRows={
  'DYN-01':['인증서·Static Pod 매니페스트 준비','kubelet이 로컬 목표 상태 읽음','CRI 실행 요청','제어용 컨테이너 시작','API Server와 etcd 연결','제어 기능 준비 확인','초기 객체 및 Add-on 설정 적용'],
@@ -498,6 +551,8 @@ function goRelatedRelation(id,i){$('modal').close();go(id);if(view.typ==='sequen
 document.addEventListener('click',e=>{let b=e.target.closest('button[data-l2-find-relation]');if(b){let [id,i]=b.dataset.l2FindRelation.split('|');goRelatedRelation(id,+i)}});
 $('sidebar').querySelector('.quick')?.remove();
 $('fault')?.remove();
+const sw=$('sidebar').querySelector('.switch');
+if(sw){const fl=document.createElement('div');fl.className='cka-filter';fl.setAttribute('role','group');fl.setAttribute('aria-label','목록 필터');fl.innerHTML='<button type="button" data-nav-filter="all" class="active">전체</button><button type="button" data-nav-filter="cka">CKA 실습</button><button type="button" data-nav-filter="local">1노드만</button>';sw.after(fl);}
 const sf=$('sidebar').querySelector('.side-footer span');
 if(sf){const rb=document.createElement('button');rb.id='cka-reset';rb.type='button';rb.title='CKA 실습 완료 기록 초기화';rb.textContent='실습 초기화';rb.onclick=()=>{completedLabs.clear();save('cka-completed',[]);renderNav();renderDetail();setStatus('CKA 실습 완료 기록을 초기화했습니다.');};sf.replaceWith(rb);}
 $('help').onclick=()=>modal('지도 사용법','<p>휠·핀치로 확대, 드래그로 이동합니다. 항목이나 연결선을 선택하면 해설이 열립니다. + 표시 항목을 더블클릭하거나 연속 확대하면 내부 구조를 탐색합니다.</p><p>동작 도식은 기존 재생 컨트롤에서 단계별로 읽습니다. 원본 도식은 저장소의 데이터에 보존되어 있습니다.</p>');

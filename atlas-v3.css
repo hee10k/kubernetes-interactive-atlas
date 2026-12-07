@@ -35,6 +35,9 @@
 .cka-sim-out{margin-top:8px}
 .cka-sim-out.ok{border-color:#168575;background:#e8f5ef;color:#14283c}
 .cka-sim-out.bad{border-color:#d74b4b;background:#fdecec;color:#14283c}
+.cka-filter{display:flex;gap:4px;margin-top:7px}
+.cka-filter button{flex:1;font-size:11px;padding:4px 5px;background:var(--bg);color:var(--muted)}
+.cka-filter button.active{background:var(--tint);color:var(--accent);font-weight:700;border-color:var(--accent)}
 .navitem .cka-done{font-size:10px;color:var(--accent);background:var(--tint);padding:1px 5px;border-radius:4px;margin-left:auto;white-space:nowrap}
 .navitem .cka-done+.done{margin-left:3px}
 .cka-quiz{margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:7px;background:var(--panel)}
