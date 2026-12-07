@@ -128,17 +128,49 @@ with sync_playwright() as p:
     page.locator("#cka-start").click()
     assert page.evaluate("view.id")=="DYN-03"
     assert page.locator(".cka-lab[open]").is_visible()
+    assert page.locator(".cka-lab [data-cka=AUX-04]").count()==1
     page.locator(".cka-lab summary").filter(has_text="shop.yaml").click()
     assert "kind: Deployment" in page.locator(".cka-lab pre:visible").first.inner_text()
+    page.locator(".cka-lab .cka-copy:visible").first.click()
+    assert "복사됨" in page.locator(".cka-lab .cka-copy:visible").first.inner_text()
     page.locator("[data-cka-complete]").check()
+    assert page.locator("#nav [data-go=DYN-03] .cka-done").count()==1
     page.reload()
     page.locator("#cka-start").click()
     assert page.evaluate("view.id")=="AUX-04"
+    assert "targetPort" in page.locator("#detail-content").inner_text()
+    assert page.locator("#detail-content .v3-terms").count()>=1
+    assert page.locator("#detail-content [data-go=DYN-07], #detail-content [data-go=C3-08]").count()==2
+    page.locator("[data-cka-quiz='AUX-04:1']").click()
+    assert "정답입니다" in page.locator(".cka-quiz-why").inner_text()
+    page.locator(".diag-inline-btn").click()
+    assert page.locator("#modal[open]").is_visible()
+    assert page.locator("#modal .diag-table").count()>=3
+    page.locator("#modal-close").click()
+    page.locator("#diag-open").click()
+    assert page.locator("#modal[open]").is_visible()
+    page.locator("#modal-close").click()
     page.locator("#search-open").click()
     page.locator("#query").fill("Kustomize")
     page.locator("#results [data-cka=C2-07]").click()
     assert page.locator(".cka-lab[open]").is_visible()
     assert page.evaluate("view.id")=="C2-07"
+    page.locator("#search-open").click()
+    page.locator("#query").fill("CIDR")
+    page.locator("#results [data-term-modal='CIDR']").click()
+    assert "슬래시 표기" in page.locator("#modal-body").inner_text()
+    page.locator("#modal-close").click()
+    page.locator("#search-open").click()
+    page.locator("#query").fill("jsonpath")
+    assert page.locator("#results [data-cka=AUX-28]").count()==1
+    page.locator("#query").fill("Headless")
+    assert page.locator("#results [data-cka=AUX-19]").count()==1
+    page.locator("#query").fill("PV")
+    page.locator("#results [data-term-modal='PV']").click()
+    assert page.locator("#modal [data-go=C3-08]").count()==0
+    page.locator("#modal-close").click()
+    page.locator("#cka-reset").click()
+    assert page.locator("#nav .cka-done").count()==0
     assert not errors,errors
     print(json.dumps(result,ensure_ascii=False))
     browser.close()

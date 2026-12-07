@@ -8,20 +8,71 @@ const labByView=Object.fromEntries(labs.map(lab=>[lab.view,lab]));
 ckaOrder=labs.map(lab=>lab.view);
 const completedLabs=new Set(readStore('cka-completed',[]));
 const labButton=(id,label)=>'<button data-cka="'+id+'">'+esc(label)+'</button>';
+const diagTablesHtml=[
+ ['이름 해석부터 API Pod에 도달하기까지',['단계','전달 대상','주요 정보'],[
+  ['DNS','Web Pod → kube-dns Service → CoreDNS','api.shop.svc.cluster.local → 10.96.0.100'],
+  ['TCP 연결','Web Pod → Service VIP','10.244.1.10:임시포트 → 10.96.0.100:8080'],
+  ['Service 규칙','노드 커널 / conntrack','목적지 DNAT → 10.244.2.10:8080'],
+  ['원격 Pod 경로','Node A → Node B VXLAN (예시)','외부 Node IP 10.10.20.11 → 10.10.20.12, UDP 4789'],
+  ['역캡슐화','Node B → API Pod','내부 IP 패킷을 Pod로 전달'],
+  ['응답','API Pod → Web Pod','conntrack 역변환으로 반환']
+ ]],
+ ['Service 연결이 실패하는 경우',['관측','가능한 원인','다음 확인'],[
+  ['이름 해석 실패','CoreDNS·search 도메인·DNS Service','nslookup, cat /etc/resolv.conf, kube-dns endpoint'],
+  ['VIP 존재, endpoint 없음','Label/Selector 불일치','kubectl get pods --show-labels, describe svc'],
+  ['endpoint 있지만 ready=false','Probe 실패, 앱 초기화 지연','kubectl describe pod, kubectl logs'],
+  ['Pod IP 직접 연결도 실패','targetPort/listen(127.0.0.1), NetworkPolicy','ss -lntp, curl/wget, networkpolicy 확인'],
+  ['직접 연결만 성공','Service 전달 규칙 동기화 문제','kube-proxy 로그, iptables-save 확인'],
+  ['동일 노드 성공, 원격 노드 실패','Underlay, VXLAN, MTU, 방화벽','ip route, ip -d link, tcpdump']
+ ]],
+ ['PVC가 만들어져도 DB가 실행되지 않는 이유',['상태','의미','다음 확인'],[
+  ['PVC Pending','볼륨 공급·바인딩 대기(WFFC 포함)','StorageClass, provisioner, describe pvc 이벤트'],
+  ['PVC Bound','PV와 PVC 연결 완료(마운트 전)','PV claimRef, accessModes, volumeHandle'],
+  ['Pod Pending','노드 배치 또는 실행 준비 대기','PodScheduled, nodeName, describe pod 이벤트'],
+  ['FailedAttachVolume','노드에 디스크 장치 연결 실패','VolumeAttachment, CSI controller 로그'],
+  ['FailedMount','노드에서 파일시스템 마운트 실패','CSI node 로그, findmnt, 디렉터리 권한']
+ ]],
+ ['노드·Control Plane 장애 확인 순서',['증상','원인 위치','첫 확인 명령'],[
+  ['kubectl 응답 없음','API Server·etcd 또는 kubelet 정지','노드 SSH → /etc/kubernetes/manifests/, crictl ps -a'],
+  ['Node NotReady','kubelet 중지, CNI 미설치, 자원 압박','kubectl describe node, systemctl status kubelet, journalctl -u kubelet'],
+  ['Pod CrashLoopBackOff','컨테이너 실행 오류 또는 OOMKilled(137)','kubectl logs --previous, describe pod Last State']
+ ]]
+].map(([title,cols,rows])=>'<h3>'+esc(title)+'</h3><table class="diag-table"><thead><tr>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>').join('');
+function openDiagGuide(){modal('CKA 트러블슈팅 진단 표','<p class="source-note">해설서 10부 종합 진단 표를 기반으로 증상별 원인 좁히기 순서를 정리했습니다.</p>'+diagTablesHtml);}
+function quizHtml(id,quiz){
+ if(!quiz)return '';
+ return '<div class="cka-quiz" data-quiz-lab="'+id+'"><p>확인 질문 · '+esc(quiz.question)+'</p><div class="cka-quiz-choices">'+
+  quiz.choices.map((c,i)=>'<button type="button" data-cka-quiz="'+id+':'+i+'">'+esc(c)+'</button>').join('')+
+  '</div><div class="cka-quiz-why" hidden></div></div>';
+}
+function codeBlock(content){return '<div class="cka-code"><button type="button" class="cka-copy" data-copy-pre>복사</button><pre tabindex="0"><code>'+esc(content)+'</code></pre></div>';}
+function openTermModal(key){
+ const found=termDefs.find(([k])=>k===key);if(!found)return;
+ const [k,d]=found;
+ const relLabs=labs.filter(l=>matchTerm([l.title,l.start,l.task,l.commands,l.answer].join(' '),k));
+ const relViewsList=M.views.filter(v=>!M.archivedViews?.[v.id]&&matchTerm(v.chapter,k)).slice(0,6);
+ modal('기초·핵심 용어 · '+k,'<p class="v3-explanation">'+esc(d)+'</p>'+
+  (relLabs.length?'<h3>관련 CKA 실습</h3><div class="related">'+relLabs.map(l=>labButton(l.view,l.view+' · '+l.title)).join('')+'</div>':'')+
+  (relViewsList.length?'<h3>관련 도식</h3>'+related(relViewsList.map(v=>v.id)):''));
+}
 function labPanel(id){
  const lab=labByView[id];
  if(!lab)return '';
  const next=labs[labs.indexOf(lab)+1];
+ const extraNext=lab.next.filter(viewId=>!next||viewId!==next.view);
  const files=Object.entries(lab.files||{}).map(([name,content])=>
-  '<details><summary>'+esc(name)+'</summary><pre tabindex="0"><code>'+esc(content)+'</code></pre></details>').join('');
+  '<details><summary>'+esc(name)+'</summary>'+codeBlock(content)+'</details>').join('');
+ const labTerms=terms([lab.start,lab.task,lab.commands,lab.answer].join(' '));
  return '<details class="l2-guide cka-lab"><summary>CKA 실습 · '+esc(lab.title)+'</summary>'+
   '<h3>시작 상태</h3><p>'+esc(lab.start)+'</p><h3>과제</h3><p>'+esc(lab.task)+'</p>'+
   '<h3>성공 조건</h3><p>'+esc(lab.success)+'</p>'+files+
-  '<details><summary>실행 명령과 해설</summary><pre tabindex="0"><code>'+esc(lab.commands)+'</code></pre><p>'+esc(lab.answer)+'</p></details>'+
+  '<details><summary>실행 명령과 해설</summary>'+codeBlock(lab.commands)+'<p>'+esc(lab.answer)+'</p></details>'+
+  quizHtml(id,lab.quiz)+labTerms+
   '<p><a href="'+esc(lab.docs)+'" target="_blank" rel="noopener">실습 공식 문서 ↗</a></p>'+
   '<label class="cka-complete"><input type="checkbox" data-cka-complete="'+id+'" '+(completedLabs.has(id)?'checked':'')+'> 성공 조건을 직접 확인함</label>'+
   '<div class="related">'+(next?labButton(next.view,'다음 실습 · '+next.title):'')+
-  lab.next.map(viewId=>labByView[viewId]?labButton(viewId,titleFor(viewId)):'<button data-go="'+viewId+'">'+esc(titleFor(viewId))+'</button>').join('')+
+  extraNext.map(viewId=>labByView[viewId]?labButton(viewId,titleFor(viewId)):'<button data-go="'+viewId+'">'+esc(titleFor(viewId))+'</button>').join('')+
+  '<button type="button" data-diag-guide>트러블슈팅 진단 표 ↗</button>'+
   '</div></details>';
 }
 function openLab(id){
@@ -36,16 +87,40 @@ function openLab(id){
  panel.scrollIntoView({block:'nearest'});
 }
 $('cka-start').onclick=()=>openLab(labs.find(lab=>!completedLabs.has(lab.view))?.view||labs[0].view);
+if($('diag-open'))$('diag-open').onclick=openDiagGuide;
 document.addEventListener('change',event=>{
  const box=event.target;
  const id=box.dataset.ckaComplete;
  if(!labByView[id])return;
  if(box.checked)completedLabs.add(id);else completedLabs.delete(id);
  save('cka-completed',[...completedLabs]);
+ renderNav();
 });
 document.addEventListener('click',event=>{
  const button=event.target.closest('button[data-cka]');
- if(button)openLab(button.dataset.cka);
+ if(button){openLab(button.dataset.cka);return;}
+ const diag=event.target.closest('button[data-diag-guide]');
+ if(diag){openDiagGuide();return;}
+ const tbtn=event.target.closest('button[data-term-modal]');
+ if(tbtn){openTermModal(tbtn.dataset.termModal);return;}
+ const cbtn=event.target.closest('button[data-copy-pre]');
+ if(cbtn){
+  const text=cbtn.parentElement?.querySelector('code')?.textContent||'';
+  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).catch(()=>{});
+  else{const ta=document.createElement('textarea');ta.value=text;document.body.append(ta);ta.select();try{document.execCommand('copy')}catch{}ta.remove();}
+  cbtn.textContent='복사됨';setStatus('명령어를 클립보드에 복사했습니다.');setTimeout(()=>{cbtn.textContent='복사';},1400);
+  return;
+ }
+ const qbtn=event.target.closest('button[data-cka-quiz]');
+ if(qbtn){
+  const [id,idx]=qbtn.dataset.ckaQuiz.split(':');
+  const quiz=labByView[id]?.quiz;if(!quiz)return;
+  const box=qbtn.closest('.cka-quiz');
+  box.querySelectorAll('button[data-cka-quiz]').forEach((b,i)=>{b.classList.toggle('ok',i===quiz.answer);b.classList.toggle('no',i===+idx&&i!==quiz.answer);});
+  const why=box.querySelector('.cka-quiz-why');
+  why.hidden=false;
+  why.innerHTML='<b>'+(+idx===quiz.answer?'정답입니다. ':'오해하기 쉬운 부분입니다. ')+'</b>'+esc(quiz.why);
+ }
 });
 const B={diagram:renderDiagram,detail:renderDetail,header:renderHeader,go,record,select,step:setStep,relation:relationKo,fit,parent,drill};
 let drillStack=[];
@@ -98,23 +173,51 @@ const termDefs=[
  ['Allocatable','노드에서 Pod에 배정할 수 있도록 계산한 자원 총량입니다.'],
  ['EndpointSlice','Service 백엔드의 주소·포트·조건을 담는 API 객체입니다.'],
  ['Service','Pod 주소가 변해도 접근할 수 있는 논리적인 이름·주소·포트입니다.'],
+ ['targetPort','Service로 들어온 요청을 백엔드 Pod의 어느 포트로 넘길지 지정하는 필드입니다. 컨테이너가 실제로 listen 중인 포트와 같아야 연결됩니다.'],
  ['PVC','필요한 저장 공간과 조건을 선언하는 요청 객체입니다.'],
  ['PV','실제 볼륨을 나타내는 API 객체입니다.'],
  ['CSI','저장소 공급·연결·사용 준비를 요청하는 표준 인터페이스입니다.'],
  ['DNS','이름을 IP 등 주소 정보로 해석합니다.'],
+ ['search','/etc/resolv.conf에 정의된 기본 도메인 접미사 목록입니다. 짧은 이름(shop-api)만 조회해도 같은 Namespace 경로로 자동 확장해 줍니다.'],
+ ['CIDR','IP 대역과 크기를 10.244.0.0/16처럼 슬래시 표기로 나타내는 방법입니다. 숫자가 작을수록 포함되는 IP 주소 범위가 넓습니다.'],
+ ['VIP','물리 네트워크 카드에 직접 할당된 주소가 아니라 커널 규칙이나 로드밸런서에서 논리적으로 제공하는 가상 IP 주소입니다.'],
+ ['127.0.0.1','자신의 네트워크 공간(루프백)만 가리키는 주소입니다. 컨테이너가 이 주소에만 바인딩하면 외부 Pod나 Service 요청을 받을 수 없습니다.'],
+ ['0.0.0.0','호스트나 Pod가 가진 모든 네트워크 인터페이스에서 요청을 받겠다는 바인딩 주소입니다.'],
  ['DNAT','패킷의 목적지 IP 또는 포트를 변환하는 동작입니다.'],
+ ['SNAT','패킷의 출발지 IP 주소를 변환하는 동작입니다.'],
+ ['conntrack','Linux 커널이 진행 중인 TCP/UDP 연결 상태를 기억하는 추적 테이블입니다. 기존 연결과 새 연결의 전달 결과가 달라질 수 있는 이유입니다.'],
+ ['iptables','Linux 커널의 netfilter 규칙을 설정해 패킷 필터링과 NAT를 수행하는 도구입니다.'],
+ ['커널','Linux 운영체제의 핵심 영역(커널 공간)입니다. 프로세스 격리, 메모리 회수, iptables 패킷 전달을 직접 실행하므로 사용자 공간 프로그램과 구분됩니다.'],
+ ['namespace','Linux 커널의 자원 격리 기능(network/PID 등)과 Kubernetes의 논리적 이름 공간(Namespace) 두 맥락에서 쓰입니다. 같은 localhost라도 network namespace가 다르면 서로 다른 공간입니다.'],
+ ['cgroup','Linux 커널이 프로세스 그룹의 CPU·메모리 사용량 상한을 제어하는 기능입니다.'],
+ ['OOMKilled','컨테이너가 메모리 limit을 초과해 Linux 커널 OOM Killer에 의해 강제 종료(SIGKILL, 종료 코드 137)된 상태입니다.'],
+ ['Unix socket','네트워크 IP·포트 대신 로컬 파일 경로(/run/containerd/containerd.sock 등)를 통해 같은 호스트 내 프로세스끼리 통신하는 방식입니다.'],
  ['VXLAN','원래 프레임을 외부 UDP/IP 패킷으로 감싸 다른 노드로 전달하는 방식입니다.'],
+ ['MTU','네트워크 인터페이스 한 번에 보낼 수 있는 최대 패킷 크기입니다. VXLAN처럼 캡슐화 헤더가 추가되면 MTU 여유를 고려해야 합니다.'],
+ ['Host 헤더','HTTP 요청 안에 포함되는 도메인 이름 정보입니다. Ingress나 Gateway가 같은 IP로 들어온 요청을 도메인별로 분기할 때 사용합니다.'],
+ ['PKI','CA가 서명한 인증서와 개인키로 통신 상대의 신원을 검증하는 공개키 기반 구조입니다.'],
+ ['x509','TLS 통신에서 사용하는 표준 디지털 인증서 형식입니다. CA 불일치나 만료 시 x509 검증 오류가 발생합니다.'],
+ ['401','누구인지 신원을 확인하지 못한 인증(Authentication) 실패 응답입니다.'],
+ ['403','신원은 확인되었으나 RBAC 등 권한(Authorization)이 부족해 거부된 응답입니다.'],
  ['Raft','여러 멤버의 변경 로그 순서를 합의하는 프로토콜입니다.'],
+ ['과반수','Raft 합의에 필요한 최소 정상 멤버 수(⌊N/2⌋+1)입니다. 3멤버에서는 2멤버가 살아 있어야 쓰기 합의가 가능합니다.'],
+ ['systemd','Linux 호스트의 시스템 데몬(예: kubelet, containerd)을 시작·재시작·감시하는 서비스 관리자입니다.'],
  ['Lease','노드 생존 신호나 리더 선출 등에서 사용하는 API 객체입니다.'],
- ['Namespace','API 객체 이름과 관리 범위를 논리적으로 나누는 단위입니다.'],
- ['Static Pod','kubelet이 로컬 매니페스트 등을 읽어 직접 관리하는 Pod입니다.'],
+ ['Static Pod','kubelet이 /etc/kubernetes/manifests 등 로컬 매니페스트를 읽어 API Server 없이도 직접 관리하는 Pod입니다.'],
  ['Ready','트래픽을 받을 준비가 되었는지를 나타내는 조건입니다.'],
  ['Taint','노드의 배치 또는 실행 제한을 표현하는 속성입니다.'],
  ['Toleration','Pod가 대응되는 taint를 허용하도록 설정하는 조건입니다.']
 ];
+function matchTerm(text,k){
+ if(/^[a-z0-9./-]+$/i.test(k)){
+  const escRe=k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  return new RegExp('(?:^|[^a-z0-9])'+escRe+'(?:$|[^a-z0-9])','i').test(text);
+ }
+ return text.toLowerCase().includes(k.toLowerCase());
+}
 function terms(text){
- const found=termDefs.filter(([k])=>text.toLowerCase().includes(k.toLowerCase())).slice(0,5);
- return found.length?'<details class="v3-terms"><summary>설명에 사용된 용어</summary><dl>'+found.map(([k,d])=>'<dt>'+esc(k)+'</dt><dd>'+esc(d)+'</dd>').join('')+'</dl></details>':'';
+ const found=termDefs.filter(([k])=>matchTerm(text,k)).slice(0,10);
+ return found.length?'<details class="v3-terms"><summary>기초·핵심 용어 ('+found.length+'개)</summary><dl>'+found.map(([k,d])=>'<dt>'+esc(k)+'</dt><dd>'+esc(d)+'</dd>').join('')+'</dl></details>':'';
 }
 function elementInfo(k,location){
  const e=E[k],c=C[k];if(!e||!c)return '';
@@ -133,11 +236,12 @@ function linkList(v,k){
  const list=v.edges.map((r,i)=>({r,i})).filter(({r})=>r[0]===k||r[1]===k);
  return list.length?'<h3>직접 연결된 관계</h3><div class="v3-link-list">'+list.map(({r,i})=>'<button data-edge-select="'+i+'"><b>'+esc(rel(v,i).labelKo)+'</b><small>'+esc(eName(r[0]))+' → '+esc(eName(r[1]))+'</small></button>').join('')+'</div>':'';
 }
-function overview(v){let s=chapterSections(v),h='<p class="v3-explanation">'+esc(s.intro.trim()||v.summary)+'</p>';for(const [k,t] of Object.entries(s))if(k!=='intro')h+='<h3>'+esc(k)+'</h3>'+md(t);return h;}
+function overview(v){let s=chapterSections(v),h='<p class="v3-explanation">'+esc(s.intro.trim()||v.summary)+'</p>';for(const [k,t] of Object.entries(s))if(k!=='intro')h+='<h3>'+esc(k)+'</h3>'+md(t);if(['AUX-04','AUX-27','DYN-08','DYN-12','DYN-20'].includes(v.id))h+='<button type="button" class="diag-inline-btn" data-diag-guide>트러블슈팅 진단 표 보기 ↗</button>';return h+terms(v.chapter);}
 function sources(v){return '<details class="l2-guide"><summary>공식 참고 자료</summary>'+references(v)+'</details>';}
 function guide(v){return '<details class="l2-guide"><summary>전체 도식 해설 · '+v.id+'</summary>'+overview(v)+sources(v)+'</details>';}
 function relatedClean(ids){let a=[...new Set(ids.map(id=>M.archivedViews?.[id]||id))].filter(id=>V[id]&&id!==view.id);return a.length?'<h3>이어서 볼 구조</h3>'+related(a.slice(0,8)):'';}
 const continuation={
+ 'AUX-04':['DYN-07','C3-08','DYN-09','DYN-08'],
  'C2-02':['C3-01','C3-02','C3-03','C3-05'],'C2-03':['C3-06','C3-07','DYN-06'],'C2-04':['AUX-09','C3-09','C3-08','C3-10','C3-13'],'C2-05':['AUX-07','C3-11','C3-12','DYN-12'],'C2-07':['C3-14','C3-15','DYN-17'],
  'C3-01':['DYN-03','AUX-01','AUX-08'],'C3-02':['AUX-11','DYN-16','DYN-20'],'C3-03':['AUX-03','DYN-04','C3-04'],'C3-04':['DYN-13'],'C3-05':['AUX-12','DYN-05'],'C3-06':['DYN-06','DYN-07','AUX-05','AUX-06'],'C3-07':['DYN-06','C2-03'],'C3-08':['AUX-04','DYN-09','DEP-13'],'C3-09':['DYN-11','AUX-10'],'C3-10':['DYN-08','AUX-09'],'C3-11':['AUX-07','DYN-12'],'C3-12':['DYN-12','AUX-07'],'C3-13':['DEP-13','DEP-17','DYN-10'],'C3-14':['DYN-17','C3-15'],'C3-15':['DYN-17'],'DYN-13':['C3-04','AUX-03','DYN-19'],'AUX-13':['DYN-13'],
 
@@ -290,13 +394,20 @@ function renderState(){
 }
 const baseSetStep=B.step;
 results=function(q){
- let s=q.toLowerCase().trim();if(!s){$('results').innerHTML='<h3>추천 시작점</h3>'+['DEP-01','C1-01','C2-01','AUX-03','DEP-09'].map(id=>'<button class="result" data-go="'+id+'">'+id+' · '+esc(V[id].title)+'</button>').join('');return;}
- const aliases={파드:'pod',포드:'pod',스케줄러:'scheduler',컨트롤러:'controller',노드:'node',서비스:'service',컨테이너:'container',볼륨:'volume',디플로이먼트:'deployment',네임스페이스:'namespace',쿠버네티스:'kubernetes',이티씨디:'etcd'};
+ let s=q.toLowerCase().trim();if(!s){$('results').innerHTML='<h3>추천 시작점</h3><button class="result" data-cka="DYN-03"><b>CKA 첫 실습 시작</b><small>DYN-03 · 첫 배포부터 순서대로 실습하기</small></button><button class="result" data-diag-guide><b>CKA 트러블슈팅 진단 표</b><small>증상별 원인 좁히기 (DNS·Service·PVC·노드)</small></button>'+['DEP-01','C1-01','C2-01','AUX-03','DEP-09'].map(id=>'<button class="result" data-go="'+id+'">'+id+' · '+esc(V[id].title)+'</button>').join('');return;}
+ const aliases={파드:'pod',포드:'pod',스케줄러:'scheduler',컨트롤러:'controller',노드:'node',서비스:'service',컨테이너:'container',볼륨:'volume',디플로이먼트:'deployment',네임스페이스:'namespace',쿠버네티스:'kubernetes',이티씨디:'etcd',인증서:'x509',권한:'rbac',백업:'snapshot',스냅샷:'snapshot',복구:'restore',업그레이드:'upgrade',포트:'targetport',로그:'logs',방화벽:'networkpolicy',자동확장:'hpa',용량:'pvc',스케줄링:'taint',종료:'oomkilled',리소스:'request',접속:'service',도메인:'dns'};
  s=aliases[s]||s;let result=[];
  for(const lab of labs){
   if([lab.title,lab.task,lab.answer,lab.commands].some(text=>text.toLowerCase().includes(s))){
    result.push({score:lab.title.toLowerCase().includes(s)?90:35,html:'<button class="result" data-cka="'+lab.view+'"><b>'+esc(lab.title)+'</b><small>CKA 실습 · '+lab.view+'</small></button>'});
   }
+ }
+ for(const [k,d] of termDefs){
+  let kl=k.toLowerCase(),dl=d.toLowerCase(),score=kl===s?95:kl.startsWith(s)?75:kl.includes(s)?60:dl.includes(s)?22:0;
+  if(score)result.push({score,html:'<button class="result" data-term-modal="'+esc(k)+'"><b>용어 · '+esc(k)+'</b><small>'+esc(d)+'</small></button>'});
+ }
+ if(['진단','트러블슈팅','장애','실패','pending','service','pvc'].some(k=>k.includes(s)||s.includes(k))){
+  result.push({score:75,html:'<button class="result" data-diag-guide><b>CKA 트러블슈팅 진단 표</b><small>증상별 원인 좁히기 (DNS·Service·PVC·노드)</small></button>'});
  }
  for(const [k,e] of Object.entries(E)){let name=e.name.toLowerCase(),desc=(e.ko+' '+e.desc).toLowerCase(),score=name===s?100:name.startsWith(s)?80:name.includes(s)?65:desc.includes(s)?20:0;if(!score)continue;let id=M.nav[k]&&V[M.nav[k]]?.nodes.includes(k)?M.nav[k]:matchingViews(k)[0];if(id)result.push({score,html:'<button class="result" data-find="'+id+'|'+esc(k)+'"><b>'+esc(e.name)+'</b><small>'+esc(e.ko)+' · '+id+'</small></button>'});}
  for(const v of M.views.filter(v=>!M.archivedViews?.[v.id])){let title=(v.id+' '+v.title).toLowerCase(),score=v.id.toLowerCase()===s?100:title.includes(s)?65:v.chapter.toLowerCase().includes(s)?10:0;if(score)result.push({score,html:'<button class="result" data-go="'+v.id+'"><b>'+v.id+' · '+esc(v.title)+'</b><small>다이어그램 · '+esc(v.summary)+'</small></button>'});}
@@ -334,6 +445,8 @@ function goRelatedRelation(id,i){$('modal').close();go(id);if(view.typ==='sequen
 document.addEventListener('click',e=>{let b=e.target.closest('button[data-l2-find-relation]');if(b){let [id,i]=b.dataset.l2FindRelation.split('|');goRelatedRelation(id,+i)}});
 $('sidebar').querySelector('.quick')?.remove();
 $('fault')?.remove();
+const sf=$('sidebar').querySelector('.side-footer span');
+if(sf){const rb=document.createElement('button');rb.id='cka-reset';rb.type='button';rb.title='CKA 실습 완료 기록 초기화';rb.textContent='실습 초기화';rb.onclick=()=>{completedLabs.clear();save('cka-completed',[]);renderNav();renderDetail();setStatus('CKA 실습 완료 기록을 초기화했습니다.');};sf.replaceWith(rb);}
 $('help').onclick=()=>modal('지도 사용법','<p>휠·핀치로 확대, 드래그로 이동합니다. 항목이나 연결선을 선택하면 해설이 열립니다. + 표시 항목을 더블클릭하거나 연속 확대하면 내부 구조를 탐색합니다.</p><p>동작 도식은 기존 재생 컨트롤에서 단계별로 읽습니다. 원본 도식은 저장소의 데이터에 보존되어 있습니다.</p>');
 const initial=restoreHash(initialAtlasHash);
 if(initial)go(initial.id,{selected:initial.selected,step:initial.step});
