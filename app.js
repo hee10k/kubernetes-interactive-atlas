@@ -5,7 +5,7 @@ const M=JSON.parse(document.getElementById('atlas-data').textContent), V=Object.
 const $=id=>document.getElementById(id), shell=document.querySelector('.shell'), canvas=$('canvas'), world=$('world');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const readStore=(k,d)=>{try{return JSON.parse(localStorage.getItem('atlas-'+k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem('atlas-'+k,JSON.stringify(v))}catch{}};
-let read=new Set(readStore('read',[])), marks=new Set(readStore('marks',[])), mode='part', selected=null, view=V['C1-01'], pos={x:0,y:0,z:1}, size={w:1,h:1}, fitScale=1, trail=[], hist=[], cursor=-1, playing=null, step=0, tab='overview', mini=null, lastTransition=0, wheelIntent={key:null,n:0}, dark=readStore('dark',false), pendingResize=null;
+let read=new Set(readStore('read',[])), marks=new Set(readStore('marks',[])), mode='part', selected=null, view=V[M.order[0]]||V['C1-01'], pos={x:0,y:0,z:1}, size={w:1,h:1}, fitScale=1, trail=[], hist=[], cursor=-1, playing=null, step=0, tab='overview', mini=null, lastTransition=0, wheelIntent={key:null,n:0}, dark=readStore('dark',false), pendingResize=null;
 const attrs=['node','edge','step','actor','deploy','route']; const selector=attrs.map(a=>'[data-'+a+']').join(',');
 const categories={'C1':'C1 · 서비스와 실행 환경','SL':'전체 인프라','C2':'C2 · 실행 프로그램','C3':'C3 · 내부 컴포넌트','DEP':'배치 · Deployment','DYN':'동작 · Dynamic','AUX':'보조 개념'};
 const kkind={'Person':'사용자','System':'소프트웨어 시스템','External system':'외부 시스템','Container':'독립 실행 프로그램','Data store':'데이터 저장소','Infrastructure':'인프라','Component / function':'내부 기능','Executable':'실행 파일','Execution environment':'실행 환경','API object':'API 객체','Field':'객체 필드','Namespace':'논리적 범위'};
@@ -122,4 +122,4 @@ function resizeViewport(){
  lastCanvasSize={w,h};
  fitScale=Math.min(Math.max(80,w-36)/size.w,Math.max(80,h-92)/size.h,1.65);transform();
 }
-new ResizeObserver(()=>{clearTimeout(pendingResize);pendingResize=setTimeout(resizeViewport,60)}).observe(canvas);document.body.classList.toggle('dark',dark);if(innerWidth<=720)shell.classList.add('hide-side','hide-detail');let [id,k]=location.hash.slice(1).split('/');if(!V[id])id='C1-01';let key;try{key=decodeURIComponent(k||'')}catch{}go(id,{selected:E[key]&&V[id].nodes.includes(key)?{type:'node',key}:null});
+new ResizeObserver(()=>{clearTimeout(pendingResize);pendingResize=setTimeout(resizeViewport,60)}).observe(canvas);document.body.classList.toggle('dark',dark);if(innerWidth<=720)shell.classList.add('hide-side','hide-detail');let [id,k]=location.hash.slice(1).split('/');if(!V[id])id=M.order[0]||'C1-01';let key;try{key=decodeURIComponent(k||'')}catch{}go(id,{selected:E[key]&&V[id].nodes.includes(key)?{type:'node',key}:null});

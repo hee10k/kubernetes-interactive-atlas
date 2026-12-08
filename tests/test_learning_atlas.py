@@ -9,7 +9,10 @@ assert len(m["views"])==93 and len(e)==293 and set(e)==set(m["elements"])
 assert len(m["order"])==58 and len(m["archivedViews"])==35 and {"SL-01","AUX-13","C1-02","DEP-14","AUX-30","C3-02","C3-08","AUX-10","AUX-25","DEP-10"} <= set(m["archivedViews"])
 assert set(m["order"]) | set(m["archivedViews"]) == {v["id"] for v in m["views"]}
 assert all("#### 동작과 관계" in v["chapter"] and "#### 핵심 구분" in v["chapter"] for v in m["views"])
+assert all("$" not in v["chapter"] and "\r" not in v["chapter"] and "\t" not in v["chapter"] for v in m["views"])
+assert "Prometheus" not in next(v for v in m["views"] if v["id"]=="AUX-27")["chapter"]
 assert all(len(x["explanation"])>=45 for x in e.values())
+assert all(e[k].get("detail") for vid in m["order"] for k in next(v for v in m["views"] if v["id"]==vid).get("nodes", []))
 assert all(v.get("drill") not in m["archivedViews"] for v in m["elements"].values())
 assert all(v not in m["archivedViews"] for v in m["nav"].values())
 views={v["id"]:v for v in m["views"]}
@@ -36,6 +39,12 @@ with sync_playwright() as p:
     assert page.locator(".atlas-gnb, #exp-atlas").count()==0
     assert page.evaluate("typeof window.atlasExperimental === 'undefined'")
     assert page.locator(".shell").is_visible()
+    assert page.evaluate("view.id")=="DEP-01"
+    assert "1 / 58" in page.locator("#detail-content .v3-pager-pos").inner_text()
+    page.locator("#detail-content [data-seq-go='DEP-02']").click()
+    assert page.evaluate("view.id")=="DEP-02"
+    page.locator("#detail-content [data-seq-go='DEP-01']").click()
+    assert page.evaluate("view.id")=="DEP-01"
     for selector in ["#by-type","#by-part"]:
         page.locator(selector).click()
         assert page.locator("#nav .navitem").count()==58
@@ -124,7 +133,7 @@ with sync_playwright() as p:
     mobile.wait_for_function("window.atlasV3")
     assert not mobile.locator("#modal").evaluate("(e)=>e.open")
     assert mobile.locator("#canvas").is_visible()
-    mobile.evaluate("select({type:'node',key:'k8s'})")
+    mobile.evaluate("go('C1-01');select({type:'node',key:'k8s'})")
     assert mobile.locator("#details").is_visible()
     assert mobile.locator("#details").bounding_box()["height"]<500
     page.locator("#cka-start").click()
@@ -262,6 +271,35 @@ with sync_playwright() as p:
     page.locator("#diag-open").click()
     assert page.locator("#modal [data-mixed-idx]").count()==5
     page.locator("#modal-close").click()
+    page.evaluate("go('AUX-15')")
+    assert "무상태 복제" in page.locator("#world [data-node=AUX-15_n1]").text_content()
+    page.locator(".cka-lab > summary").click()
+    page.locator(".cka-sim select[data-sim-field='0']").select_option("DaemonSet")
+    page.locator(".cka-sim select[data-sim-field='1']").select_option("*/5 * * * *")
+    page.locator("[data-cka-sim='AUX-15']").click()
+    assert "DaemonSet" in page.locator(".cka-sim-out").inner_text()
+    page.evaluate("go('AUX-16')")
+    page.locator(".cka-lab > summary").click()
+    page.locator(".cka-sim select[data-sim-field='0']").select_option("1000 (비루트 사용자)")
+    page.locator(".cka-sim select[data-sim-field='1']").select_option("false")
+    page.locator("[data-cka-sim='AUX-16']").click()
+    assert "uid=1000" in page.locator(".cka-sim-out").inner_text()
+    page.evaluate("go('AUX-26')")
+    page.locator(".cka-lab > summary").click()
+    page.locator(".cka-sim select[data-sim-field='0']").select_option("kubeadm upgrade plan && kubeadm upgrade apply v1.32.0")
+    page.locator(".cka-sim select[data-sim-field='1']").select_option("systemctl daemon-reload && systemctl restart kubelet (후 CP에서 uncordon)")
+    page.locator("[data-cka-sim='AUX-26']").click()
+    assert "v1.32.0" in page.locator(".cka-sim-out").inner_text()
+    page.evaluate("go('DYN-18')")
+    page.locator(".cka-lab > summary").click()
+    page.locator(".cka-sim select[data-sim-field='0']").select_option("kubectl drain wk-01 --ignore-daemonsets --delete-emptydir-data")
+    page.locator(".cka-sim select[data-sim-field='1']").select_option("kubectl uncordon wk-01")
+    page.locator("[data-cka-sim='DYN-18']").click()
+    assert "uncordoned" in page.locator(".cka-sim-out").inner_text()
+    page.evaluate("go('AUX-08')")
+    assert page.locator("#detail-content .v3-docs-kw").count()==1
+    page.locator("[data-concept-check='AUX-08:1']").click()
+    assert "정답입니다" in page.locator("#detail-content .v3-check .cka-quiz-why").inner_text()
     assert not errors,errors
     print(json.dumps(result,ensure_ascii=False))
     browser.close()

@@ -2218,7 +2218,7 @@
         "source": "0",
         "target": "1",
         "label": "Write certs / manifests",
-        "explanation": "kubeadm이 필요한 인증서와 Static Pod 매니페스트를 생성합니다.",
+        "explanation": "kubeadm init이 사전 조건(swapoff, 커널 ip_forward, CRI 소켓)을 검증한 뒤 /etc/kubernetes/pki/ 인증서와 /etc/kubernetes/manifests/ Static Pod 매니페스트를 생성합니다.",
         "kind": "실행·설정",
         "kindCode": "C",
         "labelKo": "인증서·설정 작성"
@@ -2228,7 +2228,7 @@
         "source": "2",
         "target": "1",
         "label": "Read static manifests",
-        "explanation": "kubelet이 로컬 Static Pod 매니페스트를 읽습니다.",
+        "explanation": "호스트 systemd로 실행 중인 kubelet이 /etc/kubernetes/manifests/ 경로의 YAML 파일을 감시해 API Server 없이도 로컬 제어 Pod 기동을 시작합니다.",
         "kind": "상태 관측",
         "kindCode": "O",
         "labelKo": "Static Pod 설정 읽기"
@@ -2238,7 +2238,7 @@
         "source": "2",
         "target": "3",
         "label": "CRI RunPodSandbox / start",
-        "explanation": "kubelet이 CRI로 제어용 Pod 실행을 요청합니다.",
+        "explanation": "kubelet이 로컬 CRI 소켓(/run/containerd/containerd.sock)으로 etcd·kube-apiserver·controller-manager·scheduler 컨테이너 생성을 요청합니다.",
         "kind": "실행·설정",
         "kindCode": "C",
         "labelKo": "CRI 실행 요청"
@@ -2268,7 +2268,7 @@
         "source": "0",
         "target": "4",
         "label": "Wait for control plane",
-        "explanation": "kubeadm이 필요한 제어 기능의 준비 상태를 확인합니다.",
+        "explanation": "kubeadm이 로컬 API Server(6443) 헬스체크가 통과할 때까지 대기합니다. 실패하면 crictl ps -a와 crictl logs로 Static Pod 오류를 점검합니다.",
         "kind": "상태 관측",
         "kindCode": "O",
         "labelKo": "준비 상태 확인"
@@ -2278,7 +2278,7 @@
         "source": "0",
         "target": "4",
         "label": "Apply bootstrap resources",
-        "explanation": "kubeadm이 설정에 따라 초기 RBAC·Add-on 등 부트스트랩 리소스를 적용합니다.",
+        "explanation": "kubeadm이 CoreDNS·kube-proxy·RBAC 기본 리소스를 적용하고 admin.conf를 안내합니다. 이 직후 CNI 플러그인을 설치하기 전까지 노드는 NotReady로 표시됩니다.",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "초기 리소스 적용"
@@ -2290,7 +2290,7 @@
         "source": "0",
         "target": "1",
         "label": "Discover cluster / verify CA",
-        "explanation": "Worker가 클러스터 접점을 발견하고 CA 신뢰 정보를 검증합니다.",
+        "explanation": "Worker가 --discovery-token-ca-cert-hash로 접속할 API Server가 진짜 클러스터인지 검증합니다(중간자 위조 방지). 6443 방화벽이 막히면 여기서 타임아웃됩니다.",
         "kind": "실행·설정",
         "kindCode": "C",
         "labelKo": "접점 발견·CA 검증"
@@ -2300,7 +2300,7 @@
         "source": "0",
         "target": "2",
         "label": "Write bootstrap config",
-        "explanation": "kubeadm join이 kubelet 부트스트랩 설정을 준비합니다.",
+        "explanation": "kubeadm join이 24시간 유효한 부트스트랩 토큰을 담아 임시 /etc/kubernetes/bootstrap-kubelet.conf를 작성합니다. 토큰이 만료되면 Control Plane에서 kubeadm token create --print-join-command로 재발급합니다.",
         "kind": "실행·설정",
         "kindCode": "C",
         "labelKo": "부트스트랩 설정"
@@ -2310,7 +2310,7 @@
         "source": "2",
         "target": "1",
         "label": "Submit CSR",
-        "explanation": "kubelet이 인증서 서명 요청 CSR을 API에 제출합니다.",
+        "explanation": "Worker의 kubelet이 부트스트랩 토큰으로 API Server에 접속해 자기 노드용 클라이언트 인증서 서명 요청(CSR)을 등록합니다.",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "인증서 요청 등록"
@@ -2320,7 +2320,7 @@
         "source": "3",
         "target": "1",
         "label": "Watch / approve / sign CSR",
-        "explanation": "조건에 맞는 CSR이 승인되고 인증서 발급 절차가 수행됩니다.",
+        "explanation": "Control Plane의 CSR 컨트롤러가 유효한 부트스트랩 요청을 확인해 자동 승인·서명합니다(kubectl get csr로 승인 상태 확인).",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "관측·승인·서명"
@@ -2330,7 +2330,7 @@
         "source": "2",
         "target": "1",
         "label": "Get signed certificate",
-        "explanation": "kubelet이 서명된 클라이언트 인증서를 얻습니다.",
+        "explanation": "kubelet이 발급된 영구 클라이언트 인증서를 /var/lib/kubelet/pki/에 저장하고 정식 /etc/kubernetes/kubelet.conf로 전환합니다.",
         "kind": "응답",
         "kindCode": "R",
         "labelKo": "인증서 수신"
@@ -2340,7 +2340,7 @@
         "source": "2",
         "target": "1",
         "label": "Register Node / renew Lease",
-        "explanation": "kubelet이 Node 객체를 등록하고 Lease를 갱신합니다.",
+        "explanation": "kubelet이 클러스터에 Node 객체를 등록하고 kube-node-lease Namespace에 10초마다 생존 신호(Lease)를 갱신하기 시작합니다.",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "노드 등록·Lease 갱신"
@@ -2350,7 +2350,7 @@
         "source": "2",
         "target": "4",
         "label": "Check runtime / network",
-        "explanation": "kubelet이 런타임과 네트워크 준비 상태를 확인합니다.",
+        "explanation": "kubelet이 containerd(CRI)와 설치된 CNI 플러그인(/etc/cni/net.d/)이 정상 준비되었는지 확인합니다. CNI가 없으면 노드는 NotReady에 머뭅니다.",
         "kind": "상태 관측",
         "kindCode": "O",
         "labelKo": "런타임·네트워크 확인"
@@ -2588,7 +2588,7 @@
         "source": "0",
         "target": "1",
         "label": "RunPodSandbox",
-        "explanation": "kubelet이 CRI 런타임에 Pod Sandbox 준비를 요청합니다.",
+        "explanation": "kubelet이 containerd의 CRI 소켓(/run/containerd/containerd.sock)으로 Pod Sandbox 생성을 요청합니다. containerd 장애 시 FailedCreatePodSandBox 오류가 찍힙니다.",
         "kind": "실행·설정",
         "kindCode": "C",
         "labelKo": "Sandbox 준비"
@@ -2598,7 +2598,7 @@
         "source": "1",
         "target": "2",
         "label": "CNI ADD (non-hostNetwork)",
-        "explanation": "일반 Pod의 네트워크 구성을 위해 런타임이 CNI ADD를 호출합니다.",
+        "explanation": "containerd가 노드에 설치된 CNI 플러그인 실행 파일(Calico 등)의 ADD 명령을 호출해 Pod용 가상 네트워크 공간 구성을 요청합니다.",
         "kind": "실행·설정",
         "kindCode": "C",
         "labelKo": "CNI 네트워크 구성"
@@ -2608,7 +2608,7 @@
         "source": "2",
         "target": "1",
         "label": "Pod interface / IP ready",
-        "explanation": "Pod IP와 인터페이스가 준비됩니다.",
+        "explanation": "CNI 플러그인이 IPAM으로 고유 Pod IP(예: 10.244.1.10)를 할당하고 호스트와 Pod를 가상 랜선(veth)으로 연결합니다. 실패 시 Pod가 ContainerCreating에 멈춥니다.",
         "kind": "응답",
         "kindCode": "R",
         "labelKo": "Pod IP·인터페이스 준비"
@@ -2618,7 +2618,7 @@
         "source": "0",
         "target": "1",
         "label": "PullImage (if required)",
-        "explanation": "로컬에 필요한 이미지가 없거나 정책이 요구하면 이미지 가져오기를 요청합니다.",
+        "explanation": "kubelet이 imagePullPolicy(Always/IfNotPresent)에 따라 로컬에 없는 컨테이너 이미지를 내려받도록 containerd에 지시합니다.",
         "kind": "실행·설정",
         "kindCode": "C",
         "labelKo": "필요 시 이미지 요청"
@@ -2628,7 +2628,7 @@
         "source": "1",
         "target": "3",
         "label": "Fetch OCI layers",
-        "explanation": "Registry에서 필요한 OCI 이미지 콘텐츠를 가져옵니다.",
+        "explanation": "containerd가 원격 Registry에서 OCI 이미지 레이어를 HTTPS로 내려받습니다. 태그 오타나 imagePullSecret 누락 시 ErrImagePull/ImagePullBackOff가 발생합니다.",
         "kind": "실행·설정",
         "kindCode": "C",
         "labelKo": "이미지 레이어 다운로드"
@@ -2638,7 +2638,7 @@
         "source": "0",
         "target": "1",
         "label": "Create / StartContainer",
-        "explanation": "kubelet이 CRI로 컨테이너 생성과 시작을 요청합니다.",
+        "explanation": "kubelet이 마운트할 볼륨·ConfigMap·Secret을 준비한 뒤 CRI로 실제 앱 컨테이너 생성과 시작을 요청합니다. 없는 ConfigMap 참조 시 CreateContainerConfigError가 납니다.",
         "kind": "실행·설정",
         "kindCode": "C",
         "labelKo": "컨테이너 생성·시작"
@@ -2648,7 +2648,7 @@
         "source": "1",
         "target": "4",
         "label": "Create / start task",
-        "explanation": "런타임이 shim/runc를 통해 실제 프로세스를 실행합니다.",
+        "explanation": "containerd가 shim과 runc를 호출해 Linux namespace·cgroup 상한이 적용된 실제 앱 프로세스를 호스트 커널 위에서 실행합니다.",
         "kind": "실행·설정",
         "kindCode": "C",
         "labelKo": "태스크 실행"
@@ -2658,7 +2658,7 @@
         "source": "4",
         "target": "1",
         "label": "Task state",
-        "explanation": "태스크 실행 상태가 런타임 관리 경로에 반영됩니다.",
+        "explanation": "containerd-shim이 실행된 앱 프로세스의 표준 출력(로그)과 종료 코드(0, 1, 137 등)를 수집해 kubelet에 전달합니다.",
         "kind": "응답",
         "kindCode": "R",
         "labelKo": "태스크 상태 반환"
@@ -2668,7 +2668,7 @@
         "source": "0",
         "target": "5",
         "label": "Report Pod status",
-        "explanation": "kubelet이 관측한 Pod 상태를 API에 기록합니다.",
+        "explanation": "kubelet이 관측한 컨테이너 상태(Running/Waiting/Terminated)를 API Server에 보고합니다. Running이어도 readinessProbe 통과 전에는 Ready 0/1입니다.",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "Pod 상태 보고"
@@ -2752,7 +2752,7 @@
         "source": "0",
         "target": "1",
         "label": "DNS query :53",
-        "explanation": "Pod가 DNS 서비스의 53번 포트로 이름 질의를 보냅니다.",
+        "explanation": "Pod가 /etc/resolv.conf에 적힌 DNS Service IP(예: 10.96.0.10)의 53번 포트로 이름 질의를 보냅니다. 짧은 이름(shop-api)은 search 도메인으로 자동 확장됩니다.",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
         "labelKo": "DNS 질의 53"
@@ -2762,7 +2762,7 @@
         "source": "1",
         "target": "2",
         "label": "Forward query to DNS Pod",
-        "explanation": "Service 데이터 경로가 질의를 정상 DNS Pod에 전달합니다.",
+        "explanation": "노드 커널의 Service 전달 규칙(iptables)이 DNS Service VIP(10.96.0.10:53) 패킷을 정상 실행 중인 CoreDNS Pod로 DNAT 전달합니다.",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
         "labelKo": "DNS Pod로 전달"
@@ -2782,7 +2782,7 @@
         "source": "2",
         "target": "2",
         "label": "Resolve from local state / cache",
-        "explanation": "CoreDNS가 로컬 Kubernetes 정보와 캐시에서 이름을 해석합니다.",
+        "explanation": "CoreDNS의 kubernetes 플러그인이 클러스터 내부 Service 이름(shop-api.cka-shop.svc.cluster.local)을 찾아 ClusterIP(Headless면 Pod IP 목록)로 해석합니다.",
         "kind": "내부 처리·상태 전이",
         "kindCode": "I",
         "labelKo": "로컬 이름 해석"
@@ -2792,7 +2792,7 @@
         "source": "2",
         "target": "4",
         "label": "Forward non-cluster name (if needed)",
-        "explanation": "클러스터 외부 이름이면 설정에 따라 상위 DNS에 질의합니다.",
+        "explanation": "클러스터 내부 도메인이 아닌 외부 주소(예: github.com)만 Corefile의 forward 설정에 따라 상위 DNS 서버로 전달합니다.",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
         "labelKo": "필요 시 외부 DNS 질의"
@@ -2802,7 +2802,7 @@
         "source": "2",
         "target": "1",
         "label": "DNS response",
-        "explanation": "CoreDNS가 질의에 대한 DNS 응답을 생성합니다.",
+        "explanation": "CoreDNS가 해석된 IP 주소(또는 이름 없음 NXDOMAIN)와 캐시 유효 시간(TTL)을 담아 응답을 돌려줍니다.",
         "kind": "응답",
         "kindCode": "R",
         "labelKo": "DNS 응답"
@@ -2812,7 +2812,7 @@
         "source": "1",
         "target": "0",
         "label": "Return resolved address",
-        "explanation": "출발 Pod가 해석된 주소를 받습니다. 이후 애플리케이션 연결은 별도입니다.",
+        "explanation": "앱이 IP를 받으면 DNS 단계는 끝납니다. nslookup은 성공했는데 curl이 실패하면 DNS가 아니라 Service selector·targetPort·NetworkPolicy 문제입니다.",
         "kind": "응답",
         "kindCode": "R",
         "labelKo": "해석된 주소 반환"
@@ -3140,7 +3140,7 @@
         "source": "2",
         "target": "1",
         "label": "Return volume handle",
-        "explanation": "스토리지 드라이버가 생성된 볼륨의 식별자를 반환합니다.",
+        "explanation": "스토리지 백엔드가 실제 볼륨을 생성하고 고유 volumeHandle(예: vol-0abc...)을 CSI Controller에 반환합니다.",
         "kind": "응답",
         "kindCode": "R",
         "labelKo": "볼륨 식별자 반환"
@@ -3150,7 +3150,7 @@
         "source": "1",
         "target": "0",
         "label": "Create PV; binding via controller",
-        "explanation": "PV를 등록하고 PV/PVC 바인딩 절차로 연결합니다.",
+        "explanation": "external-provisioner가 반환받은 volumeHandle로 PV 객체를 등록하고 PVC와 1:1 Bound 상태로 연결합니다. WaitForFirstConsumer면 Pod 배정 시점에 바인딩됩니다.",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "PV 등록·바인딩"
@@ -3170,7 +3170,7 @@
         "source": "3",
         "target": "2",
         "label": "ControllerPublishVolume",
-        "explanation": "CSI Controller에 해당 노드 볼륨 연결을 요청합니다.",
+        "explanation": "Pod가 특정 노드에 배정되면 external-attacher가 CSI Controller를 호출해 해당 노드에 블록 디스크를 원격 연결(Attach)합니다. 실패 시 FailedAttachVolume 이벤트가 남습니다.",
         "kind": "실행·설정",
         "kindCode": "C",
         "labelKo": "노드 연결 요청"
@@ -3180,7 +3180,7 @@
         "source": "3",
         "target": "0",
         "label": "Report attachment status",
-        "explanation": "연결 결과가 VolumeAttachment 상태에 기록됩니다.",
+        "explanation": "노드 디스크 연결 결과가 VolumeAttachment 객체의 status.attached=true로 기록됩니다(kubectl get volumeattachment로 확인).",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "연결 상태 보고"
@@ -3190,7 +3190,7 @@
         "source": "4",
         "target": "0",
         "label": "Observe assigned Pod / volume",
-        "explanation": "kubelet이 자신에게 배정된 Pod의 볼륨 설정을 관측합니다.",
+        "explanation": "배정된 노드의 kubelet이 볼륨이 붙은 것을 확인하고, 로컬 소켓으로 같은 노드의 CSI Node 드라이버를 호출할 준비를 합니다.",
         "kind": "상태 관측",
         "kindCode": "O",
         "labelKo": "배정 Pod·볼륨 관측"
@@ -3210,7 +3210,7 @@
         "source": "4",
         "target": "5",
         "label": "NodePublishVolume",
-        "explanation": "NodePublishVolume으로 Pod가 사용할 볼륨 경로를 준비합니다.",
+        "explanation": "CSI Node 드라이버가 포맷된 볼륨을 Pod의 mountPath(/var/lib/postgresql/data)에 게시합니다. 권한·파일시스템 오류 시 FailedMount 이벤트가 발생합니다.",
         "kind": "실행·설정",
         "kindCode": "C",
         "labelKo": "Pod 경로 게시"
@@ -3222,7 +3222,7 @@
         "source": "0",
         "target": "1",
         "label": "Update image v1 to v2",
-        "explanation": "운영자가 Deployment의 Pod 템플릿 이미지 버전을 바꿉니다.",
+        "explanation": "운영자가 kubectl set image 또는 apply로 Deployment의 Pod 템플릿 이미지를 v2로 변경합니다(change-cause 어노테이션으로 변경 사유 기록 가능).",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "이미지 v2 적용"
@@ -3232,7 +3232,7 @@
         "source": "2",
         "target": "1",
         "label": "Observe template change",
-        "explanation": "Deployment Controller가 템플릿 변경을 관측합니다.",
+        "explanation": "Deployment Controller가 spec.template 해시 변경을 감지해 새로운 롤아웃 리비전을 시작합니다(kubectl rollout history로 이력 조회).",
         "kind": "상태 관측",
         "kindCode": "O",
         "labelKo": "템플릿 변경 관측"
@@ -3242,7 +3242,7 @@
         "source": "2",
         "target": "1",
         "label": "Create / scale new RS",
-        "explanation": "롤아웃 정책에 맞춰 새 ReplicaSet을 만들거나 크기를 늘립니다.",
+        "explanation": "Deployment Controller가 maxSurge(기본 25%) 범위 안에서 v2용 새 ReplicaSet의 목표 복제 수를 늘립니다.",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "새 ReplicaSet 조정"
@@ -3252,7 +3252,7 @@
         "source": "3",
         "target": "1",
         "label": "Create new Pod objects",
-        "explanation": "ReplicaSet Controller가 신규 Pod 객체를 생성합니다.",
+        "explanation": "새 ReplicaSet Controller가 목표 수에 맞춰 v2 Pod 객체를 API에 생성합니다.",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "새 Pod 객체 생성"
@@ -3262,7 +3262,7 @@
         "source": "4",
         "target": "1",
         "label": "Observe scheduled Pods",
-        "explanation": "kubelet 등 실행 계층이 배정된 새 Pod를 관측합니다.",
+        "explanation": "배정된 노드의 kubelet이 v2 이미지를 받아 새 컨테이너를 실행합니다. 이미지 태그가 틀리면 여기서 ImagePullBackOff가 나고 롤아웃이 멈춥니다.",
         "kind": "상태 관측",
         "kindCode": "O",
         "labelKo": "배정된 Pod 관측"
@@ -3272,7 +3272,7 @@
         "source": "4",
         "target": "1",
         "label": "Report readiness",
-        "explanation": "kubelet이 준비 상태를 API에 보고합니다.",
+        "explanation": "새 v2 Pod가 readinessProbe를 통과해 Ready=True를 보고해야 기존 v1 Pod 축소가 진행됩니다(무중단 보장 핵심).",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "Ready 보고"
@@ -3282,7 +3282,7 @@
         "source": "2",
         "target": "1",
         "label": "Observe available replicas",
-        "explanation": "Deployment Controller가 새 버전의 가용 복제 수를 관측합니다.",
+        "explanation": "Deployment Controller가 새 버전 가용 수(Available)가 늘어난 것을 확인합니다. 실패 시 kubectl rollout undo --to-revision=N으로 즉시 복구합니다.",
         "kind": "상태 관측",
         "kindCode": "O",
         "labelKo": "가용 복제 수 관측"
@@ -3302,7 +3302,7 @@
         "source": "3",
         "target": "1",
         "label": "Delete excess old Pods",
-        "explanation": "기존 ReplicaSet Controller가 초과한 기존 Pod를 삭제합니다.",
+        "explanation": "기존 ReplicaSet Controller가 줄어든 목표 수에 맞춰 초과한 v1 Pod를 순차 종료해 최종 0/3 → 3/3 교체를 마칩니다.",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "초과 Pod 제거"
@@ -3386,7 +3386,7 @@
         "source": "0",
         "target": "1",
         "label": "Renew Lease (before failure)",
-        "explanation": "정상 노드는 Lease를 주기적으로 갱신하여 생존 상태를 알립니다.",
+        "explanation": "정상 Worker 노드의 kubelet이 10초마다 kube-node-lease Namespace의 자기 Lease 객체를 갱신해 Control Plane에 생존을 알립니다.",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "Lease 갱신"
@@ -3396,7 +3396,7 @@
         "source": "0",
         "target": "0",
         "label": "Node failure: no renewals",
-        "explanation": "노드 장애로 Lease 갱신이 중단됩니다.",
+        "explanation": "kubelet 서비스 중지, containerd 정지, 네트워크 단절 등으로 Lease 갱신이 끊어집니다(CKA 장애 시 노드 SSH에서 systemctl status kubelet으로 확인).",
         "kind": "장애·조건",
         "kindCode": "F",
         "labelKo": "갱신 중단"
@@ -3416,7 +3416,7 @@
         "source": "2",
         "target": "1",
         "label": "Update condition / taint",
-        "explanation": "노드 상태 및 조건에 맞는 taint를 반영합니다.",
+        "explanation": "node-monitor-grace-period(기본 40초)가 지나면 Node Ready 조건이 Unknown(NotReady)으로 바뀌고 node.kubernetes.io/unreachable:NoExecute Taint가 붙습니다.",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "Node 상태·taint 변경"
@@ -3436,7 +3436,7 @@
         "source": "3",
         "target": "1",
         "label": "Request Pod deletion if eligible",
-        "explanation": "퇴거 조건을 충족하면 Pod 삭제를 요청합니다.",
+        "explanation": "기본 tolerationSeconds(300초) 대기 후 퇴거 조건이 충족되면 Taint Eviction Controller가 해당 노드의 Pod 삭제를 API에 요청합니다.",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "조건부 삭제 요청"
@@ -3446,7 +3446,7 @@
         "source": "4",
         "target": "1",
         "label": "Observe deficit / create Pod",
-        "explanation": "관리 Controller가 복제 수 부족을 관측하여 대체 Pod를 생성합니다.",
+        "explanation": "Deployment·ReplicaSet Controller가 정상 복제 수 부족을 감지해 새 Pod 객체를 생성합니다(단독 Pod는 자동 재생성되지 않습니다).",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "부족 관측·대체 Pod 생성"
@@ -3456,7 +3456,7 @@
         "source": "5",
         "target": "1",
         "label": "Bind to healthy node",
-        "explanation": "Scheduler가 자원과 정책 조건을 충족하는 정상 노드에 대체 Pod를 배정합니다.",
+        "explanation": "Scheduler가 남아 있는 정상 Worker 노드에 대체 Pod를 새로 배정해 서비스를 복구합니다.",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "정상 노드 배정"
@@ -3632,7 +3632,7 @@
         "source": "0",
         "target": "1",
         "label": "Mark Node unschedulable",
-        "explanation": "cordon으로 일반 신규 Pod가 해당 노드에 배치되지 않도록 표시합니다.",
+        "explanation": "cordon(kubectl cordon <노드>)이 노드에 unschedulable Taint를 걸어 새 일반 Pod가 더 이상 배정되지 않게 막습니다(기존 Pod는 그대로 유지).",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "신규 배치 제한"
@@ -3642,7 +3642,7 @@
         "source": "0",
         "target": "1",
         "label": "Request eviction",
-        "explanation": "drain이 Eviction API를 사용해 대상 Pod의 퇴거를 요청합니다.",
+        "explanation": "kubectl drain이 일반 삭제 대신 Eviction API를 호출해 기존 Pod를 안전하게 내보냅니다. DaemonSet이 있으면 --ignore-daemonsets, emptyDir이 있으면 --delete-emptydir-data가 필요합니다.",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "퇴거 요청"
@@ -3652,7 +3652,7 @@
         "source": "1",
         "target": "2",
         "label": "Check disruption budget",
-        "explanation": "자발적 중단이 PDB의 가용 조건에 위배되는지 확인합니다.",
+        "explanation": "API Server가 해당 Pod를 보호하는 PodDisruptionBudget(PDB)의 minAvailable·maxUnavailable 조건을 위반하지 않는지 검사합니다.",
         "kind": "장애·조건",
         "kindCode": "F",
         "labelKo": "PDB 조건 검사"
@@ -3662,7 +3662,7 @@
         "source": "2",
         "target": "1",
         "label": "Allow or reject",
-        "explanation": "조건을 만족하면 허용하고 아니면 거부하거나 재시도를 기다립니다.",
+        "explanation": "PDB 조건을 충족하면 퇴거를 허용하고, 최소 가용 수가 부족하면 drain이 오류·대기 상태로 멈춥니다(PDB와 다른 노드 복제 여유 확인 필요).",
         "kind": "장애·조건",
         "kindCode": "F",
         "labelKo": "허용·거절"
@@ -3672,7 +3672,7 @@
         "source": "1",
         "target": "1",
         "label": "Mark Pod for deletion if allowed",
-        "explanation": "허용된 Pod에 삭제 상태를 반영합니다.",
+        "explanation": "퇴거가 승인된 Pod에 deletionTimestamp가 기록되고 kubelet이 정상 종료(preStop → SIGTERM)를 진행합니다.",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "조건부 삭제 표시"
@@ -3692,7 +3692,7 @@
         "source": "4",
         "target": "1",
         "label": "Bind to eligible node",
-        "explanation": "Scheduler가 다른 적합한 노드에 대체 Pod를 배정합니다.",
+        "explanation": "워크로드 컨트롤러가 생성한 대체 Pod가 Scheduler에 의해 cordon되지 않은 다른 정상 노드에 배정됩니다. 유지보수 후에는 반드시 kubectl uncordon으로 복귀시킵니다.",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
         "labelKo": "적격 노드 배정"
@@ -3796,7 +3796,7 @@
         "source": "0",
         "target": "1",
         "label": "Request snapshot (authorized)",
-        "explanation": "권한 있는 운영자가 etcd 스냅샷을 요청합니다.",
+        "explanation": "운영자가 /etc/kubernetes/manifests/etcd.yaml에서 --trusted-ca-file, --cert-file, --key-file 경로를 확인해 ETCDCTL_API=3 etcdctl snapshot save 명령으로 스냅샷을 요청합니다.",
         "kind": "저장·합의",
         "kindCode": "S",
         "labelKo": "스냅샷 요청"
@@ -3806,7 +3806,7 @@
         "source": "1",
         "target": "0",
         "label": "Return snapshot",
-        "explanation": "etcd가 스냅샷 데이터를 반환합니다.",
+        "explanation": "etcd가 요청 시점의 전체 키-값 상태(Deployment·Service·Secret·PVC 등)를 일관된 단일 스냅샷 파일(.db)로 저장합니다.",
         "kind": "응답",
         "kindCode": "R",
         "labelKo": "스냅샷 반환"
@@ -3816,7 +3816,7 @@
         "source": "0",
         "target": "2",
         "label": "Store / verify snapshot",
-        "explanation": "스냅샷을 별도 저장소에 보관하고 복구에 사용할 수 있는지 검증합니다.",
+        "explanation": "저장한 .db 파일을 별도 백업 경로에 보관하고 etcdutl snapshot status(또는 etcdctl)로 해시와 키 개수가 정상인지 검증합니다.",
         "kind": "저장·합의",
         "kindCode": "S",
         "labelKo": "사본 보관·검증"
@@ -3826,7 +3826,7 @@
         "source": "0",
         "target": "3",
         "label": "Isolate old cluster; restore snapshot",
-        "explanation": "기존 클러스터의 추가 쓰기를 차단하는 등 안전한 복구 절차를 시작합니다.",
+        "explanation": "복구 시 기존 /var/lib/etcd를 덮어쓰지 않고 새 데이터 디렉터리(예: /var/lib/etcd-restored)를 지정해 안전하게 격리 복원합니다.",
         "kind": "실행·설정",
         "kindCode": "C",
         "labelKo": "기존 환경 격리·복구"
@@ -3836,7 +3836,7 @@
         "source": "3",
         "target": "2",
         "label": "Read verified snapshot",
-        "explanation": "검증된 스냅샷을 복구 도구로 읽습니다.",
+        "explanation": "etcdutl snapshot restore(또는 etcdctl snapshot restore)가 검증된 .db 스냅샷 파일을 읽어 들입니다.",
         "kind": "저장·합의",
         "kindCode": "S",
         "labelKo": "검증된 사본 읽기"
@@ -3846,7 +3846,7 @@
         "source": "3",
         "target": "4",
         "label": "Create new data dirs / membership",
-        "explanation": "복구한 데이터 디렉터리와 새 클러스터 멤버십 구성을 준비합니다.",
+        "explanation": "복구 도구가 새 디렉터리에 복원된 etcd 데이터와 멤버십 메타데이터를 생성합니다.",
         "kind": "실행·설정",
         "kindCode": "C",
         "labelKo": "데이터·멤버십 재구성"
@@ -3866,7 +3866,7 @@
         "source": "5",
         "target": "4",
         "label": "Connect to recovered etcd",
-        "explanation": "API Server가 복구된 etcd에 연결하여 API 상태를 확인합니다.",
+        "explanation": "/etc/kubernetes/manifests/etcd.yaml의 hostPath.path를 새 복구 디렉터리로 수정해 저장하면 kubelet이 etcd Static Pod를 자동 재기동하고, API Server가 복구된 etcd에 재연결됩니다.",
         "kind": "저장·합의",
         "kindCode": "S",
         "labelKo": "복구된 etcd 연결"

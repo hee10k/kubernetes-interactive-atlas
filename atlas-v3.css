@@ -53,3 +53,11 @@
 .diag-table{width:100%;border-collapse:collapse;margin:8px 0 18px;font-size:12px}
 .diag-table th,.diag-table td{border:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
 .diag-table th{background:var(--tint);color:var(--accent);font-weight:700}
+.v3-pager{margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
+.v3-pager-pos{font-size:11px;color:var(--muted);margin-bottom:8px;font-weight:600}
+.v3-pager-btns{display:flex;flex-direction:column;gap:6px}
+.v3-pager-btns button{width:100%;text-align:left;white-space:normal;font-size:12px;padding:8px 10px;margin:0}
+.v3-docs-kw{margin:10px 0;padding:8px 10px;background:var(--bg);border:1px solid var(--line);border-radius:7px;font-size:12px}
+.v3-docs-kw b{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}
+.v3-check{margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:7px;background:var(--panel)}
+.v3-check p{margin:0 0 8px;font-weight:650;font-size:12px}

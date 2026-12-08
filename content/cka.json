@@ -154,7 +154,33 @@
       "answer": 1,
       "why": "다른 Pod에서 들어오는 트래픽은 Pod의 가상 네트워크 인터페이스(eth0, Pod IP)로 도착하므로, 컨테이너 프로세스는 0.0.0.0 또는 Pod IP에 바인딩되어 있어야 합니다."
     },
-    "env": "1노드"
+    "env": "1노드",
+    "sim": {
+      "prompt": "같은 클러스터의 다른 Pod가 이 앱의 8080 포트로 접속하려는데 Connection refused가 발생합니다. ss -lntp 결과를 보고 올바른 바인딩 주소와 Service targetPort를 맞춰 보세요.",
+      "broken": "$ ss -lntp\nLISTEN 0 128 127.0.0.1:8080 0.0.0.0:* users:((\"app\",pid=1))  # ← 문제 1\n# Service YAML\nspec:\n  ports:\n    - port: 80\n      targetPort: 80   # ← 문제 2",
+      "fields": [
+        {
+          "label": "앱 서버 바인딩(listen) 주소",
+          "options": [
+            "127.0.0.1:8080 (루프백 전용)",
+            "0.0.0.0:8080 (모든 인터페이스)"
+          ],
+          "correct": "0.0.0.0:8080 (모든 인터페이스)"
+        },
+        {
+          "label": "Service targetPort",
+          "options": [
+            "80",
+            "8080"
+          ],
+          "correct": "8080"
+        }
+      ],
+      "outputs": {
+        "ok": "$ ss -lntp → LISTEN 0.0.0.0:8080\n$ curl -i http://shop-api:80\nHTTP/1.1 200 OK (외부 Pod·Service 트래픽 정상 수신)",
+        "bad": "$ curl http://shop-api:80\ncurl: (7) Failed to connect: Connection refused (127.0.0.1은 같은 Pod 안 localhost만 허용하거나 targetPort 불일치)"
+      }
+    }
   },
   {
     "view": "AUX-27",
@@ -333,6 +359,34 @@
     "env": "1노드",
     "files": {
       "sts.yaml": "apiVersion: v1\nkind: Service\nmetadata:\n  name: web-sts\nspec:\n  clusterIP: None\n  selector:\n    app: web-sts\n  ports:\n    - port: 80\n---\napiVersion: apps/v1\nkind: StatefulSet\nmetadata:\n  name: web\nspec:\n  serviceName: web-sts\n  replicas: 2\n  selector:\n    matchLabels:\n      app: web-sts\n  template:\n    metadata:\n      labels:\n        app: web-sts\n    spec:\n      containers:\n        - name: nginx\n          image: nginx:1.27-alpine\n          volumeMounts:\n            - name: data\n              mountPath: /usr/share/nginx/html\n  volumeClaimTemplates:\n    - metadata:\n        name: data\n      spec:\n        accessModes: [\"ReadWriteOnce\"]\n        resources:\n          requests:\n            storage: 100Mi\n"
+    },
+    "sim": {
+      "prompt": "1) 모든 Worker 노드에 1개씩 로그 수집 에이전트를 띄울 워크로드와 2) 매 5분마다 1회성 점검 작업을 돌릴 CronJob 스케줄 식을 올바르게 골라 보세요.",
+      "broken": "kind: Deployment          # ← 문제 1 (모든 노드에 1개씩 보장 안 됨)\n# CronJob schedule\nschedule: \"5 * * * *\"     # ← 문제 2 (매시 5분 정각, 5분마다가 아님)",
+      "fields": [
+        {
+          "label": "모든 노드에 1개씩 자동 배치하는 워크로드",
+          "options": [
+            "Deployment",
+            "DaemonSet",
+            "StatefulSet"
+          ],
+          "correct": "DaemonSet"
+        },
+        {
+          "label": "매 5분마다 실행하는 CronJob 스케줄 식",
+          "options": [
+            "5 * * * *",
+            "*/5 * * * *",
+            "* 5 * * *"
+          ],
+          "correct": "*/5 * * * *"
+        }
+      ],
+      "outputs": {
+        "ok": "DaemonSet: 모든 적격 노드에 1/1 자동 배치 완료\nCronJob(*/5 * * * *): 00, 05, 10, 15분마다 새 Job 정상 생성",
+        "bad": "주의: Deployment는 replicas 수만큼 임의 노드에 배치되고, \"5 * * * *\"는 1시간에 한 번(매시 5분)만 실행됩니다."
+      }
     }
   },
   {
@@ -360,7 +414,33 @@
       "answer": 1,
       "why": "하나의 Pod에 속한 컨테이너들은 같은 Pod IP와 네트워크 namespace를 공유하므로 서로 localhost로 통신할 수 있습니다."
     },
-    "env": "1노드"
+    "env": "1노드",
+    "sim": {
+      "prompt": "보안 정책상 root(UID 0) 실행이 금지되어 Pod가 CreateContainerConfigError로 막혔습니다. 비루트 UID 1000으로 안전하게 띄우도록 SecurityContext를 수정해 보세요.",
+      "broken": "spec:\n  securityContext:\n    runAsNonRoot: true\n    runAsUser: 0                  # ← 문제 1 (root UID)\n  containers:\n    - name: app\n      securityContext:\n        allowPrivilegeEscalation: true  # ← 문제 2",
+      "fields": [
+        {
+          "label": "spec.securityContext.runAsUser",
+          "options": [
+            "0 (root)",
+            "1000 (비루트 사용자)"
+          ],
+          "correct": "1000 (비루트 사용자)"
+        },
+        {
+          "label": "container.securityContext.allowPrivilegeEscalation",
+          "options": [
+            "true",
+            "false"
+          ],
+          "correct": "false"
+        }
+      ],
+      "outputs": {
+        "ok": "Pod sec-pod Running (1/1)\n$ kubectl exec sec-pod -- id\nuid=1000 gid=3000 (권한 상승 차단 및 비루트 실행 통과)",
+        "bad": "Events: Warning Failed - Error: container has runAsNonRoot and image/runAsUser will run as root (UID 0), or privilege escalation denied"
+      }
+    }
   },
   {
     "view": "AUX-17",
@@ -500,7 +580,7 @@
     "start": "첫 배포가 정상이며 이미지 컨테이너 이름이 web입니다.",
     "task": "존재하지 않는 태그로 바꾼 후 실패 원인을 찾고 이전 리비전을 복원합니다.",
     "success": "새 롤아웃이 완료되고 서비스가 다시 정상 HTTP 응답을 반환합니다.",
-    "commands": "kubectl -n cka-shop set image deploy/shop-api web=nginx:cka-tag-does-not-exist\nkubectl -n cka-shop rollout status deploy/shop-api --timeout=30s || true\nkubectl -n cka-shop get pod\nkubectl -n cka-shop rollout history deploy/shop-api\nkubectl -n cka-shop rollout undo deploy/shop-api\nkubectl -n cka-shop rollout status deploy/shop-api --timeout=90s\nkubectl -n cka-shop run probe-rollback --image=busybox:1.36 --restart=Never --rm -i -- wget -T 3 -S -O /dev/null http://shop-api",
+    "commands": "kubectl -n cka-shop set image deploy/shop-api web=nginx:cka-tag-does-not-exist\nkubectl -n cka-shop rollout status deploy/shop-api --timeout=30s || true\nkubectl -n cka-shop get pod\nkubectl -n cka-shop rollout history deploy/shop-api\nkubectl -n cka-shop rollout undo deploy/shop-api\nkubectl -n cka-shop rollout status deploy/shop-api --timeout=90s\nkubectl -n cka-shop run probe-rollback --image=busybox:1.36 --restart=Never --rm -i -- wget -T 3 -S -O /dev/null http://shop-api\n# 특정 리비전 번호를 확인해 되돌릴 때\nkubectl -n cka-shop rollout history deploy/shop-api\n# kubectl -n cka-shop rollout undo deploy/shop-api --to-revision=1",
     "answer": "이미지 오타로 ImagePullBackOff가 나도 기존 정상 Pod 일부가 유지되어 중단이 최소화됩니다. rollout undo로 직전 ReplicaSet을 즉시 복원하고 Ready 상태를 확인합니다.",
     "docs": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
     "next": [],
@@ -849,6 +929,32 @@
     "env": "멀티노드",
     "files": {
       "pdb.yaml": "apiVersion: policy/v1\nkind: PodDisruptionBudget\nmetadata:\n  name: shop-api-pdb\nspec:\n  minAvailable: 1\n  selector:\n    matchLabels:\n      app: shop-api\n"
+    },
+    "sim": {
+      "prompt": "점검을 위해 kubectl drain wk-01을 실행했더니 DaemonSet Pod(calico-node)와 emptyDir 볼륨 Pod 때문에 실패했습니다. 올바른 drain 명령과 작업 후 복귀 명령을 골라 보세요.",
+      "broken": "$ kubectl drain wk-01\nerror: cannot delete DaemonSet-managed Pods ... cannot delete Pods with local storage (emptyDir)",
+      "fields": [
+        {
+          "label": "DaemonSet·emptyDir이 있는 노드 drain 옵션",
+          "options": [
+            "kubectl drain wk-01 --force만 지정",
+            "kubectl drain wk-01 --ignore-daemonsets --delete-emptydir-data"
+          ],
+          "correct": "kubectl drain wk-01 --ignore-daemonsets --delete-emptydir-data"
+        },
+        {
+          "label": "노드 유지보수 완료 후 스케줄링 복귀 명령",
+          "options": [
+            "kubectl uncordon wk-01",
+            "kubectl taint node wk-01 ready=true:NoSchedule"
+          ],
+          "correct": "kubectl uncordon wk-01"
+        }
+      ],
+      "outputs": {
+        "ok": "node/wk-01 cordoned → evicting pods → node/wk-01 drained\n(점검 완료 후) node/wk-01 uncordoned (STATUS: Ready)",
+        "bad": "error: cannot delete DaemonSet-managed Pods (use --ignore-daemonsets) / Pods with local storage (use --delete-emptydir-data) 또는 노드가 SchedulingDisabled 상태로 남음"
+      }
     }
   },
   {
@@ -972,7 +1078,33 @@
       "answer": 0,
       "why": "반드시 Control Plane(kube-apiserver 포함)을 먼저 목표 버전으로 올린 뒤 Worker 노드의 kubeadm upgrade node와 kubelet 업그레이드를 진행합니다."
     },
-    "env": "VM·SSH"
+    "env": "VM·SSH",
+    "sim": {
+      "prompt": "클러스터를 v1.31.0에서 v1.32.0으로 업그레이드합니다. Control Plane 1대와 Worker 노드 1대에서 각각 실행할 올바른 kubeadm 명령과 kubelet 재시작 순서를 골라 보세요.",
+      "broken": "# Control Plane 노드\nkubeadm upgrade node      # ← 문제 1 (첫 Control Plane)\n# Worker 노드 (kubelet 패키지 업그레이드 직후)\n# systemctl 재시작 누락     # ← 문제 2",
+      "fields": [
+        {
+          "label": "첫 번째 Control Plane 노드 업그레이드 명령",
+          "options": [
+            "kubeadm upgrade node",
+            "kubeadm upgrade plan && kubeadm upgrade apply v1.32.0"
+          ],
+          "correct": "kubeadm upgrade plan && kubeadm upgrade apply v1.32.0"
+        },
+        {
+          "label": "Worker 노드에서 kubeadm upgrade node + kubelet 교체 후 필수 명령",
+          "options": [
+            "kubectl restart node",
+            "systemctl daemon-reload && systemctl restart kubelet (후 CP에서 uncordon)"
+          ],
+          "correct": "systemctl daemon-reload && systemctl restart kubelet (후 CP에서 uncordon)"
+        }
+      ],
+      "outputs": {
+        "ok": "$ kubectl get nodes\nNAME    STATUS   ROLES           VERSION\ncp-01   Ready    control-plane   v1.32.0\nwk-01   Ready    <none>          v1.32.0",
+        "bad": "주의: 첫 Control Plane은 upgrade apply를, Worker는 upgrade node를 실행하며 kubelet 패키지 교체 후 반드시 systemctl daemon-reload && systemctl restart kubelet이 필요합니다."
+      }
+    }
   },
   {
     "view": "DYN-01",
