@@ -5,7 +5,10 @@ root=Path(__file__).resolve().parents[1]
 m=json.loads((root/"data.json").read_text())
 e=json.loads((root/"content/elements-v3.json").read_text())["records"]
 r=json.loads((root/"content/relationships.json").read_text())["records"]
+cka=json.loads((root/"content/cka.json").read_text())
 assert len(m["views"])==93 and len(e)==293 and set(e)==set(m["elements"])
+assert [m["order"].index(l["view"]) for l in cka] == sorted(m["order"].index(l["view"]) for l in cka)
+assert all(len(x["explanation"])>=45 for vid in m["order"] for x in r.get(vid, []))
 assert len(m["order"])==58 and len(m["archivedViews"])==35 and {"SL-01","AUX-13","C1-02","DEP-14","AUX-30","C3-02","C3-08","AUX-10","AUX-25","DEP-10"} <= set(m["archivedViews"])
 assert set(m["order"]) | set(m["archivedViews"]) == {v["id"] for v in m["views"]}
 assert all("#### 동작과 관계" in v["chapter"] and "#### 핵심 구분" in v["chapter"] for v in m["views"])
@@ -137,17 +140,24 @@ with sync_playwright() as p:
     assert mobile.locator("#details").is_visible()
     assert mobile.locator("#details").bounding_box()["height"]<500
     page.locator("#cka-start").click()
-    assert page.evaluate("view.id")=="DYN-03"
+    assert page.evaluate("view.id")=="DEP-01"
     assert page.locator(".cka-lab[open]").is_visible()
-    assert page.locator(".cka-lab [data-cka=AUX-04]").count()==1
+    assert page.locator(".cka-lab [data-cka=DYN-03]").count()==1
+    page.locator("[data-cka-complete]").check()
+    assert page.locator("#nav [data-go=DEP-01] .cka-done").count()==1
+    page.reload()
+    page.locator("#cka-start").click()
+    assert page.evaluate("view.id")=="DYN-03"
+    assert page.evaluate("selected===null")
+    assert page.locator(".cka-lab[open]").is_visible()
     page.locator(".cka-lab summary").filter(has_text="shop.yaml").click()
     assert "kind: Deployment" in page.locator(".cka-lab pre:visible").first.inner_text()
     page.locator(".cka-lab .cka-copy:visible").first.click()
     assert "복사됨" in page.locator(".cka-lab .cka-copy:visible").first.inner_text()
     page.locator("[data-cka-complete]").check()
     assert page.locator("#nav [data-go=DYN-03] .cka-done").count()==1
-    page.reload()
-    page.locator("#cka-start").click()
+    page.evaluate("go('AUX-04')")
+    page.locator(".cka-lab > summary").click()
     assert page.evaluate("view.id")=="AUX-04"
     assert "가상 접점" in page.locator("#world [data-node=AUX-04_svc]").text_content()
     assert page.locator("#nav [data-go=AUX-04] .cka-env").inner_text()=="1노드"
@@ -300,6 +310,54 @@ with sync_playwright() as p:
     assert page.locator("#detail-content .v3-docs-kw").count()==1
     page.locator("[data-concept-check='AUX-08:1']").click()
     assert "정답입니다" in page.locator("#detail-content .v3-check .cka-quiz-why").inner_text()
+    # Verify ALL 58 active pages: initial overview visible (incl. all 19 DYN-*), 100% docsKeywords, 100% lab-or-check, 0 deploy fallbacks
+    all58 = page.evaluate("""() => {
+      let issues = [];
+      for (const vid of M.order) {
+        go(vid);
+        const dc = document.getElementById('detail-content');
+        if (selected !== null) issues.push(vid + ':selected-not-null');
+        if (!dc.querySelector('.v3-docs-kw')) issues.push(vid + ':missing-docs-kw');
+        if (!dc.querySelector('.cka-lab') && !dc.querySelector('.v3-check')) issues.push(vid + ':missing-lab-or-check');
+        if (V[vid].typ === 'deployment') {
+          for (const g of world.querySelectorAll('[data-deploy]')) {
+            select({type:'deploy', key: g.dataset.deploy}, false);
+            if (dc.textContent.includes('에 속하는 예시 구성입니다')) issues.push(vid + ':fallback:' + g.dataset.deploy);
+          }
+        }
+      }
+      return issues;
+    }""")
+    assert not all58, all58
+    # Verify sequence step button + keyboard '[' / ']' sequential pager
+    page.evaluate("go('DYN-15')")
+    assert page.locator("#detail-content .v3-faq").is_visible()
+    page.locator("#detail-content [data-start-steps]").click()
+    assert page.evaluate("selected && selected.type==='step' && selected.key==='0'")
+    page.evaluate("go('DEP-01')")
+    page.keyboard.press("]")
+    assert page.evaluate("view.id")=="DEP-02"
+    page.keyboard.press("[")
+    assert page.evaluate("view.id")=="DEP-01"
+    # Verify new simulators on AUX-17, AUX-19, DYN-01
+    page.evaluate("go('AUX-17')")
+    page.locator(".cka-lab > summary").click()
+    page.locator(".cka-sim select[data-sim-field='0']").select_option("stringData (적용 시 자동 base64 변환)")
+    page.locator(".cka-sim select[data-sim-field='1']").select_option("Deployment/Pod를 재시작(rollout restart)해 새 환경 변수 로드")
+    page.locator("[data-cka-sim='AUX-17']").click()
+    assert "rollout restart" in page.locator(".cka-sim-out").inner_text()
+    page.evaluate("go('AUX-19')")
+    page.locator(".cka-lab > summary").click()
+    page.locator(".cka-sim select[data-sim-field='0']").select_option("clusterIP: None")
+    page.locator(".cka-sim select[data-sim-field='1']").select_option("NodePort (nodePort: 30080)")
+    page.locator("[data-cka-sim='AUX-19']").click()
+    assert "개별 Pod IP" in page.locator(".cka-sim-out").inner_text()
+    page.evaluate("go('DYN-01')")
+    page.locator(".cka-lab > summary").click()
+    page.locator(".cka-sim select[data-sim-field='0']").select_option("swapoff -a 및 /etc/fstab 주석 처리 + ip_forward=1 활성화")
+    page.locator(".cka-sim select[data-sim-field='1']").select_option("Calico·Flannel 등 CNI 네트워크 플러그인 설치")
+    page.locator("[data-cka-sim='DYN-01']").click()
+    assert "Ready" in page.locator(".cka-sim-out").inner_text()
     assert not errors,errors
     print(json.dumps(result,ensure_ascii=False))
     browser.close()
