@@ -8,7 +8,7 @@ const labByView=Object.fromEntries(labs.map(lab=>[lab.view,lab]));
 ckaOrder=labs.map(lab=>lab.view);
 ckaEnv=Object.fromEntries(labs.map(lab=>[lab.view,lab.env||'1노드']));
 const completedLabs=new Set(readStore('cka-completed',[]));
-const labButton=(id,label)=>'<button data-cka="'+id+'">'+esc(label)+'</button>';
+const labButton=(id,label)=>'<button type="button" data-cka="'+id+'">'+esc(label)+'</button>';
 const diagTablesHtml=[
  ['명령별 관측 대상 비교 (describe · logs · get -o yaml)',['명령','무엇을 볼 때 쓰나요?','대표 단서'],[
   ['kubectl describe','배정 실패, 이미지·볼륨·Probe 오류','Events, Conditions(Ready), Last State(OOMKilled)'],
@@ -43,7 +43,7 @@ const diagTablesHtml=[
   ['Node NotReady','kubelet 중지, CNI 미설치, 자원 압박','kubectl describe node, systemctl status kubelet, journalctl -u kubelet'],
   ['Pod CrashLoopBackOff','컨테이너 실행 오류 또는 OOMKilled(137)','kubectl logs --previous, describe pod Last State']
  ]]
-].map(([title,cols,rows])=>'<h3>'+esc(title)+'</h3><table class="diag-table"><thead><tr>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>').join('');
+].map(([title,cols,rows])=>'<h3>'+esc(title)+'</h3><div class="table-wrapper" tabindex="0" role="region" aria-label="'+esc(title)+'"><table class="diag-table"><thead><tr>'+cols.map(c=>'<th scope="col">'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>').join('');
 const mixedDrills=[
  {q:'증상: curl http://shop-api 가 Connection refused로 실패합니다. kubectl get endpointslice 출력에는 10.244.1.10:81 이 보입니다. 가장 유력한 원인과 첫 확인 명령은?',
   c:['라벨 selector 불일치 → get pods --show-labels','포트(targetPort) 불일치 또는 컨테이너 미수신 → describe svc와 ss -lntp/Pod 포트 확인','CoreDNS 장애 → /etc/resolv.conf 확인'],
@@ -88,12 +88,12 @@ function openPrepGuide(){
   '<p class="v3-explanation">사이드바의 <code>1노드</code> 표시 실습(22개)은 내 PC의 kind 또는 minikube로 바로 연습할 수 있습니다. <code>멀티노드</code>·<code>VM·SSH</code> 실습(6개)은 다중 노드 kind나 별도 Linux VM이 필요하지만, 핵심 장애 복구는 브라우저 모의 실습으로도 연습할 수 있습니다.</p>'+
   codeBlock('# kind 설치 후 단일 노드 클러스터 생성 예시\nkind create cluster --name cka-lab\nkubectl get nodes\n# 실습용 2개 이상 워커 노드가 필요할 때: kind-config.yaml에 worker 2대 정의') +
   '<h3>4. 실습 명령에 나오는 Linux 셸 기호</h3>'+
-  '<table class="diag-table"><thead><tr><th>표기</th><th>의미</th></tr></thead><tbody>'+
+  '<div class="table-wrapper" tabindex="0" role="region" aria-label="실습 명령에 나오는 Linux 셸 기호"><table class="diag-table"><thead><tr><th scope="col">표기</th><th scope="col">의미</th></tr></thead><tbody>'+
   '<tr><td><code>|</code> (파이프)</td><td>앞 명령의 출력 결과를 다음 명령의 입력으로 넘깁니다. 예: <code>... | base64 -d</code></td></tr>'+
   '<tr><td><code>&gt;</code> / <code>&gt;&amp;2</code></td><td>출력을 파일로 저장(<code>&gt;</code>)하거나 표준 오류(<code>&gt;&amp;2</code>)로 보냅니다.</td></tr>'+
   '<tr><td><code>&amp;&amp;</code> / <code>|| true</code></td><td>앞 명령이 성공할 때만 다음 실행(<code>&amp;&amp;</code>), 일부러 실패를 유도할 때 에러 종료 무시(<code>|| true</code>)</td></tr>'+
   '<tr><td><code>grep</code> / <code>awk</code> / <code>sed</code></td><td>텍스트에서 특정 줄 찾기(<code>grep</code>), 열 추출(<code>awk</code>), 문자열 치환(<code>sed</code>)</td></tr>'+
-  '</tbody></table>'+
+  '</tbody></table></div>'+
   '<h3>5. 실습 후 정리 범위 구분 (중요)</h3>'+
   '<p class="v3-explanation"><code>kubectl delete namespace cka-shop</code>은 Namespace 안에 만든 Deployment·Pod·Service·PVC·Role만 삭제합니다. 아래처럼 클러스터 전체에 속한 리소스는 별도로 삭제해야 남지 않습니다.</p>'+
   codeBlock('# Namespace 단위 일괄 정리\nkubectl delete namespace cka-shop\n# 클러스터 범위(Cluster-scope) 리소스 별도 정리 대상 예시\nkubectl delete pv manual-pv\nkubectl delete priorityclass high-priority\nkubectl delete clusterrole node-viewer && kubectl delete clusterrolebinding shop-node-viewer\nkubectl delete namespace cnpg-system && kubectl delete crd clusters.postgresql.cnpg.io')
@@ -145,14 +145,15 @@ function labPanel(id){
 function openLab(id){
  if(!labByView[id])return;
  $('modal').close();
- if(ckaFilter==='local'&&ckaEnv[id]!=='1노드'){ckaFilter='all';document.querySelectorAll('.cka-filter button').forEach(b=>b.classList.toggle('active',b.dataset.navFilter==='all'));}
+ if(ckaFilter==='local'&&ckaEnv[id]!=='1노드'){ckaFilter='all';document.querySelectorAll('.cka-filter button').forEach(b=>{const on=b.dataset.navFilter==='all';b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});}
  $('by-part').click();
- go(id);
+ if(view.id!==id)go(id);
+ else if(selected)select(null,true);
  shell.classList.remove('hide-detail','maximized');
+ if(innerWidth<=720)shell.classList.add('hide-side');
+ syncPanelAria?.();
  const panel=document.querySelector('.cka-lab');
- panel.open=true;
- panel.querySelector('summary').focus();
- panel.scrollIntoView({block:'nearest'});
+ if(panel){panel.open=true;panel.querySelector('summary')?.focus();panel.scrollIntoView({block:'nearest'});}
 }
 $('cka-start').onclick=()=>openLab(labs.find(lab=>!completedLabs.has(lab.view))?.view||labs[0].view);
 if($('diag-open'))$('diag-open').onclick=openDiagGuide;
@@ -226,7 +227,7 @@ document.addEventListener('click',event=>{
  const fbtn=event.target.closest('button[data-nav-filter]');
  if(fbtn){
   ckaFilter=fbtn.dataset.navFilter;
-  document.querySelectorAll('.cka-filter button').forEach(b=>b.classList.toggle('active',b.dataset.navFilter===ckaFilter));
+  document.querySelectorAll('.cka-filter button').forEach(b=>{const on=b.dataset.navFilter===ckaFilter;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});
   renderNav();
   return;
  }
@@ -681,7 +682,7 @@ renderDetail=function(){
  }else if(d.type==='route'&&v.id==='DEP-09'&&routes[+d.key]){
   let r=routes[+d.key];h='<span class="pill">실행 배치의 연결 경로</span><h2>'+esc(r.name)+'</h2><p>'+esc(r.text)+'</p>'+relatedClean(r.ids)+guide(v);
  }else h='<h2>인프라 연결</h2><p>'+esc(v.extra||v.summary)+'</p>'+guide(v);
- $('detail-content').innerHTML=h+(d?labPanel(v.id):'')+seqPager(v.id);$('detail-content').setAttribute('aria-live','polite');
+ $('detail-content').innerHTML=h+(d?labPanel(v.id):'')+seqPager(v.id);
 };
 const NS='http://www.w3.org/2000/svg';
 function textFit(t,width){
@@ -755,14 +756,16 @@ renderDiagram=function(){
  if(pos.z<.86&&!view.contextLayout){pos.z=.86;pos.x=Math.max(12,(canvas.clientWidth-size.w*pos.z)/2);pos.y=Math.max(16,(canvas.clientHeight-size.h*pos.z)/2);transform();}
  $('legend').textContent=view.typ==='graph'?'실선: 동작·통신　점선: 관측·설정·논리·의존　선 선택: 상세 의미':view.typ==='sequence'?'번호 순서: 대표적인 인과관계 (실제는 비동기)':'노드와 내부 항목을 선택해 실행 위치 확인';
 };
+let navIndex=0,navMax=0;
 renderHeader=function(){
  B.header();const c=trail.length?trail:ancestors(view.id);
- $('crumb').innerHTML=c.filter(id=>id!==view.id).map(id=>'<button data-go="'+id+'">'+esc(titleFor(id))+'</button> › ').join('')+'<strong>'+esc(view.title)+'</strong>';
+ $('crumb').innerHTML=c.filter(id=>id!==view.id).map(id=>'<button type="button" data-go="'+id+'">'+esc(titleFor(id))+'</button> › ').join('')+'<strong>'+esc(view.title)+'</strong>';
  const seqIdx=M.order.indexOf(view.id);
  $('scope').textContent=(seqIdx>=0?(seqIdx+1)+' / '+M.order.length+' · ':'')+({C1:'전체 시스템',C2:'실행 프로그램',C3:'내부 기능',DEP:'실제 배치',DYN:'동작 흐름',AUX:'보조 개념',SL:'전체 인프라'})[view.id.split('-')[0]]+' · '+view.id;
  $('subtitle').textContent='';$('subtitle').hidden=true;
  document.querySelector('.layerbar').hidden=false;$('layers').hidden=!view.id.startsWith('DEP');
- if(view.id.startsWith('DEP')){$('layers').innerHTML=[['DEP-01','일반 서버'],['DEP-02','컨테이너'],['DEP-03','1노드'],['DEP-09','8노드 HA'],['DEP-13','NodePort 진입']].map(([id,t])=>'<button data-go="'+id+'" '+(id===view.id?'aria-current="page"':'')+'>'+t+'</button>').join('');}
+ if(view.id.startsWith('DEP')){$('layers').innerHTML=[['DEP-01','일반 서버'],['DEP-02','컨테이너'],['DEP-03','1노드'],['DEP-09','8노드 HA'],['DEP-13','NodePort 진입']].map(([id,t])=>'<button type="button" data-go="'+id+'" '+(id===view.id?'aria-current="page"':'')+'>'+t+'</button>').join('');}
+ syncHistoryButtons();
 };
 const stateRows={
  'DYN-01':['인증서·Static Pod 매니페스트 준비','kubelet이 로컬 목표 상태 읽음','CRI 실행 요청','제어용 컨테이너 시작','API Server와 etcd 연결','제어 기능 준비 확인','초기 객체 및 Add-on 설정 적용'],
@@ -814,7 +817,7 @@ results=function(q){
  for(const [k,e] of Object.entries(E)){let name=e.name.toLowerCase(),desc=(e.ko+' '+e.desc).toLowerCase(),score=name===s?100:name.startsWith(s)?80:name.includes(s)?65:desc.includes(s)?20:0;if(!score)continue;let id=M.nav[k]&&V[M.nav[k]]?.nodes?.includes(k)?M.nav[k]:matchingViews(k)[0];if(id)result.push({score,html:'<button class="result" data-find="'+id+'|'+esc(k)+'"><b>'+esc(e.name)+'</b><small>'+esc(e.ko)+' · '+id+'</small></button>'});}
  for(const v of M.views.filter(v=>!M.archivedViews?.[v.id])){let title=(v.id+' '+v.title).toLowerCase(),score=v.id.toLowerCase()===s?100:title.includes(s)?65:v.chapter.toLowerCase().includes(s)?10:0;if(score)result.push({score,html:'<button class="result" data-go="'+v.id+'"><b>'+v.id+' · '+esc(v.title)+'</b><small>다이어그램 · '+esc(v.summary)+'</small></button>'});}
  for(const v of M.views.filter(v=>!M.archivedViews?.[v.id])){for(const [i,r] of (R[v.id]||[]).entries()){if(r.label.toLowerCase().includes(s))result.push({score:30,html:'<button class="result" data-l2-find-relation="'+v.id+'|'+i+'"><b>'+esc(r.label)+'</b><small>관계 · '+v.id+' · '+esc(r.explanation)+'</small></button>'});}}
- result.sort((a,b)=>b.score-a.score);$('results').innerHTML=result.slice(0,60).map(x=>x.html).join('')||'<p>일치하는 항목이 없습니다.</p>';
+ result.sort((a,b)=>b.score-a.score);const shown=result.slice(0,60);$('results').innerHTML=shown.map(x=>x.html).join('')||'<p>일치하는 항목이 없습니다.</p>';const sc=$('search-count');if(sc)sc.textContent=shown.length?'검색 결과 '+shown.length+'건':'일치하는 검색 결과가 없습니다.';
 };
 function restoreHash(hash=location.hash){
  const [id,type,key,st]=hash.slice(1).split('/');if(!V[id])return null;let d=null,k='';try{k=decodeURIComponent(key||type||'')}catch{return {id}}
@@ -822,36 +825,76 @@ function restoreHash(hash=location.hash){
  const stepValue=d?.type==='step'?+d.key:Number(st||0);
  return {id,selected:d,step:Number.isFinite(stepValue)?stepValue:0};
 }
-function syncHash(){
- const d=selected;let hash='#'+view.id+(d?'/'+d.type+'/'+encodeURIComponent(d.key):'')+(view.typ==='sequence'&&d?.type!=='step'&&d?'/'+step:'');
- try{history.replaceState(null,'',hash)}catch{}
+function syncHistoryButtons(){
+ $('back').disabled=!(navIndex>0||cursor>0);
+ $('forward').disabled=!(navIndex<navMax||cursor<hist.length-1);
+}
+function buildHash(){
+ const d=selected;
+ return '#'+view.id+(d?'/'+d.type+'/'+encodeURIComponent(d.key):'')+(view.typ==='sequence'&&d?.type!=='step'&&d?'/'+step:'');
+}
+function historySnapshot(){
+ return {atlas:true,id:view.id,selected:selected?{...selected}:null,step,trail:[...trail],tab,histIndex:cursor,navIndex};
+}
+function updateDocTitle(){
+ const selLabel=selected?.type==='node'?' · '+eName(selected.key):selected?.type==='step'?' · '+(step+1)+'단계':'';
+ document.title=view.title+selLabel+' ('+view.id+') · Kubernetes Atlas';
+}
+function syncHash(push=false){
+ updateDocTitle();
+ const hash=buildHash();
+ try{
+  if(push&&hash!==location.hash){
+   navIndex++;navMax=navIndex;
+   history.pushState(historySnapshot(),'',hash);
+  }else{
+   history.replaceState(historySnapshot(),'',hash);
+  }
+ }catch{}
+ syncHistoryButtons();
 }
 record=function(){B.record();if(cursor>=0)Object.assign(hist[cursor],{step,tab,selected:selected?{...selected}:null});};
 back=function(delta){if(cursor+delta<0||cursor+delta>=hist.length)return;record();cursor+=delta;let h=hist[cursor];go(h.id,{history:true,trail:h.trail||[],pos:h.pos,selected:h.selected,step:h.step,tab:h.tab});};
 go=function(id,opts={}){
  if(!V[id])return;if(opts.drill)drillStack.push({id:view.id,trail:[...trail],pos:{...pos},selected,step,tab});else if(!opts.history&&!opts.parentRestore)drillStack=[];
  canvas.hidden=false;
- B.go(id,opts);
+ B.go(id,{...opts,deferHash:true});
  if(view.typ==='sequence'){
   if(opts.selected&&opts.selected.type!=='step'){selected=opts.selected;applySelection();}
   else if(!opts.selected&&!(opts.step>0)){selected=null;applySelection();}
  }
  if(opts.tab)tab=opts.tab;
- renderDetail();syncHash();renderState();if(opts.drill&&!matchMedia('(prefers-reduced-motion: reduce)').matches)world.animate?.([{opacity:.25},{opacity:1}],{duration:220});
+ renderDetail();
+ if(!opts.fromPopstate)syncHash(!opts.history&&!opts.replace);
+ else updateDocTitle();
+ renderState();if(opts.drill&&!matchMedia('(prefers-reduced-motion: reduce)').matches)world.animate?.([{opacity:.25},{opacity:1}],{duration:220});
 };
 parent=function(){let p=drillStack.pop();if(p&&p.id===trail.at(-1)){go(p.id,{...p,parentRestore:true});return}B.parent()};
-select=function(d,show=true){B.select(d,show);syncHash();};
-setStep=function(n,show=true){B.step(n,show);syncHash();renderState();if(view.typ==='sequence'){$('step-desc').textContent=rel(view,step)?.labelKo||$('step-desc').textContent;}};
-$('back').onclick=()=>back(-1);$('forward').onclick=()=>back(1);$('parent').onclick=parent;
+select=function(d,show=true,opts={}){
+ B.select(d,show,{...opts,deferHash:true});
+ if(cursor>=0&&hist[cursor]?.id===view.id)hist[cursor].selected=selected?{...selected}:null;
+ if(!opts.fromPopstate)syncHash(Boolean(show&&d&&!opts.replace));
+ else updateDocTitle();
+};
+setStep=function(n,show=true,opts={}){
+ B.step(n,show);
+ if(cursor>=0&&hist[cursor]?.id===view.id)hist[cursor].step=step;
+ if(!opts.deferHash)syncHash(false);
+ renderState();
+ if(view.typ==='sequence'){$('step-desc').textContent=rel(view,step)?.labelKo||$('step-desc').textContent;}
+};
+$('back').onclick=()=>{if(navIndex>0)history.back();else back(-1);};
+$('forward').onclick=()=>{if(navIndex<navMax)history.forward();else back(1);};
+$('parent').onclick=parent;
 $('play').onclick=function(){if(view.typ!=='sequence')return;if(playing){stop();return}if(step===view.steps.length-1)setStep(0);$('play').textContent='Ⅱ 일시정지';playing=setInterval(()=>{if(step>=view.steps.length-1){stop();return}setStep(step+1)},5000/Number($('speed').value))};
 $('speed').onchange=()=>{if(playing){stop();$('play').click()}};
 
-function goRelatedRelation(id,i){$('modal').close();go(id);if(view.typ==='sequence'){setStep(i);shell.classList.remove('hide-detail','maximized');}else select({type:'edge',key:String(i)});}
+function goRelatedRelation(id,i){$('modal').close();if(V[id]?.typ==='sequence'){go(id,{step:i});shell.classList.remove('hide-detail','maximized');syncPanelAria?.();}else{go(id,{selected:{type:'edge',key:String(i)}});shell.classList.remove('hide-detail','maximized');syncPanelAria?.();}}
 document.addEventListener('click',e=>{let b=e.target.closest('button[data-l2-find-relation]');if(b){let [id,i]=b.dataset.l2FindRelation.split('|');goRelatedRelation(id,+i)}});
 $('sidebar').querySelector('.quick')?.remove();
 $('fault')?.remove();
 const sw=$('sidebar').querySelector('.switch');
-if(sw){const fl=document.createElement('div');fl.className='cka-filter';fl.setAttribute('role','group');fl.setAttribute('aria-label','목록 필터');fl.innerHTML='<button type="button" data-nav-filter="all" class="active">전체</button><button type="button" data-nav-filter="cka">CKA 실습</button><button type="button" data-nav-filter="local">1노드만</button>';sw.after(fl);}
+if(sw){const fl=document.createElement('div');fl.className='cka-filter';fl.setAttribute('role','group');fl.setAttribute('aria-label','목록 필터');fl.innerHTML='<button type="button" data-nav-filter="all" class="active" aria-pressed="true">전체</button><button type="button" data-nav-filter="cka" aria-pressed="false">CKA 실습</button><button type="button" data-nav-filter="local" aria-pressed="false">1노드만</button>';sw.after(fl);}
 const sf=$('sidebar').querySelector('.side-footer span');
 if(sf){const rb=document.createElement('button');rb.id='cka-reset';rb.type='button';rb.title='CKA 실습 완료 기록 초기화';rb.textContent='실습 초기화';rb.onclick=()=>{completedLabs.clear();save('cka-completed',[]);renderNav();renderDetail();setStatus('CKA 실습 완료 기록을 초기화했습니다.');};sf.replaceWith(rb);}
 $('help').onclick=()=>modal('지도 사용법','<p>휠·핀치로 확대, 드래그로 이동합니다. 항목이나 연결선을 선택하면 해설이 열립니다. + 표시 항목을 더블클릭하거나 연속 확대하면 내부 구조를 탐색합니다.</p><p>키보드 <code>[</code>(이전 페이지) · <code>]</code>(다음 페이지)로 58개 학습 순서를 책처럼 넘길 수 있습니다. 동작 도식은 재생 컨트롤이나 단계 클릭으로 확인합니다.</p>');
@@ -862,9 +905,34 @@ document.addEventListener('keydown',e=>{
  else if(e.key===']'&&idx<M.order.length-1){e.preventDefault();read.add(view.id);save('read',[...read]);go(M.order[idx+1]);}
 });
 const initial=restoreHash(initialAtlasHash);
-if(initial)go(initial.id,{selected:initial.selected,step:initial.step});
-else {renderNav();renderHeader();renderDiagram();applySelection();renderDetail();syncHash();}
+if(initial){
+ hist=[];cursor=-1;
+ go(initial.id,{selected:initial.selected,step:initial.step,replace:true});
+}else {renderNav();renderHeader();renderDiagram();applySelection();renderDetail();syncHash(false);}
 renderState();
-window.addEventListener('hashchange',()=>{let h=restoreHash();if(h)go(h.id,{selected:h.selected,step:h.step})});
+function restoreFromBrowser(st){
+ if(st?.atlas&&V[st.id]){
+  if(Number.isInteger(st.navIndex)){navIndex=st.navIndex;if(navIndex>navMax)navMax=navIndex;}
+  if(Number.isInteger(st.histIndex)&&hist[st.histIndex]?.id===st.id)cursor=st.histIndex;
+  if(st.id===view.id){
+   tab=st.tab||'overview';
+   if(view.typ==='sequence'){B.step(st.step||0,false);if(st.selected&&st.selected.type!=='step')selected=st.selected;else if(!st.selected&&!(st.step>0))selected=null;applySelection();renderDetail();renderState();updateDocTitle();}
+   else{select(st.selected||null,Boolean(st.selected),{fromPopstate:true});if(!st.selected&&innerWidth<=720){shell.classList.add('hide-detail');syncPanelAria?.();}}
+   renderHeader();syncHistoryButtons();
+   return;
+  }
+  const savedPos=hist[cursor]?.id===st.id?hist[cursor].pos:undefined;
+  go(st.id,{history:true,fromPopstate:true,selected:st.selected||null,step:st.step||0,trail:st.trail||[],tab:st.tab||'overview',pos:savedPos});
+  syncHistoryButtons();
+  return;
+ }
+ const h=restoreHash(location.hash);
+ if(h){go(h.id,{history:true,fromPopstate:true,selected:h.selected,step:h.step});syncHistoryButtons();}
+}
+window.addEventListener('popstate',e=>restoreFromBrowser(e.state));
+window.addEventListener('hashchange',()=>{
+ const cur=buildHash();
+ if(location.hash&&location.hash!==cur)restoreFromBrowser(history.state);
+});
 window.atlasV3={version:3,coverage:Object.values(R).reduce((n,x)=>n+x.length,0),elements:Object.keys(C).length};
 })();

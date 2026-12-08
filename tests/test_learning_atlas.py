@@ -358,6 +358,102 @@ with sync_playwright() as p:
     page.locator(".cka-sim select[data-sim-field='1']").select_option("Calico·Flannel 등 CNI 네트워크 플러그인 설치")
     page.locator("[data-cka-sim='DYN-01']").click()
     assert "Ready" in page.locator(".cka-sim-out").inner_text()
+    # Verify browser session history (Back / Forward / dynamic title / clean initial load)
+    hist_page=browser.new_page(viewport={"width":1440,"height":960})
+    hist_page.on("pageerror",lambda error:errors.append(str(error)))
+    hist_page.goto((root/"index.html").as_uri())
+    hist_page.wait_for_function("window.atlasV3 && window.atlasV3.version===3")
+    assert hist_page.locator("#back").is_disabled() and hist_page.locator("#forward").is_disabled()
+    assert "DEP-01" in hist_page.title()
+    hist_page.locator("#detail-content [data-seq-go='DEP-02']").click()
+    assert hist_page.evaluate("view.id")=="DEP-02" and "DEP-02" in hist_page.title()
+    hist_page.evaluate("go('C1-01')")
+    hist_page.evaluate("select({type:'node',key:'k8s'})")
+    assert hist_page.evaluate("location.hash")=="#C1-01/node/k8s" and "Kubernetes" in hist_page.title()
+    hist_page.evaluate("go('DYN-05');setStep(2)")
+    hist_page.evaluate("go('C2-01')")
+    hist_page.go_back()
+    hist_page.wait_for_function("view.id==='DYN-05' && step===2")
+    hist_page.go_back()
+    hist_page.wait_for_function("view.id==='C1-01' && selected && selected.key==='k8s'")
+    hist_page.go_back()
+    hist_page.wait_for_function("view.id==='C1-01' && selected===null")
+    hist_page.go_back()
+    hist_page.wait_for_function("view.id==='DEP-02'")
+    hist_page.go_forward()
+    hist_page.wait_for_function("view.id==='C1-01'")
+    hist_page.locator("#back").click()
+    hist_page.wait_for_function("view.id==='DEP-02'")
+    hist_page.locator("#forward").click()
+    hist_page.wait_for_function("view.id==='C1-01'")
+    hist_page.close()
+    hash_page=browser.new_page(viewport={"width":1440,"height":960})
+    hash_page.on("pageerror",lambda error:errors.append(str(error)))
+    hash_page.goto((root/"index.html").as_uri()+"#C2-01/node/api")
+    hash_page.wait_for_function("window.atlasV3 && view.id==='C2-01' && selected && selected.key==='api'")
+    assert hash_page.locator("#back").is_disabled()
+    hash_page.close()
+    # Verify web accessibility (landmarks, ARIA labels/states, dialog closedby/focus return, tables, Space/Enter)
+    assert page.locator("a.skip-link[href='#title']").count()==1
+    assert page.locator("#title[tabindex='-1']").count()==1
+    assert page.locator("#modal[closedby='any'][aria-labelledby='modal-title']").count()==1
+    assert page.locator("aside#sidebar[aria-label]").count()==1 and page.locator("aside#details[aria-label]").count()==1
+    unlabeled_buttons=page.evaluate("""() => [...document.querySelectorAll('button')].filter(b => {
+      const style = getComputedStyle(b);
+      if (style.display === 'none' || style.visibility === 'hidden') return false;
+      const text = [...b.childNodes].filter(n => n.nodeType === 3 || (n.nodeType === 1 && n.getAttribute('aria-hidden') !== 'true')).map(n => n.textContent).join('').trim();
+      return !text && !b.getAttribute('aria-label');
+    }).map(b => b.id || b.outerHTML.slice(0, 60))""")
+    assert not unlabeled_buttons, unlabeled_buttons
+    page.locator("#diag-open").focus()
+    page.locator("#diag-open").click()
+    assert page.locator("#modal[open]").is_visible()
+    assert page.locator("#modal .table-wrapper[role='region'][tabindex='0']").count()>=4
+    assert page.locator("#modal .diag-table th[scope='col']").count()>=12
+    page.locator("#modal-close").click()
+    assert page.evaluate("document.activeElement && document.activeElement.id")=="diag-open"
+    page.evaluate("go('C1-01')")
+    page.locator("#world [data-node='k8s']").focus()
+    page.keyboard.press("Space")
+    assert page.evaluate("selected && selected.key==='k8s'")
+    assert page.locator("#menu").get_attribute("aria-expanded")=="true"
+    page.locator("#menu").click()
+    assert page.locator("#menu").get_attribute("aria-expanded")=="false"
+    page.locator("#menu").click()
+    assert page.locator("#menu").get_attribute("aria-expanded")=="true"
+    # Verify responsive layouts across Desktop, Tablet, Mobile, and 320px Compact Mobile
+    for w, h, is_mob in [(1440, 960, False), (820, 1024, False), (390, 844, True), (320, 640, True)]:
+        vp=browser.new_page(viewport={"width":w,"height":h},is_mobile=is_mob,has_touch=is_mob)
+        vp.on("pageerror",lambda error:errors.append(str(error)))
+        vp.goto((root/"index.html").as_uri())
+        vp.wait_for_function("window.atlasV3 && window.atlasV3.version===3")
+        metrics=vp.evaluate("""() => {
+          const hdr = document.querySelector('header');
+          const smallBtns = [...document.querySelectorAll('header button, .detail-head button, #zoom-controls button')].filter(b => {
+            const r = b.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 && (r.width < 24 || r.height < 24);
+          }).map(b => ({id: b.id, w: Math.round(b.getBoundingClientRect().width), h: Math.round(b.getBoundingClientRect().height)}));
+          return {
+            docOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+            hdrOverflow: hdr.scrollWidth > hdr.clientWidth + 1,
+            hideSide: document.querySelector('.shell').classList.contains('hide-side'),
+            hideDetail: document.querySelector('.shell').classList.contains('hide-detail'),
+            smallBtns
+          };
+        }""")
+        assert not metrics["docOverflow"], f"{w}x{h} docOverflow: {metrics}"
+        assert not metrics["hdrOverflow"], f"{w}x{h} hdrOverflow: {metrics}"
+        assert not metrics["smallBtns"], f"{w}x{h} smallBtns: {metrics}"
+        if w == 820:
+            assert metrics["hideSide"] and not metrics["hideDetail"]
+        if is_mob:
+            assert metrics["hideSide"] and metrics["hideDetail"]
+            assert vp.locator("#search-open").inner_text().strip()!=""
+            vp.locator("#menu").click()
+            assert vp.locator("#mobile-scrim").is_visible()
+            vp.keyboard.press("Escape")
+            assert vp.locator("#mobile-scrim").is_hidden()
+        vp.close()
     assert not errors,errors
     print(json.dumps(result,ensure_ascii=False))
     browser.close()
