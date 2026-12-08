@@ -6,7 +6,7 @@ m=json.loads((root/"data.json").read_text())
 e=json.loads((root/"content/elements-v3.json").read_text())["records"]
 r=json.loads((root/"content/relationships.json").read_text())["records"]
 assert len(m["views"])==93 and len(e)==293 and set(e)==set(m["elements"])
-assert len(m["order"])==68 and len(m["archivedViews"])==25 and {"SL-01","AUX-13","C1-02","DEP-14","AUX-30"} <= set(m["archivedViews"])
+assert len(m["order"])==58 and len(m["archivedViews"])==35 and {"SL-01","AUX-13","C1-02","DEP-14","AUX-30","C3-02","C3-08","AUX-10","AUX-25","DEP-10"} <= set(m["archivedViews"])
 assert set(m["order"]) | set(m["archivedViews"]) == {v["id"] for v in m["views"]}
 assert all("#### 동작과 관계" in v["chapter"] and "#### 핵심 구분" in v["chapter"] for v in m["views"])
 assert all(len(x["explanation"])>=45 for x in e.values())
@@ -38,8 +38,8 @@ with sync_playwright() as p:
     assert page.locator(".shell").is_visible()
     for selector in ["#by-type","#by-part"]:
         page.locator(selector).click()
-        assert page.locator("#nav .navitem").count()==68
-        assert page.locator("#nav [data-go=SL-01], #nav [data-go=AUX-13], #nav [data-go=C1-02], #nav [data-go=DEP-14], #nav [data-go=AUX-30]").count()==0
+        assert page.locator("#nav .navitem").count()==58
+        assert page.locator("#nav [data-go=SL-01], #nav [data-go=AUX-13], #nav [data-go=C1-02], #nav [data-go=DEP-14], #nav [data-go=AUX-30], #nav [data-go=C3-02], #nav [data-go=C3-08], #nav [data-go=DEP-10]").count()==0
     page.evaluate("go('C2-06')")
     page.locator("#detail-content [data-go=AUX-17]").click()
     assert page.evaluate("view.id")=="AUX-17"
@@ -146,7 +146,7 @@ with sync_playwright() as p:
     assert page.locator("#nav [data-go=DYN-20] .cka-env").text_content()=="VM·SSH"
     assert "targetPort" in page.locator("#detail-content").inner_text()
     assert page.locator("#detail-content .v3-terms").count()>=1
-    assert page.locator("#detail-content [data-go=DYN-07], #detail-content [data-go=C3-08]").count()==2
+    assert page.locator("#detail-content [data-go=DYN-07], #detail-content [data-go=C2-04]").count()==2
     page.locator("[data-cka-quiz='AUX-04:1']").click()
     assert "정답입니다" in page.locator(".cka-quiz-why").inner_text()
     page.locator("[data-cka-sim='AUX-04']").click()
@@ -169,11 +169,11 @@ with sync_playwright() as p:
     assert "정답입니다" in page.locator("#modal [data-mixed-idx='0'] .cka-quiz-why").inner_text()
     page.locator("#modal-close").click()
     page.locator("[data-nav-filter='cka']").click()
-    assert page.locator("#nav .navitem").count()==26
+    assert page.locator("#nav .navitem").count()==28
     page.locator("[data-nav-filter='local']").click()
-    assert page.locator("#nav .navitem").count()==21
+    assert page.locator("#nav .navitem").count()==22
     page.locator("[data-nav-filter='all']").click()
-    assert page.locator("#nav .navitem").count()==68
+    assert page.locator("#nav .navitem").count()==58
     page.evaluate("go('AUX-05')")
     assert "대기" in page.locator("#world [data-node=AUX-05_pend]").text_content()
     page.locator("#search-open").click()
@@ -219,6 +219,48 @@ with sync_playwright() as p:
     page.locator("#search-open").click()
     page.locator("#query").fill("칼리코")
     assert page.locator("#results [data-term-modal='Calico']").count()==1
+    page.locator("#query").fill("SecurityContext")
+    assert page.locator("#results [data-term-modal='SecurityContext']").count()==1
+    assert page.locator("#results [data-cka=AUX-16]").count()==1
+    page.locator("#query").fill("PriorityClass")
+    assert page.locator("#results [data-cka=AUX-20]").count()==1
+    page.locator("#query").fill("ResourceQuota")
+    assert page.locator("#results [data-cka=AUX-18]").count()==1
+    page.locator("#modal-close").click()
+    for vid, expected_faq in [("C2-02",3),("C2-03",3),("C2-04",4),("C2-05",3)]:
+        page.evaluate("id=>go(id)",vid)
+        assert page.locator("#detail-content .v3-faq dt").count()==expected_faq
+    for vid, keys in [("C2-02",["api","etcd","cm","sched"]),("C2-03",["kl","ct","shim","runc","kernel"]),("C2-04",["dns","rules"])]:
+        page.evaluate("id=>go(id)",vid)
+        for k in keys:
+            page.evaluate("k=>select({type:'node',key:k})",k)
+            assert page.locator("#detail-content > .v3-contrast").count()==1
+    page.evaluate("go('C1-01')")
+    page.locator("#detail-content [data-prep-guide]").click()
+    assert "kubectl config use-context" in page.locator("#modal-body").inner_text()
+    assert "--dry-run=client -o yaml" in page.locator("#modal-body").inner_text()
+    page.locator("#modal-close").click()
+    page.evaluate("go('AUX-27')")
+    assert "get / describe" in page.locator("#world [data-node=AUX-27_n1]").text_content()
+    page.locator(".cka-lab > summary").click()
+    page.locator(".cka-sim select[data-sim-field='0']").select_option("2379 (etcd 클라이언트 포트)")
+    page.locator(".cka-sim select[data-sim-field='1']").select_option("/etc/kubernetes/pki/etcd/ca.crt")
+    page.locator("[data-cka-sim='AUX-27']").click()
+    assert "Ready" in page.locator(".cka-sim-out").inner_text()
+    page.evaluate("go('DYN-07')")
+    page.locator(".cka-lab > summary").click()
+    page.locator(".cka-sim select[data-sim-field='0']").select_option("startupProbe 추가 (failureThreshold: 10, periodSeconds: 5)")
+    page.locator(".cka-sim select[data-sim-field='1']").select_option("readinessProbe의 httpGet 경로를 /ready(포트 8080)로 유지")
+    page.locator("[data-cka-sim='DYN-07']").click()
+    assert "재시작 0회" in page.locator(".cka-sim-out").inner_text()
+    page.evaluate("go('DYN-15')")
+    page.locator(".cka-lab > summary").click()
+    page.locator(".cka-sim select[data-sim-field='0']").select_option("6443으로 수정")
+    page.locator(".cka-sim select[data-sim-field='1']").select_option("systemctl daemon-reload && systemctl enable --now kubelet")
+    page.locator("[data-cka-sim='DYN-15']").click()
+    assert "active (running)" in page.locator(".cka-sim-out").inner_text()
+    page.locator("#diag-open").click()
+    assert page.locator("#modal [data-mixed-idx]").count()==5
     page.locator("#modal-close").click()
     assert not errors,errors
     print(json.dumps(result,ensure_ascii=False))

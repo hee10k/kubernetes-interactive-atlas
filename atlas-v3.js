@@ -53,7 +53,13 @@ const mixedDrills=[
   a:1,why:'API Server가 내려가면 kubectl 자체가 통신할 수 없으므로 노드에 직접 SSH 접속해 kubelet(systemd)과 Static Pod(crictl)를 확인해야 합니다.'},
  {q:'증상: Deployment로 Pod를 띄웠는데 STATUS가 Pending에서 넘어가지 않습니다. 가장 먼저 실행할 명령은?',
   c:['kubectl logs <Pod명>','kubectl describe pod <Pod명> (Events의 FailedScheduling 사유 확인)','kubectl rollout undo'],
-  a:1,why:'Pending은 컨테이너가 아직 시작조차 못 한 상태이므로 logs가 비어 있습니다. describe pod의 Events에서 자원 부족·Taint·PVC 대기 원인을 봐야 합니다.'}
+  a:1,why:'Pending은 컨테이너가 아직 시작조차 못 한 상태이므로 logs가 비어 있습니다. describe pod의 Events에서 자원 부족·Taint·PVC 대기 원인을 봐야 합니다.'},
+ {q:'증상: Worker 노드 1대가 kubectl get nodes에서 NotReady로 표시되고, describe node에 "Kubelet stopped posting node status"가 찍혔습니다. 첫 조치는?',
+  c:['kubectl delete node 후 다시 생성','해당 Worker 노드에 SSH 접속 → systemctl status kubelet, journalctl -u kubelet 및 /etc/kubernetes/kubelet.conf 점검','CoreDNS Pod 재시작'],
+  a:1,why:'노드의 kubelet 서비스가 멈추었거나 API 연결 설정이 깨져 Lease 보고가 끊긴 상태입니다. 해당 Worker 노드에 직접 SSH로 들어가 kubelet 서비스와 로그를 복구해야 합니다.'},
+ {q:'증상: 새 PVC를 만들었는데 STATUS가 Pending에서 멈춰 있고, StorageClass의 volumeBindingMode가 WaitForFirstConsumer입니다. 원인은?',
+  c:['스토리지 디스크 용량이 부족해 즉시 실패함','정상 동작: 이 PVC를 사용하는 Pod가 노드에 배정될 때까지 볼륨 생성과 바인딩을 의도적으로 대기함','kube-proxy가 중지됨'],
+  a:1,why:'WaitForFirstConsumer 모드에서는 Pod가 어느 가용 영역 노드에 배정될지 정해진 뒤에 볼륨을 만들어 바인딩합니다. PVC를 마운트하는 Pod를 띄워야 Bound로 바뀝니다.'}
 ];
 function openDiagGuide(){
  const drills=mixedDrills.map((m,i)=>'<div class="cka-quiz" data-mixed-idx="'+i+'"><p>실전 판단 '+(i+1)+' · '+esc(m.q)+'</p><div class="cka-quiz-choices">'+
@@ -64,20 +70,33 @@ function openDiagGuide(){
   diagTablesHtml+'<h3>혼합 트러블슈팅 실전 연습</h3>'+drills);
 }
 function openPrepGuide(){
- modal('실습 환경 준비·셸 기초·정리 가이드',
-  '<h3>1. 로컬 연습용 클러스터 만들기 (1노드 실습용)</h3>'+
-  '<p class="v3-explanation">사이드바의 <code>1노드</code> 표시 실습은 내 PC의 kind 또는 minikube로 바로 연습할 수 있습니다. <code>멀티노드</code>·<code>VM·SSH</code> 실습은 다중 노드 kind나 별도 Linux VM이 필요합니다.</p>'+
+ modal('실습 준비 · CKA 시험장 치트시트 · 학습 로드맵',
+  '<h3>1. 비전공자 CKA 추천 학습 로드맵 (4단계)</h3>'+
+  '<p class="v3-explanation">처음부터 58개 도식을 다 외우려 하지 말고 아래 4단계 순서대로 진행하면 훨씬 빠르게 감을 잡을 수 있습니다.</p>'+
+  '<div class="related">'+
+  '<button type="button" data-go="DEP-01">① 일반 서버→컨테이너 (DEP-01)</button>'+
+  '<button type="button" data-go="C1-01">② 전체 구조 (C1-01)</button>'+
+  '<button type="button" data-go="C2-01">③ 프로그램 지도 (C2-01)</button>'+
+  '<button type="button" data-go="C2-02">④ 제어·노드·네트워크·스토리지 (C2-02~05)</button>'+
+  labButton('DYN-03','⑤ 1노드 실습 22개 시작 (DYN-03)')+
+  '<button type="button" data-diag-guide>⑥ 혼합 트러블슈팅 진단 훈련 ↗</button>'+
+  '</div>'+
+  '<h3>2. CKA 시험장 시간 단축 치트시트 (YAML 백지 암기 금지)</h3>'+
+  '<p class="v3-explanation">실제 시험에서는 YAML을 처음부터 타이핑하지 않고 명령형 생성(<code>--dry-run=client -o yaml</code>)으로 뼈대를 만든 뒤 필요한 필드만 수정하며, 문제마다 대상 클러스터(<code>use-context</code>)를 가장 먼저 확인합니다.</p>'+
+  codeBlock('# 0. 문제마다 맨 처음 실행: 대상 클러스터 컨텍스트 전환\nkubectl config use-context <문제에_주어진_컨텍스트명>\n\n# 1. 단축 별칭·환경 변수 설정 (시간 대폭 절약)\nalias k=kubectl\nexport do="--dry-run=client -o yaml"\n\n# 2. YAML 뼈대 즉시 생성 후 필요한 필드만 vi/nano로 편집\nk run web --image=nginx:1.27 --port=80 $do > pod.yaml\nk create deploy shop-api --image=nginx:1.27 --replicas=3 $do > deploy.yaml\nk expose deploy shop-api --port=80 --target-port=80 $do > svc.yaml\nk create job check --image=busybox:1.36 $do -- sh -c "echo ok" > job.yaml\n\n# 3. 필드 이름·들여쓰기가 기억 안 날 때 공식 문서 대신 즉시 조회\nk explain pod.spec.containers.securityContext --recursive\nk explain pod.spec.containers.livenessProbe\n\n# 4. 노드 장애 복구 시 SSH 전환 습관 (작업 후 반드시 exit로 원래 터미널 복귀)\nssh <노드명> && sudo -i   # 복구 후 exit 두 번으로 복귀') +
+  '<h3>3. 로컬 연습용 클러스터 만들기 (1노드 실습용)</h3>'+
+  '<p class="v3-explanation">사이드바의 <code>1노드</code> 표시 실습(22개)은 내 PC의 kind 또는 minikube로 바로 연습할 수 있습니다. <code>멀티노드</code>·<code>VM·SSH</code> 실습(6개)은 다중 노드 kind나 별도 Linux VM이 필요하지만, 핵심 장애 복구는 브라우저 모의 실습으로도 연습할 수 있습니다.</p>'+
   codeBlock('# kind 설치 후 단일 노드 클러스터 생성 예시\nkind create cluster --name cka-lab\nkubectl get nodes\n# 실습용 2개 이상 워커 노드가 필요할 때: kind-config.yaml에 worker 2대 정의') +
-  '<h3>2. 실습 명령에 나오는 Linux 셸 기호</h3>'+
+  '<h3>4. 실습 명령에 나오는 Linux 셸 기호</h3>'+
   '<table class="diag-table"><thead><tr><th>표기</th><th>의미</th></tr></thead><tbody>'+
   '<tr><td><code>|</code> (파이프)</td><td>앞 명령의 출력 결과를 다음 명령의 입력으로 넘깁니다. 예: <code>... | base64 -d</code></td></tr>'+
   '<tr><td><code>&gt;</code> / <code>&gt;&amp;2</code></td><td>출력을 파일로 저장(<code>&gt;</code>)하거나 표준 오류(<code>&gt;&amp;2</code>)로 보냅니다.</td></tr>'+
   '<tr><td><code>&amp;&amp;</code> / <code>|| true</code></td><td>앞 명령이 성공할 때만 다음 실행(<code>&amp;&amp;</code>), 일부러 실패를 유도할 때 에러 종료 무시(<code>|| true</code>)</td></tr>'+
   '<tr><td><code>grep</code> / <code>awk</code> / <code>sed</code></td><td>텍스트에서 특정 줄 찾기(<code>grep</code>), 열 추출(<code>awk</code>), 문자열 치환(<code>sed</code>)</td></tr>'+
   '</tbody></table>'+
-  '<h3>3. 실습 후 정리 범위 구분 (중요)</h3>'+
+  '<h3>5. 실습 후 정리 범위 구분 (중요)</h3>'+
   '<p class="v3-explanation"><code>kubectl delete namespace cka-shop</code>은 Namespace 안에 만든 Deployment·Pod·Service·PVC·Role만 삭제합니다. 아래처럼 클러스터 전체에 속한 리소스는 별도로 삭제해야 남지 않습니다.</p>'+
-  codeBlock('# Namespace 단위 일괄 정리\nkubectl delete namespace cka-shop\n# 클러스터 범위(Cluster-scope) 리소스 별도 정리 대상 예시\nkubectl delete pv manual-pv\nkubectl delete clusterrole node-viewer && kubectl delete clusterrolebinding shop-node-viewer\nkubectl delete namespace cnpg-system && kubectl delete crd clusters.postgresql.cnpg.io')
+  codeBlock('# Namespace 단위 일괄 정리\nkubectl delete namespace cka-shop\n# 클러스터 범위(Cluster-scope) 리소스 별도 정리 대상 예시\nkubectl delete pv manual-pv\nkubectl delete priorityclass high-priority\nkubectl delete clusterrole node-viewer && kubectl delete clusterrolebinding shop-node-viewer\nkubectl delete namespace cnpg-system && kubectl delete crd clusters.postgresql.cnpg.io')
  );
 }
 function simHtml(id,sim){
@@ -120,7 +139,7 @@ function labPanel(id){
   '<div class="related">'+(next?labButton(next.view,'다음 실습 · '+next.title):'')+
   extraNext.map(viewId=>labByView[viewId]?labButton(viewId,titleFor(viewId)):'<button data-go="'+viewId+'">'+esc(titleFor(viewId))+'</button>').join('')+
   '<button type="button" data-diag-guide>트러블슈팅 진단 표 ↗</button>'+
-  '<button type="button" data-prep-guide>준비·셸·정리 가이드 ↗</button>'+
+  '<button type="button" data-prep-guide>준비·치트시트·로드맵 ↗</button>'+
   '</div></details>';
 }
 function openLab(id){
@@ -209,9 +228,9 @@ const rel=(v,i)=>R[v.id]?.[i];
 const types={Person:'사람',System:'시스템','External system':'외부 시스템',Infrastructure:'인프라',Container:'독립 실행 단위','Data store':'저장소',Executable:'실행 파일','Execution environment':'실행 환경','Component / function':'내부 기능',Component:'내부 기능','API object':'API 객체',Field:'데이터 필드',Namespace:'논리적 이름 공간',Namespaces:'논리적 이름 공간',Scope:'논리 범위',Phase:'Pod 단계','Container state':'컨테이너 상태',Identity:'API 신원',Host:'서버 / VM',Pod:'Pod 실행 단위','Virtual address':'가상 주소',Packet:'패킷',Header:'헤더',Frame:'프레임',Condition:'조건',Decision:'판단','Leader (example)':'리더 예시',Follower:'복제 멤버',Input:'입력','Filter fail':'후보 제외','Filter pass':'조건 통과','Old / New':'복제 수 변화','Fault domain':'장애 영역',Outcome:'결과',Configuration:'설정 방식'};
 const palette={A:'#235fa4',O:'#8055a8',D:'#168575',S:'#9b6522',C:'#3e7890',L:'#65758a',I:'#476d87',N:'#168575',F:'#b64c46',P:'#65758a',R:'#526f99'};
 const short={
- user:'상품 조회·주문',ops:'배포·운영',shop:'웹·API·DB 업무 처리',k8s:'앱 배치·상태 관리',reg:'실행 이미지 저장·제공',extdns:'도메인 이름 해석',extlb:'고객 연결 분산',apilb:'관리 API 연결 분산',idp:'외부 인증 토큰 발급',ci:'빌드·검증·배포 자동화',store:'영속 데이터 저장',extdb:'외부 업무 DB',monitor:'메트릭·경보',backup:'복구 사본 저장',browser:'고객 단말의 웹 프로그램',web:'웹 파일·API 요청 전달',app:'상품·주문 처리',pg:'상품·주문 데이터',redis:'선택적 캐시',api:'클러스터 상태 조회·변경',etcd:'클러스터 상태 저장',cm:'목표 상태에 맞게 조정',sched:'실행할 노드 선택',kl:'노드의 Pod 실행 관리',ct:'이미지·컨테이너 관리',shim:'태스크 실행 보조',runc:'격리된 프로세스 시작',kernel:'실제 프로세스·I/O 실행',proxy:'Service 전달 규칙 관리',cni:'Pod 주소·인터페이스 설정',felix:'노드 경로·정책 반영',calctrl:'Calico 상태 조정',rules:'커널 패킷 전달',dns:'서비스 이름 해석',updns:'외부 이름 조회',prov:'볼륨 생성 요청',attach:'노드 볼륨 연결 요청',csic:'저장소 공급·연결',csin:'노드 볼륨 사용 준비',registrar:'CSI 소켓 등록',gwc:'Gateway 설정 변환',gwd:'실제 HTTP/TLS 전달',metrics:'최근 자원 사용량 제공',ccm:'클라우드 인프라 연동',cloud:'외부 인프라 관리 API',obs:'로그·메트릭 수집',kubectl:'관리 명령을 API로 전송',
+ user:'상품 조회·주문',ops:'배포·운영',shop:'웹·API·DB 업무 처리',k8s:'앱 배치·상태 관리',reg:'실행 이미지 저장·제공',extdns:'도메인 이름 해석',edgefw:'포트 차단·DNAT 변환',extlb:'고객 연결 분산',apilb:'관리 API 연결 분산',nodeport:'노드 30443 포트 수신',ingressnode:'WK-04 호스트·커널',idp:'외부 인증 토큰 발급',ci:'빌드·검증·배포 자동화',store:'영속 데이터 저장',extdb:'외부 업무 DB',monitor:'메트릭·경보',backup:'복구 사본 저장',browser:'고객 단말의 웹 프로그램',web:'웹 파일·API 요청 전달',app:'상품·주문 처리',pg:'상품·주문 데이터',redis:'선택적 캐시',api:'클러스터 상태 조회·변경',etcd:'클러스터 상태 저장',cm:'목표 상태에 맞게 조정',sched:'실행할 노드 선택',kl:'노드의 Pod 실행 관리',ct:'이미지·컨테이너 관리',shim:'태스크 실행 보조',runc:'격리된 프로세스 시작',kernel:'실제 프로세스·I/O 실행',proxy:'Service 전달 규칙 관리',cni:'Pod 주소·인터페이스 설정',felix:'노드 경로·정책 반영',calctrl:'Calico 상태 조정',rules:'커널 패킷 전달',dns:'서비스 이름 해석',updns:'외부 이름 조회',prov:'볼륨 생성 요청',attach:'노드 볼륨 연결 요청',csic:'저장소 공급·연결',csin:'노드 볼륨 사용 준비',registrar:'CSI 소켓 등록',gwc:'Gateway 설정 변환',gwd:'실제 HTTP/TLS 전달',metrics:'최근 자원 사용량 제공',ccm:'클라우드 인프라 연동',cloud:'외부 인프라 관리 API',obs:'로그·메트릭 수집',kubectl:'관리 명령을 API로 전송',
  'C3-01_auth':'요청자 신원 확인','C3-01_az':'요청 권한 검사','C3-01_ad':'변경 정책·검증','C3-01_rest':'API 요청 분기','C3-01_storage':'객체 읽기·쓰기','C3-01_watch':'변경 관측용 캐시',
- 'C3-02_rpc':'KV·Watch 요청 수신','C3-02_raft':'과반수 로그 합의','C3-02_wal':'합의 로그 디스크 기록','C3-02_mvcc':'키별 변경 버전','C3-02_back':'실제 키·값 저장','C3-02_snap':'합의 로그 유지·복구',
+ 'C3-02_rpc':'KV·Watch 요청 수신','C3-02_raft':'과반수 로그 합의','C3-02_wal':'합의 로그 디스크 기록','C3-02_mvcc':'키별 변경 버전','C3-02_back':'실제 키·값 저장','C3-02_snap':'합의 로그 유지·복구','C3-02_backup':'외부 시점 스냅샷 사본',
  'C3-03_inf':'객체 목록·변경 관측','C3-03_queue':'컨트롤러별 작업 대기','C3-03_dep':'ReplicaSet 관리','C3-03_rs':'Pod 수 조정','C3-03_end':'서비스 연결 대상 관리','C3-03_node':'Node 상태·taint 관리',
  'C3-04_obs':'Deployment·RS 관측','C3-04_plan':'교체할 복제 수 계산','C3-04_mut':'ReplicaSet 생성·조정','C3-04_status':'가용·진행 상태 계산',
  'C3-05_cache':'Pod·Node 로컬 상태','C3-05_queue':'미배정 Pod 대기','C3-05_filter':'필수 조건 검사','C3-05_score':'적격 후보 점수 평가','C3-05_reserve':'예약·승인 대기','C3-05_bind':'선택 노드 기록',
@@ -314,7 +333,50 @@ const termDefs=[
  ['swap','메모리가 부족할 때 디스크 일부를 메모리처럼 사용하는 기능입니다. kubelet은 정확한 자원 제어와 OOM 동작을 위해 기본적으로 swap 비활성화를 요구합니다.'],
  ['StatefulSet','고정된 Pod 이름(web-0, web-1)과 순서, 개별 영속 볼륨(volumeClaimTemplates)을 유지해야 하는 상태 저장 워크로드 객체입니다.'],
  ['PDB','PodDisruptionBudget의 약자입니다. 노드 drain 같은 자발적 중단 중에도 최소한 유지해야 할 가용 Pod 수(또는 최대 허용 중단 수)를 제한합니다.'],
- ['kubectl debug','셸 도구가 없는 최소 이미지나 실행 중인 Pod에 임시 디버깅 컨테이너를 붙여 상태를 점검할 수 있게 해주는 명령입니다.']
+ ['kubectl debug','셸 도구가 없는 최소 이미지나 실행 중인 Pod에 임시 디버깅 컨테이너를 붙여 상태를 점검할 수 있게 해주는 명령입니다.'],
+ ['프로세스','운영체제 메모리에 올라와 실제로 실행 중인 프로그램 인스턴스입니다. 컨테이너도 별도 VM이 아니라 Linux 커널 위에서 격리되어 도는 일반 프로세스입니다.'],
+ ['포트','같은 IP 주소를 쓰는 서버 안에서 어떤 프로그램(예: 웹 80/443, API Server 6443, etcd 2379)으로 통신을 보낼지 구분하는 문 번호(1~65535)입니다.'],
+ ['마운트','디스크 파티션이나 외부 볼륨을 Linux 디렉터리 경로(예: /var/lib/postgresql/data)에 연결해 앱이 일반 폴더처럼 파일을 읽고 쓰게 만드는 작업입니다.'],
+ ['파일시스템','디스크의 저장 공간을 폴더와 파일 구조로 관리하는 방식(예: ext4, xfs)입니다. 블록 스토리지는 처음 마운트 전에 파일시스템 포맷이 필요합니다.'],
+ ['블록 장치','AWS EBS나 로컬 SSD처럼 원시 디스크 공간 단위(/dev/xvdf 등)로 제공되는 저장 장치입니다. 보통 노드 1대에 연결(Attach)해 포맷한 뒤 마운트합니다.'],
+ ['소켓','프로그램끼리 데이터를 주고받는 통신 창구입니다. 네트워크 IP·포트를 쓰는 TCP/UDP 소켓과, 같은 서버 안 파일 경로(/run/containerd/containerd.sock)를 쓰는 Unix 소켓이 있습니다.'],
+ ['rootfs','컨테이너 프로세스가 최상위 루트 폴더(/)로 인식하는 격리된 파일시스템 영역입니다. OCI 이미지 레이어를 겹쳐 만듭니다.'],
+ ['REST','HTTP 메서드(GET 조회, POST 생성, PUT/PATCH 수정, DELETE 삭제)와 URL 경로로 데이터를 다루는 웹 API 방식입니다. kube-apiserver의 기본 통신 방식입니다.'],
+ ['gRPC','구글이 만든 고성능 바이너리 원격 호출(RPC) 규약입니다. kube-apiserver↔etcd, kubelet↔containerd(CRI), kubelet↔CSI 드라이버 간 내부 통신에 씁니다.'],
+ ['L4','네트워크 4계층(전송 계층)으로, TCP/UDP의 IP 주소와 포트 번호만 보고 패킷을 전달합니다. 도메인이나 URL 경로는 읽지 못합니다.'],
+ ['L7','네트워크 7계층(애플리케이션 계층)으로, HTTP 도메인(Host 헤더)과 URL 경로(/api, /)를 읽고 TLS 암호화를 풀 수 있습니다. Gateway·Ingress가 L7에서 동작합니다.'],
+ ['공인 IP','전 세계 인터넷에서 직접 접근할 수 있는 고유한 외부 주소(예: 203.0.113.10)입니다. 보안을 위해 입구 방화벽·LB에만 제한적으로 둡니다.'],
+ ['사설 IP','사내망이나 클러스터 내부에서만 쓰는 비공개 주소(예: 10.x.x.x, 192.168.x.x)입니다. 인터넷에서 직접 닿지 않으므로 외부 접속 시 방화벽 DNAT를 거칩니다.'],
+ ['veth','Virtual Ethernet의 약자로, 양쪽 끝이 한 쌍으로 연결된 가상 랜선입니다. 한쪽은 Pod 안에, 다른 한쪽은 호스트 노드 커널에 꽂아 Pod 네트워크를 연결합니다.'],
+ ['캡슐화','원래 패킷(Pod IP → Pod IP)을 겉봉투(Node IP → Node IP, UDP 4789)로 한 번 더 감싸서 물리 네트워크를 건너가게 하는 기술입니다(VXLAN 등).'],
+ ['TTL','Time To Live의 약자입니다. DNS 응답을 캐시에 보관할 수 있는 유효 시간(초)이나 패킷이 거칠 수 있는 최대 홉 수를 뜻합니다.'],
+ ['etcd','쿠버네티스의 모든 설정과 리소스 상태가 저장되는 분산 키-값 데이터베이스입니다. Raft 과반수 합의를 쓰며 CKA에서는 etcdctl 스냅샷 백업·복구가 핵심입니다.'],
+ ['인증서','PKI 기반 TLS 통신에서 서버나 사용자의 신원을 증명하는 디지털 신분증(x509)입니다. 만료되거나 CA가 다르면 kubectl·kubelet 연결이 거부됩니다.'],
+ ['StorageClass','동적 볼륨 생성 시 어떤 CSI 드라이버(provisioner), 디스크 종류, 바인딩 시점(WaitForFirstConsumer)을 쓸지 정의해 둔 스토리지 정책 템플릿입니다.'],
+ ['Probe','kubelet이 컨테이너 상태를 주기적으로 확인하는 건강 검사입니다. 준비 여부(readinessProbe), 생존 여부(livenessProbe), 초기 기동(startupProbe) 세 가지가 있습니다.'],
+ ['Readiness','Pod가 트래픽을 받을 준비가 되었는지 검사하는 Probe입니다. 실패해도 컨테이너를 재시작하지 않고 Service EndpointSlice 대상에서만 제외합니다.'],
+ ['Liveness','컨테이너 안의 앱이 멈추지 않고 살아 있는지 검사하는 Probe입니다. 실패하면 kubelet이 컨테이너를 강제 재시작합니다.'],
+ ['ClusterIP','클러스터 내부에서만 접속할 수 있는 기본 Service 유형입니다. 고정 가상 IP와 내부 DNS 이름을 제공합니다.'],
+ ['NodePort','모든 노드의 특정 포트(30000~32767)를 열어 외부 트래픽을 Service로 받아들이는 유형입니다. 외부 L4 LB 뒤쪽 진입점으로 자주 씁니다.'],
+ ['LoadBalancer','클라우드나 외부 장비와 연동해 외부 진입용 로드밸런서 IP를 자동 할당받는 Service 유형입니다.'],
+ ['Headless','spec.clusterIP: None으로 설정해 가상 IP 없이 DNS 조회 시 개별 Pod IP 목록을 직접 돌려주는 Service입니다. StatefulSet과 함께 자주 씁니다.'],
+ ['Ingress','클러스터 입구에서 HTTP/HTTPS 도메인·경로별 라우팅과 TLS 종료를 선언하는 전통적인 L7 API 객체입니다. 최신 확장 규격이 Gateway API입니다.'],
+ ['ServiceAccount','사람 대신 Pod 안의 프로그램이 kube-apiserver에 인증할 때 쓰는 전용 신원 계정입니다. RBAC으로 필요한 최소 권한만 부여합니다.'],
+ ['RBAC','Role-Based Access Control의 약자입니다. Role/ClusterRole(허용 규칙)과 Binding(대상 연결)으로 누구에게 어떤 API 동작을 허용할지 제어합니다.'],
+ ['NetworkPolicy','특정 라벨을 가진 Pod로 들어오거나(Ingress) 나가는(Egress) 네트워크 트래픽을 허용·차단하는 클러스터 내부 방화벽 규칙입니다(Calico 등 CNI가 집행).'],
+ ['kubeconfig','kubectl이 어느 클러스터 API 주소에 어떤 인증서와 컨텍스트로 접속할지 적어 둔 설정 파일(기본 ~/.kube/config)입니다.'],
+ ['Cordon','특정 노드를 SchedulingDisabled 상태로 표시해 새 Pod가 더 이상 배정되지 않게 막는 명령입니다. 기존 Pod는 그대로 실행됩니다.'],
+ ['Drain','노드 점검·업그레이드 전에 Cordon을 걸고 기존 Pod들을 다른 정상 노드로 안전하게 퇴거(Eviction)시키는 명령입니다.'],
+ ['Helm','복잡한 쿠버네티스 YAML 묶음을 차트(Chart) 패키지로 설치·업그레이드·롤백할 수 있게 해 주는 패키지 관리자입니다.'],
+ ['Kustomize','원본 YAML을 건드리지 않고 환경별(dev/prod) 덮어쓰기(overlay) 패치만 얹어 최종 매니페스트를 만드는 도구입니다(kubectl apply -k).'],
+ ['CRD','CustomResourceDefinition의 약자입니다. 사용자가 쿠버네티스에 새로운 API 리소스 종류(예: PostgreSQL Cluster)를 직접 추가하는 확장 정의입니다.'],
+ ['Operator','CRD로 추가한 사용자 정의 객체를 감시하며 백업·복구·업그레이드 같은 운영 작업을 자동 수행하는 전용 컨트롤러입니다.'],
+ ['JSONPath','kubectl get 출력에서 원하는 필드만 정확히 뽑아내는 조회 문법(예: -o jsonpath="{.items[*].metadata.name}")입니다.'],
+ ['Finalizer','리소스 삭제 시 관련 외부 정리 작업이 끝나기 전까지 객체가 완전히 사라지지 않도록 잠가 두는 metadata 목록입니다.'],
+ ['SecurityContext','Pod나 컨테이너의 실행 사용자(runAsUser), 비루트 강제(runAsNonRoot), 읽기 전용 루트 FS, Linux 권한(capabilities)을 제한하는 보안 설정입니다.'],
+ ['ResourceQuota','특정 Namespace 안에서 만들 수 있는 총 Pod 개수와 CPU·메모리 Request/Limit 합계 상한을 강제하는 객체입니다.'],
+ ['LimitRange','Namespace 안의 컨테이너에 resources를 생략했을 때 기본 Request/Limit을 자동 주입하고 최소·최대 범위를 제한하는 객체입니다.'],
+ ['PriorityClass','노드 자원이 부족할 때 중요한 Pod를 먼저 배치하고 낮은 우선순위 Pod를 선점(Preemption)할 수 있게 우선순위 숫자를 부여하는 클러스터 범위 객체입니다.']
 ];
 function matchTerm(text,k){
  if(/^[a-z0-9./-]+$/i.test(k)){
@@ -324,7 +386,7 @@ function matchTerm(text,k){
  return text.toLowerCase().includes(k.toLowerCase());
 }
 function terms(text){
- const found=termDefs.filter(([k])=>matchTerm(text,k)).slice(0,10);
+ const found=termDefs.filter(([k])=>matchTerm(text,k)).slice(0,12);
  return found.length?'<details class="v3-terms"><summary>기초·핵심 용어 ('+found.length+'개)</summary><dl>'+found.map(([k,d])=>'<dt>'+esc(k)+'</dt><dd>'+esc(d)+'</dd>').join('')+'</dl></details>':'';
 }
 function elementInfo(k,location){
@@ -357,6 +419,27 @@ const viewFaqs={
   ['Storage backend에는 어떤 종류가 있고 데이터는 어떻게 오가나요?','① 노드 1대에 가상 디스크로 꽂아 포맷해 쓰는 블록 스토리지(AWS EBS·Ceph RBD, 주로 RWO), ② 여러 노드가 네트워크 폴더로 동시 마운트하는 공유 파일 스토리지(NFS·EFS, RWX 가능), ③ 특정 노드 디스크를 직접 쓰는 로컬 스토리지(hostPath·Local PV) 세 가지가 대표적입니다. CSI 드라이버는 초기 연결·마운트 때만 관여하며, 이후 DB의 실제 파일 읽기·쓰기는 노드 Linux 커널이 Storage backend와 직접 수행합니다.','find','C2-01|store','Storage backend'],
   ['Service와 외부 LB가 있는데 Gateway는 언제, 왜 필요한가요?','Service와 L4 LB는 IP와 포트 번호(TCP 4계층)만 보므로, 공인 IP 하나로 들어온 요청을 도메인(shop.example.com vs admin.example.com)이나 URL 경로(/api vs /)별로 다른 앱에 갈라주거나 HTTPS(TLS) 암호화를 풀지 못합니다. 이 외부 HTTP/HTTPS(7계층) 도메인·경로 분기와 TLS 종료가 필요할 때 입구에 Gateway(또는 Ingress)를 두며, 클러스터 내부 Pod 간 통신에는 필요하지 않습니다.','find','C2-01|gwd','Gateway Proxy'],
   ['Gateway Controller는 왜 kube-apiserver와 연결되나요?','운영자가 프록시 설정 파일을 직접 수정하는 대신 Gateway·HTTPRoute YAML과 TLS 인증서(Secret)를 kubectl로 kube-apiserver에 등록하기 때문입니다. Gateway Controller는 kube-apiserver를 감시(Watch)해 이 규칙과 백엔드 EndpointSlice를 읽어 Gateway Proxy에 적용할 뿐이며, 고객의 실제 HTTP 트래픽은 Gateway Proxy로만 흐릅니다.','find','C2-01|gwc','Gateway Controller']
+ ],
+ 'C2-02':[
+  ['왜 모든 컴포넌트가 etcd에 직접 붙지 않고 API Server만 통하나요?','여러 프로그램이 DB를 제각각 고치면 인증·권한 검사가 빠지고 데이터 충돌이 발생합니다. API Server 한 곳에서만 인증·RBAC·유효성 검증을 통과시켜 etcd에 기록하고 Watch 알림을 중계해야 클러스터 상태가 깨지지 않습니다.','find','C2-02|api','kube-apiserver'],
+  ['Controller Manager와 Scheduler는 무엇이 다른가요?','Controller Manager는 "목표 3개인데 현재 2개" 같은 수량 차이를 보고 부족한 Pod 객체를 API에 새로 등록합니다. Scheduler는 그 미배정 Pod를 보고 자원·Taint 조건에 맞는 Worker 노드 이름(spec.nodeName)만 골라 적어 줍니다.','find','C2-02|sched','kube-scheduler'],
+  ['Control Plane이 잠시 멈추면 실행 중인 앱 Pod도 바로 죽나요?','아닙니다. 이미 Worker 노드에 떠 있는 앱 컨테이너와 고객 서비스 접속은 그대로 유지됩니다. 다만 복구되는 동안 새 배포(kubectl apply), 장애 Pod 자동 재생성, 스케줄링 같은 관리 동작만 멈춥니다.','go','DYN-16','Control Plane 장애 흐름']
+ ],
+ 'C2-03':[
+  ['왜 kubelet이 직접 프로세스를 띄우지 않고 containerd·runc로 나뉘어 있나요?','쿠버네티스는 특정 컨테이너 엔진에 종속되지 않도록 표준 규격(CRI)만 정의합니다. kubelet이 CRI 소켓으로 요청하면 containerd가 이미지·네트워크 Sandbox를 준비하고, 표준 OCI 도구인 runc가 커널에 격리 프로세스를 띄우는 계층 분업 구조입니다.','find','C2-03|ct','containerd'],
+  ['containerd-shim은 왜 따로 있나요? runc와 무엇이 다른가요?','runc는 컨테이너 프로세스를 시작하자마자 종료되는 일회성 실행 도구이고, shim은 실행 중인 앱 옆에 계속 남아 로그와 종료 코드(Exit Code)를 관리합니다. 덕분에 containerd 데몬을 업그레이드·재시작해도 실행 중인 앱 컨테이너가 죽지 않습니다.','find','C2-03|shim','containerd-shim'],
+  ['컨테이너는 가상머신(VM)과 어떻게 다르고 OOMKilled(137)는 누가 일으키나요?','컨테이너는 별도 OS를 부팅하지 않고 호스트의 Linux 커널 하나를 공유하면서 namespace(공간 격리)와 cgroup(자원 상한)만 적용한 프로세스입니다. 앱이 메모리 limit을 넘기면 Linux 커널 OOM Killer가 SIGKILL(종료 코드 137)로 즉시 종료시킵니다.','find','C2-03|kernel','Linux kernel']
+ ],
+ 'C2-04':[
+  ['요청 1건이 오갈 때 CoreDNS·kube-proxy·Calico·커널은 각각 언제 일하나요?','① 먼저 앱이 shop-api 이름을 물어보면 CoreDNS가 Service VIP(10.96.0.100)를 알려 줍니다. ② 앱이 그 VIP로 패킷을 보내면 Linux 커널이 kube-proxy가 미리 써둔 DNAT 규칙으로 실제 Pod IP(10.244.2.10)로 바꿉니다. ③ Calico(Felix)가 미리 설정한 커널 라우팅·NetworkPolicy 규칙에 따라 커널이 목적지 노드로 패킷을 전달합니다.','find','C2-04|rules','Kernel datapath'],
+  ['Service의 ClusterIP는 어느 서버의 랜카드(NIC)에 붙어 있는 IP인가요?','어느 서버의 실제 네트워크 카드에도 붙어 있지 않은 가상 주소(VIP)입니다. kube-proxy가 모든 노드의 커널 iptables/nftables에 변환 규칙을 깔아 두기 때문에, 어느 노드에서 호출해도 커널이 가로채 정상 Pod IP로 바꿔 줍니다.','find','C2-04|proxy','kube-proxy'],
+  ['nslookup은 성공했는데 curl·wget 접속이 실패하면 어디가 문제인가요?','이름 해석(CoreDNS)은 정상이라는 뜻입니다. 다음으로 Service의 EndpointSlice가 비어 있는지(selector 라벨 오타), targetPort가 컨테이너 수신 포트와 맞는지, 또는 NetworkPolicy가 차단하는지 순서대로 확인합니다.','go','AUX-04','Service 연결 진단'],
+  ['다른 Worker 노드에 떠 있는 Pod끼리는 패킷이 어떻게 건너가나요?','출발 노드의 커널이 Pod 패킷을 외부 Node IP 헤더(예: VXLAN UDP 4789)로 감싸 물리 서버망으로 보내고, 목적지 노드의 커널이 겉봉투를 벗겨(역캡슐화) 목적지 Pod로 전달합니다.','go','DYN-11','노드 간 VXLAN 전달']
+ ],
+ 'C2-05':[
+  ['왜 볼륨 하나를 쓰는 데 PVC·PV·StorageClass 3개로 쪼개 놓았나요?','앱 개발자는 인프라 세부 설정을 몰라도 PVC로 "10Gi, RWO 주세요"라고 요구사항만 적고, 클러스터 운영자는 StorageClass에 어떤 스토리지 드라이버·디스크 타입을 쓸지 미리 정의해 역할을 분리하기 위함입니다. 실제 만들어진 디스크가 PV 객체로 연결됩니다.','go','AUX-07','PVC·PV·SC 관계'],
+  ['PVC가 Bound인데도 Pod가 ContainerCreating에서 멈추는 이유는 무엇인가요?','Bound는 저장소에 볼륨이 확보되어 PVC와 짝지어졌을 뿐, 아직 노드에 연결·마운트된 상태가 아닙니다. Pod가 배정된 직후 CSI Controller의 디스크 연결(FailedAttachVolume)이나 노드의 포맷·마운트(FailedMount) 단계에서 오류가 났는지 describe pod 이벤트를 봐야 합니다.','find','C2-05|attach','external-attacher'],
+  ['emptyDir과 PVC 영속 볼륨은 Pod가 재시작·교체될 때 어떻게 다른가요?','emptyDir은 Pod가 떠 있는 노드의 임시 공간이라 Pod가 삭제되면 함께 사라집니다. 반면 PVC에 연결된 외부 Storage backend 볼륨은 Pod가 지워져도 데이터가 남아 새 Pod가 다시 마운트해 이어 쓸 수 있습니다.','find','C2-05|store','Storage backend']
  ]
 };
 function faqPanel(id){
@@ -365,12 +448,12 @@ function faqPanel(id){
   list.map(([q,a,act,target,btn])=>'<dt><span>'+esc(q)+'</span>'+(act?'<button type="button" data-'+act+'="'+esc(target)+'">'+esc(btn)+' →</button>':'')+'</dt><dd>'+esc(a)+'</dd>').join('')+
   '</dl></details>';
 }
-function overview(v){let s=chapterSections(v),h='<p class="v3-explanation">'+esc(s.intro.trim()||v.summary)+'</p>';for(const [k,t] of Object.entries(s))if(k!=='intro')h+='<h3>'+esc(k)+'</h3>'+md(t);if(['AUX-04','AUX-27','DYN-08','DYN-12','DYN-20'].includes(v.id))h+='<button type="button" class="diag-inline-btn" data-diag-guide>트러블슈팅 진단 표 보기 ↗</button>';return h+faqPanel(v.id)+terms(v.chapter);}
+function overview(v){let s=chapterSections(v),h='<p class="v3-explanation">'+esc(s.intro.trim()||v.summary)+'</p>';for(const [k,t] of Object.entries(s))if(k!=='intro')h+='<h3>'+esc(k)+'</h3>'+md(t);if(v.id==='C1-01')h+='<button type="button" class="diag-inline-btn" data-prep-guide>비전공자 학습 로드맵 · CKA 시험 치트시트 ↗</button>';if(['AUX-04','AUX-27','DYN-08','DYN-12','DYN-15','DYN-16','DYN-20'].includes(v.id))h+='<button type="button" class="diag-inline-btn" data-diag-guide>트러블슈팅 진단 표 보기 ↗</button>';return h+faqPanel(v.id)+terms(v.chapter);}
 function sources(v){return '<details class="l2-guide"><summary>공식 참고 자료</summary>'+references(v)+'</details>';}
 function guide(v){return '<details class="l2-guide"><summary>전체 도식 해설 · '+v.id+'</summary>'+overview(v)+sources(v)+'</details>';}
 function relatedClean(ids){let a=[...new Set(ids.map(id=>M.archivedViews?.[id]||id))].filter(id=>V[id]&&id!==view.id);return a.length?'<h3>이어서 볼 구조</h3>'+related(a.slice(0,8)):'';}
 const continuation={
- 'AUX-04':['DYN-07','C3-08','DYN-09','DYN-08'],
+ 'AUX-04':['DYN-07','C2-04','DYN-09','DYN-08'],
  'C2-02':['C3-01','C3-02','C3-03','C3-05'],'C2-03':['C3-06','C3-07','DYN-06'],'C2-04':['AUX-09','C3-09','C3-08','C3-10','C3-13'],'C2-05':['AUX-07','C3-11','C3-12','DYN-12'],'C2-07':['C3-14','C3-15','DYN-17'],
  'C3-01':['DYN-03','AUX-01','AUX-08'],'C3-02':['AUX-11','DYN-16','DYN-20'],'C3-03':['AUX-03','DYN-04','C3-04'],'C3-04':['DYN-13'],'C3-05':['AUX-12','DYN-05'],'C3-06':['DYN-06','DYN-07','AUX-05','AUX-06'],'C3-07':['DYN-06','C2-03'],'C3-08':['AUX-04','DYN-09','DEP-13'],'C3-09':['DYN-11','AUX-10'],'C3-10':['DYN-08','AUX-09'],'C3-11':['AUX-07','DYN-12'],'C3-12':['DYN-12','AUX-07'],'C3-13':['DEP-13','DEP-17','DYN-10'],'C3-14':['DYN-17','C3-15'],'C3-15':['DYN-17'],'DYN-13':['C3-04','AUX-03','DYN-19'],'AUX-13':['DYN-13'],
 
@@ -380,7 +463,7 @@ function deploymentKeys(label){
  let out=[];const items=[[/API Server/i,'api'],[/\betcd\b/i,'etcd'],[/Scheduler/i,'sched'],[/Controller Manager/i,'cm'],[/kubelet/i,'kl'],[/containerd/i,'ct'],[/kube-proxy/i,'proxy'],[/calico-node/i,'felix'],[/CoreDNS/i,'dns'],[/CSI controller/i,'csic'],[/CSI node/i,'csin'],[/gateway-system.*controller/i,'gwc'],[/gateway-system.*proxy/i,'gwd'],[/Nginx|\bWeb\b/i,'web'],[/Java API|shop:.*\bAPI\b/i,'app'],[/PostgreSQL|\bDB Pod\b|\bDB\*/i,'pg']];
  for(const [r,k] of items)if(r.test(label))out.push(k);return [...new Set([...out,...findEntities(label)].filter(k=>E[k]))];
 }
-const actorNotes={"kubeadm":"설치 시 인증서·kubeconfig·Static Pod manifest 등을 생성하고 초기 API 설정을 적용하는 부트스트랩 CLI입니다. 지속 실행되는 Controller가 아닙니다.","Filesystem":"Linux 파일시스템의 /etc/kubernetes/manifests 등 설정 경로입니다. kubelet이 로컬 manifest를 읽어 초기 Static Pod를 관리합니다.","API / etcd":"Static Pod로 시작되는 API Server와 etcd의 조합입니다. API Server가 정상 etcd 접점에 연결되어야 관리 객체의 영속 저장이 가능합니다.","CSR controller":"CSR을 관측하는 인증서 제어 기능입니다. 설정된 승인·서명 정책을 충족한 요청에 대해 인증서를 발급하며 승인과 서명은 별개 단계입니다.","Filter / Score":"Scheduler의 확장 지점입니다. Filter는 필수 조건, Score는 적격 후보의 선호도를 평가합니다.","Bind plugins":"Scheduler가 선택 노드를 API에 기록하는 확장 지점입니다. Binding 실패 시 재평가할 수 있으며 컨테이너 시작은 별개입니다.","shim / runc":"shim은 태스크의 실행 생명주기를 보조하고 runc는 OCI 설정에 따라 격리된 Linux 프로세스를 생성·시작합니다.","DNS Service path":"Pod resolver가 DNS Service IP에 UDP/TCP 53 질의를 보내면 노드의 전달 구현이 CoreDNS Pod로 전달합니다.","Kernel netfilter":"Linux 커널의 패킷 필터링·주소 변환 프레임워크입니다. iptables 규칙과 conntrack이 실제 전달 및 역변환을 처리합니다.","Node A veth":"출발 Pod와 노드 사이를 연결하는 가상 Ethernet 인터페이스입니다. Pod 패킷이 호스트 커널 데이터 경로로 들어갑니다.","Node B veth":"목적 노드의 호스트와 목적 Pod의 네트워크 namespace를 연결하는 가상 Ethernet 인터페이스입니다.","VXLAN A":"출발 노드의 VXLAN 인터페이스와 커널 캡슐화 기능입니다. 내부 프레임을 외부 UDP/IP 헤더로 감싸 원격 노드에 전달합니다.","VXLAN B":"목적 노드의 VXLAN 인터페이스와 커널 역캡슐화 기능입니다. 외부 헤더를 제거해 내부 프레임을 목적 Pod 경로로 전달합니다.","Taint eviction ctrl":"Node의 NoExecute taint와 Pod toleration 조건에 따라 Pod 삭제를 처리합니다. 물리 노드의 프로세스 종료를 보장하는 것은 아닙니다.","Eviction / PDB":"Eviction API는 Pod의 자발적 퇴거를 처리합니다. PDB는 허용되는 동시 퇴거를 제한하며 물리 장애나 모든 직접 삭제를 막지는 못합니다.","Restore tooling":"etcdutl 등의 복구 도구는 검증된 snapshot으로 새 데이터 디렉터리와 멤버십을 준비합니다. API 연결과 revision 처리는 별도입니다.","Recovered etcd":"검증한 snapshot으로 복구된 etcd 멤버 집합입니다. 기존 멤버와 충돌하지 않도록 격리하고 멤버 상태 및 API 연결을 검증합니다.","Pod A":"출발 노드의 예시 Pod입니다. Pod IP와 TCP 연결을 사용해 목적 Pod 또는 Service에 요청을 보냅니다.","Pod B":"목적 노드의 예시 Pod입니다. 독립 Pod IP와 실행 상태를 가지며 노드 데이터 경로로 요청을 받습니다."},actorAliases={"Runtime":"ct","Controller":"cm","API Pod":"app","Web Pod":"web","DNS":"extdns","Edge Firewall":"edgefw","WK-04 kernel":"ingressnode","Java API":"app","Backup store":"backup","Workload ctrl":"cm","App":"app","HPA ctrl":"C3-15_calc"};
+const actorNotes={"kubeadm":"설치 시 인증서·kubeconfig·Static Pod manifest 등을 생성하고 초기 API 설정을 적용하는 부트스트랩 CLI입니다. 지속 실행되는 Controller가 아닙니다.","Filesystem":"Linux 파일시스템의 /etc/kubernetes/manifests 등 설정 경로입니다. kubelet이 로컬 manifest를 읽어 초기 Static Pod를 관리합니다.","API / etcd":"Static Pod로 시작되는 API Server와 etcd의 조합입니다. API Server가 정상 etcd 접점에 연결되어야 관리 객체의 영속 저장이 가능합니다.","CSR controller":"CSR을 관측하는 인증서 제어 기능입니다. 설정된 승인·서명 정책을 충족한 요청에 대해 인증서를 발급하며 승인과 서명은 별개 단계입니다.","Filter / Score":"Scheduler의 확장 지점입니다. Filter는 필수 조건, Score는 적격 후보의 선호도를 평가합니다.","Bind plugins":"Scheduler가 선택 노드를 API에 기록하는 확장 지점입니다. Binding 실패 시 재평가할 수 있으며 컨테이너 시작은 별개입니다.","shim / runc":"shim은 태스크의 실행 생명주기를 보조하고 runc는 OCI 설정에 따라 격리된 Linux 프로세스를 생성·시작합니다.","DNS Service path":"Pod resolver가 DNS Service IP에 UDP/TCP 53 질의를 보내면 노드의 전달 구현이 CoreDNS Pod로 전달합니다.","Kernel netfilter":"Linux 커널의 패킷 필터링·주소 변환 프레임워크입니다. iptables 규칙과 conntrack이 실제 전달 및 역변환을 처리합니다.","Node A veth":"출발 Pod와 노드 사이를 연결하는 가상 Ethernet 인터페이스입니다. Pod 패킷이 호스트 커널 데이터 경로로 들어갑니다.","Node B veth":"목적 노드의 호스트와 목적 Pod의 네트워크 namespace를 연결하는 가상 Ethernet 인터페이스입니다.","VXLAN A":"출발 노드의 VXLAN 인터페이스와 커널 캡슐화 기능입니다. 내부 프레임을 외부 UDP/IP 헤더로 감싸 원격 노드에 전달합니다.","VXLAN B":"목적 노드의 VXLAN 인터페이스와 커널 역캡슐화 기능입니다. 외부 헤더를 제거해 내부 프레임을 목적 Pod 경로로 전달합니다.","Taint eviction ctrl":"Node의 NoExecute taint와 Pod toleration 조건에 따라 Pod 삭제를 처리합니다. 물리 노드의 프로세스 종료를 보장하는 것은 아닙니다.","Eviction / PDB":"Eviction API는 Pod의 자발적 퇴거를 처리합니다. PDB는 허용되는 동시 퇴거를 제한하며 물리 장애나 모든 직접 삭제를 막지는 못합니다.","Restore tooling":"etcdutl 등의 복구 도구는 검증된 snapshot으로 새 데이터 디렉터리와 멤버십을 준비합니다. API 연결과 revision 처리는 별도입니다.","Recovered etcd":"검증한 snapshot으로 복구된 etcd 멤버 집합입니다. 기존 멤버와 충돌하지 않도록 격리하고 멤버 상태 및 API 연결을 검증합니다.","Pod A":"출발 노드의 예시 Pod입니다. Pod IP와 TCP 연결을 사용해 목적 Pod 또는 Service에 요청을 보냅니다.","Pod B":"목적 노드의 예시 Pod입니다. 독립 Pod IP와 실행 상태를 가지며 노드 데이터 경로로 요청을 받습니다."},actorAliases={"Runtime":"ct","Controller":"cm","Controller B":"cm","API Pod":"app","Web Pod":"web","DNS":"extdns","Edge Firewall":"edgefw","WK-04 kernel":"ingressnode","Java API":"app","Backup store":"backup","Workload ctrl":"cm","App":"app","HPA ctrl":"C3-15_calc"};
 const routes=[
  {name:'관리 API 연결',text:'운영자와 kubelet 등 관리 클라이언트는 API LB 또는 구성된 관리 접점의 TCP 6443으로 연결합니다. API LB는 정상 API Server로 전달합니다.',ids:['C2-02','DYN-03']},
  {name:'etcd 멤버 간 합의',text:'Control Plane의 세 etcd 멤버가 피어 연결(기준 포트 2380)로 Raft 로그를 복제합니다. 두 멤버의 정상 통신 등 과반수 조건이 필요합니다.',ids:['AUX-11','DYN-16']},
@@ -492,7 +575,7 @@ renderHeader=function(){
  $('scope').textContent=({C1:'전체 시스템',C2:'실행 프로그램',C3:'내부 기능',DEP:'실제 배치',DYN:'동작 흐름',AUX:'보조 개념',SL:'전체 인프라'})[view.id.split('-')[0]]+' · '+view.id;
  $('subtitle').textContent='';$('subtitle').hidden=true;
  document.querySelector('.layerbar').hidden=false;$('layers').hidden=!view.id.startsWith('DEP');
- if(view.id.startsWith('DEP')){$('layers').innerHTML=[['DEP-01','일반 서버'],['DEP-02','컨테이너'],['DEP-03','1노드'],['DEP-09','8노드 HA'],['DEP-10','외부 etcd'],['DEP-13','NodePort 진입']].map(([id,t])=>'<button data-go="'+id+'" '+(id===view.id?'aria-current="page"':'')+'>'+t+'</button>').join('');}
+ if(view.id.startsWith('DEP')){$('layers').innerHTML=[['DEP-01','일반 서버'],['DEP-02','컨테이너'],['DEP-03','1노드'],['DEP-09','8노드 HA'],['DEP-13','NodePort 진입']].map(([id,t])=>'<button data-go="'+id+'" '+(id===view.id?'aria-current="page"':'')+'>'+t+'</button>').join('');}
 };
 const stateRows={
  'DYN-01':['인증서·Static Pod 매니페스트 준비','kubelet이 로컬 목표 상태 읽음','CRI 실행 요청','제어용 컨테이너 시작','API Server와 etcd 연결','제어 기능 준비 확인','초기 객체 및 Add-on 설정 적용'],
@@ -523,11 +606,11 @@ function renderState(){
 }
 const baseSetStep=B.step;
 results=function(q){
- let s=q.toLowerCase().trim();if(!s){$('results').innerHTML='<h3>추천 시작점</h3><button class="result" data-cka="DYN-03"><b>CKA 첫 실습 시작</b><small>DYN-03 · 첫 배포부터 순서대로 실습하기</small></button><button class="result" data-prep-guide><b>실습 환경 준비·셸·정리 가이드</b><small>로컬 kind 클러스터, 셸 기호, 정리 범위 안내</small></button><button class="result" data-diag-guide><b>CKA 트러블슈팅 진단 표</b><small>증상별 원인 좁히기 (DNS·Service·PVC·노드)</small></button>'+['DEP-01','C1-01','C2-01','AUX-03','DEP-09'].map(id=>'<button class="result" data-go="'+id+'">'+id+' · '+esc(V[id].title)+'</button>').join('');return;}
- const aliases={파드:'pod',포드:'pod',스케줄러:'scheduler',컨트롤러:'controller',노드:'node',서비스:'service',컨테이너:'container',볼륨:'volume',디플로이먼트:'deployment',네임스페이스:'namespace',쿠버네티스:'kubernetes',이티씨디:'etcd',인증서:'x509',권한:'rbac',백업:'snapshot',스냅샷:'snapshot',복구:'restore',업그레이드:'upgrade',포트:'targetport',로그:'logs',방화벽:'networkpolicy',자동확장:'hpa',용량:'pvc',스케줄링:'taint',종료:'oomkilled',리소스:'request',접속:'service',도메인:'dns',스왑:'swap',스테이트풀셋:'statefulset',정리:'cleanup',칼리코:'calico',펠릭스:'felix',큐브프록시:'kube-proxy',게이트웨이:'gateway',스토리지:'csi',네트워크플러그인:'cni'};
+ let s=q.toLowerCase().trim();if(!s){$('results').innerHTML='<h3>추천 시작점</h3><button class="result" data-cka="DYN-03"><b>CKA 첫 실습 시작</b><small>DYN-03 · 첫 배포부터 순서대로 실습하기</small></button><button class="result" data-prep-guide><b>실습 준비 · CKA 시험장 치트시트 · 학습 로드맵</b><small>4단계 로드맵, --dry-run/explain 치트시트, kind 클러스터, 정리 범위 안내</small></button><button class="result" data-diag-guide><b>CKA 트러블슈팅 진단 표</b><small>증상별 원인 좁히기 (DNS·Service·PVC·노드)</small></button>'+['DEP-01','C1-01','C2-01','AUX-03','DEP-09'].map(id=>'<button class="result" data-go="'+id+'">'+id+' · '+esc(V[id].title)+'</button>').join('');return;}
+ const aliases={파드:'pod',포드:'pod',스케줄러:'scheduler',컨트롤러:'controller',노드:'node',서비스:'service',컨테이너:'container',볼륨:'volume',디플로이먼트:'deployment',네임스페이스:'namespace',쿠버네티스:'kubernetes',이티씨디:'etcd',인증서:'인증서',권한:'rbac',백업:'snapshot',스냅샷:'snapshot',복구:'restore',업그레이드:'upgrade',포트:'포트',로그:'logs',방화벽:'networkpolicy',자동확장:'hpa',용량:'pvc',스케줄링:'taint',종료:'oomkilled',리소스:'request',접속:'service',도메인:'dns',스왑:'swap',스테이트풀셋:'statefulset',정리:'cleanup',칼리코:'calico',펠릭스:'felix',큐브프록시:'kube-proxy',게이트웨이:'gateway',스토리지:'csi',네트워크플러그인:'cni',프로브:'probe',시큐리티:'securitycontext',보안컨텍스트:'securitycontext',쿼터:'resourcequota',리밋레인지:'limitrange',우선순위:'priorityclass',치트시트:'준비',로드맵:'준비'};
  s=aliases[s]||s;let result=[];
- if(['준비','클러스터','kind','minikube','cleanup','정리','셸','리눅스'].some(k=>k.includes(s)||s.includes(k))){
-  result.push({score:78,html:'<button class="result" data-prep-guide><b>실습 환경 준비·셸 기초·정리 가이드</b><small>kind 클러스터, 셸 기호, 클러스터 범위 정리 안내</small></button>'});
+ if(['준비','클러스터','kind','minikube','cleanup','정리','셸','리눅스','치트시트','로드맵','use-context','explain'].some(k=>k.includes(s)||s.includes(k))){
+  result.push({score:78,html:'<button class="result" data-prep-guide><b>실습 준비 · CKA 시험장 치트시트 · 학습 로드맵</b><small>4단계 로드맵, --dry-run/explain 치트시트, kind 클러스터, 정리 범위 안내</small></button>'});
  }
  for(const lab of labs){
   if([lab.title,lab.task,lab.answer,lab.commands].some(text=>text.toLowerCase().includes(s))){

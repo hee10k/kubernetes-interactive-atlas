@@ -5721,31 +5721,31 @@
         "id": "AUX-27:0",
         "source": "AUX-27_n1",
         "target": "AUX-27_n2",
-        "label": "지표 조회",
-        "labelKo": "지표 조회",
+        "label": "Pod 실행 오류",
+        "labelKo": "Pod 실행 오류",
         "kind": "구성·제어",
         "kindCode": "C",
-        "explanation": "대시보드에서 지표를 같은 시간 축으로 비교합니다."
+        "explanation": "kubectl 응답은 정상인데 Pod가 CrashLoopBackOff나 Error로 반복 종료되면 describe pod에서 종료 코드(1·137 등)를 본 뒤 logs --previous로 앱 오류 원인을 확인합니다."
       },
       {
         "id": "AUX-27:1",
         "source": "AUX-27_n1",
         "target": "AUX-27_n3",
-        "label": "경보 전달",
-        "labelKo": "경보 전달",
+        "label": "API 먹통·NotReady",
+        "labelKo": "API 먹통·NotReady",
         "kind": "구성·제어",
         "kindCode": "C",
-        "explanation": "규칙이 발화하면 Alertmanager가 라우팅합니다."
+        "explanation": "kubectl 자체가 6443 연결 거부로 먹통이거나 노드가 NotReady이면 API 대신 해당 노드에 SSH로 접속해 systemctl status kubelet, crictl ps -a, /etc/kubernetes/manifests/를 직접 점검합니다."
       },
       {
         "id": "AUX-27:2",
         "source": "AUX-27_n2",
         "target": "AUX-27_n4",
-        "label": "실패 요청 분석",
-        "labelKo": "실패 요청 분석",
+        "label": "연결·볼륨 추적",
+        "labelKo": "연결·볼륨 추적",
         "kind": "구성·제어",
         "kindCode": "C",
-        "explanation": "오류 지표가 상승한 시점의 로그와 트레이스를 찾아 서비스 구간별 원인을 확인합니다."
+        "explanation": "컨테이너는 Running 상태인데 통신이나 저장이 실패하면 EndpointSlice·targetPort·DNS(nslookup)·NetworkPolicy·PVC Bound 및 마운트 이벤트를 차례로 확인합니다."
       }
     ],
     "AUX-28": [

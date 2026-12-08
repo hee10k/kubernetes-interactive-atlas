@@ -30,7 +30,7 @@
       "name": "Registry",
       "kind": "External system",
       "desc": "OCI images",
-      "ko": "컨테이너 이미지를 저장하고 런타임의 다운로드 요청에 응답"
+      "ko": "컨테이너 실행에 필요한 이미지 레이어 파일을 보관하고 노드에 내려주는 원격 이미지 창고"
     },
     "extdns": {
       "name": "External DNS",
@@ -42,13 +42,13 @@
       "name": "Service LB",
       "kind": "Infrastructure",
       "desc": "HTTPS entry point",
-      "ko": "클러스터 외부에서 고객 연결을 정상 진입점으로 분산"
+      "ko": "외부 고객의 TCP 연결을 받아 정상 Worker 노드의 NodePort로 고르게 분산하는 L4 로드밸런서"
     },
     "apilb": {
       "name": "API LB",
       "kind": "Infrastructure",
       "desc": "API endpoint :6443",
-      "ko": "관리 API 요청을 정상 API Server 인스턴스로 전달"
+      "ko": "Control Plane 서버가 여러 대일 때 관리 요청(6443)을 정상 API Server로 넘기는 전용 로드밸런서"
     },
     "idp": {
       "name": "Identity provider",
@@ -96,19 +96,19 @@
       "name": "Nginx",
       "kind": "Container",
       "desc": "Static files / reverse proxy",
-      "ko": "클러스터 내부에서 웹 콘텐츠 제공 및 API 요청 전달"
+      "ko": "브라우저에 정적 웹 화면을 내려주고 /api 요청은 내부 Java API Service로 넘기는 웹 서버 Pod"
     },
     "app": {
       "name": "Java API",
       "kind": "Container",
       "desc": "Product / order logic",
-      "ko": "클러스터 내부에서 상품 조회와 주문 업무 처리"
+      "ko": "상품 조회와 주문 처리 로직을 실행하며 내부 DB Service에 SQL을 보내는 백엔드 API Pod"
     },
     "pg": {
       "name": "PostgreSQL",
       "kind": "Data store",
       "desc": "Orders and products",
-      "ko": "상품과 주문의 원본 업무 데이터를 저장하는 내부 DB"
+      "ko": "영속 볼륨(PVC)에 상품과 주문 데이터를 저장하는 클러스터 내부 데이터베이스 Pod"
     },
     "redis": {
       "name": "Redis (optional)",
@@ -120,107 +120,107 @@
       "name": "kube-apiserver",
       "kind": "Container",
       "desc": "REST API / watch",
-      "ko": "인증·인가 및 API 객체 조회·변경을 제공하는 관리 접점",
+      "ko": "모든 관리 요청을 검증해 etcd에 기록하고 변경 알림을 중계하는 클러스터 유일한 정문",
       "drill": "C3-01"
     },
     "etcd": {
       "name": "etcd",
       "kind": "Data store",
       "desc": "Cluster API state",
-      "ko": "클러스터 API 상태를 저장하는 분산 키-값 저장소",
-      "drill": "C3-02"
+      "ko": "클러스터의 모든 설정과 현재 상태 객체를 합의(Raft)로 보관하는 분산 키-값 저장소",
+      "drill": "AUX-11"
     },
     "cm": {
       "name": "kube-controller-manager",
       "kind": "Container",
       "desc": "Reconciliation loops",
-      "ko": "여러 독립 제어 루프로 목표 상태를 유지",
-      "drill": "C3-03"
+      "ko": "목표 상태와 현재 상태를 계속 비교해 부족한 객체를 자동으로 맞추는 제어 루프 모음",
+      "drill": "C2-02"
     },
     "sched": {
       "name": "kube-scheduler",
       "kind": "Container",
       "desc": "Selects node for Pod",
-      "ko": "미배정 Pod의 실행 노드를 선택하고 API에 Binding 기록",
-      "drill": "C3-05"
+      "ko": "아직 노드가 정해지지 않은 Pod에 가장 알맞은 Worker 노드를 골라 배정하는 프로그램",
+      "drill": "AUX-20"
     },
     "kl": {
       "name": "kubelet",
       "kind": "Container",
       "desc": "Node agent / Pod status",
-      "ko": "노드에서 배정된 Pod를 관측하고 런타임 호출 및 상태 보고",
-      "drill": "C3-06"
+      "ko": "각 노드에서 API의 Pod 명세를 보고 컨테이너 실행·상태 검사·보고를 책임지는 현장 관리자",
+      "drill": "C2-03"
     },
     "ct": {
       "name": "containerd",
       "kind": "Container",
       "desc": "CRI runtime daemon",
-      "ko": "CRI를 제공하며 이미지와 컨테이너 생명주기를 관리",
+      "ko": "kubelet의 요청을 받아 이미지를 내려받고 컨테이너 생명주기를 관리하는 컨테이너 런타임",
       "drill": "C2-03"
     },
     "shim": {
       "name": "containerd-shim",
       "kind": "Container",
       "desc": "Task supervision",
-      "ko": "컨테이너 태스크의 생명주기 및 종료 상태를 감독"
+      "ko": "containerd가 재시작되어도 실행 중인 컨테이너 프로세스가 죽지 않도록 중간을 지키는 보조 프로세스"
     },
     "runc": {
       "name": "runc",
       "kind": "Executable",
       "desc": "OCI create / start",
-      "ko": "OCI 규격에 맞춰 격리된 프로세스를 생성하고 시작"
+      "ko": "Linux 커널의 namespace와 cgroup을 설정해 실제 격리된 컨테이너 프로세스를 띄우는 실행 도구"
     },
     "kernel": {
       "name": "Linux kernel",
       "kind": "Execution environment",
       "desc": "Processes / cgroups / networking",
-      "ko": "프로세스, 자원 제한, 네트워크 및 파일 I/O를 관리하는 실행 기반"
+      "ko": "컨테이너 프로세스 실행, 메모리 OOM 종료, 네트워크 패킷 전달과 디스크 I/O를 실제 수행하는 OS 핵심"
     },
     "proxy": {
       "name": "kube-proxy",
       "kind": "Container",
       "desc": "Programs Service rules",
       "ko": "모든 노드에서 Service 가상 IP를 실제 정상 Pod IP로 바꾸는 커널 규칙을 관리하는 데몬",
-      "drill": "C3-08"
+      "drill": "C2-04"
     },
     "cni": {
       "name": "Calico CNI / IPAM",
       "kind": "Executable",
       "desc": "Configures Pod interface / IP",
       "ko": "Pod가 생성·삭제될 때 가상 랜선과 Pod IP를 붙이거나 회수하는 네트워크 플러그인 실행 파일",
-      "drill": "C3-09"
+      "drill": "C2-04"
     },
     "felix": {
       "name": "Calico Felix",
       "kind": "Container",
       "desc": "Routes and policies",
       "ko": "각 노드의 Linux 커널에 Pod 통신 경로와 방화벽 규칙을 써넣는 Calico 현장 에이전트",
-      "drill": "C3-09"
+      "drill": "C2-04"
     },
     "calctrl": {
       "name": "Calico controllers",
       "kind": "Container",
       "desc": "Calico resource reconciliation",
-      "ko": "Calico 관련 리소스 상태를 조정"
+      "ko": "Calico 플러그인의 클러스터 단위 상태와 정책 데이터를 정리하는 중앙 보조 컨트롤러"
     },
     "rules": {
       "name": "Kernel datapath",
       "kind": "Execution environment",
       "desc": "iptables / routes / conntrack",
-      "ko": "iptables, 라우팅, conntrack 등 실제 패킷 전달이 일어나는 커널 계층"
+      "ko": "kube-proxy와 CNI가 써넣은 규칙대로 실제 패킷을 변환·차단·전달하는 Linux 커널 네트워크 엔진"
     },
     "dns": {
       "name": "CoreDNS",
       "kind": "Container",
       "desc": "Cluster DNS",
-      "ko": "클러스터 Service와 Pod 이름을 DNS로 해석",
-      "drill": "C3-10"
+      "ko": "클러스터 안에서 shop-api 같은 Service 이름을 가상 IP(ClusterIP)로 알려주는 내부 DNS 서버",
+      "drill": "C2-04"
     },
     "updns": {
       "name": "Upstream resolver",
       "kind": "External system",
       "desc": "Non-cluster DNS",
-      "ko": "클러스터 밖 이름의 DNS 조회를 처리하는 상위 리졸버"
+      "ko": "클러스터 바깥의 일반 인터넷 도메인(예: github.com)을 해석해 주는 외부 상위 DNS 서버"
     },
     "prov": {
       "name": "external-provisioner",
@@ -252,7 +252,7 @@
       "name": "node-driver-registrar",
       "kind": "Container",
       "desc": "Registers CSI driver with kubelet",
-      "ko": "CSI 드라이버의 소켓을 kubelet에 등록"
+      "ko": "노드에 뜬 CSI Node 드라이버의 Unix 소켓 위치를 kubelet에 등록해 주는 보조 컨테이너"
     },
     "gwc": {
       "name": "Gateway controller",
@@ -271,7 +271,7 @@
       "name": "Metrics Server",
       "kind": "Container",
       "desc": "Resource Metrics API",
-      "ko": "kubelet에서 자원 메트릭을 수집하고 Resource Metrics API 제공",
+      "ko": "각 노드 kubelet에서 최근 CPU·메모리 사용량을 모아 kubectl top과 HPA에 제공하는 경량 수집기",
       "drill": "C2-07"
     },
     "ccm": {
@@ -296,7 +296,7 @@
       "name": "kubectl",
       "kind": "Executable",
       "desc": "Administrative CLI",
-      "ko": "Kubernetes API를 호출하는 관리자 CLI"
+      "ko": "운영자의 터미널에서 kubeconfig 인증서를 읽어 API Server에 명령을 보내는 공식 CLI 도구"
     },
     "C3-01_auth": {
       "name": "Authentication",
@@ -1648,28 +1648,28 @@
       "ko": "TLS 신뢰 유지"
     },
     "AUX-27_n1": {
-      "name": "Prometheus",
+      "name": "kubectl get / describe",
       "kind": "Component",
-      "desc": "메트릭 수집과 조회",
-      "ko": "메트릭 수집과 조회"
+      "desc": "Status, Conditions, Events check",
+      "ko": "Pod·Node 상태와 Events(FailedScheduling·OOMKilled)를 확인하는 1차 진단 단계"
     },
     "AUX-27_n2": {
-      "name": "Grafana",
+      "name": "kubectl logs / exec",
       "kind": "Component",
-      "desc": "지표 비교와 시각화",
-      "ko": "지표 비교와 시각화"
+      "desc": "Container stdout/stderr & Exit Code",
+      "ko": "반복 종료되는 컨테이너의 직전 로그(--previous)와 내부 상태를 확인하는 2차 진단 단계"
     },
     "AUX-27_n3": {
-      "name": "Alertmanager",
+      "name": "Node SSH · kubelet / crictl",
       "kind": "Component",
-      "desc": "경보 처리와 전달",
-      "ko": "경보 처리와 전달"
+      "desc": "Host systemd & Static Pod recovery",
+      "ko": "kubectl 자체가 먹통이거나 노드가 NotReady일 때 서버에 SSH로 들어가 복구하는 단계"
     },
     "AUX-27_n4": {
-      "name": "Logs / Traces",
+      "name": "Service · DNS · PVC 점검",
       "kind": "Data store",
-      "desc": "요청 단위 원인 추적",
-      "ko": "요청 단위 원인 추적"
+      "desc": "EndpointSlice, nslookup, Volume mount",
+      "ko": "컨테이너는 정상인데 통신·저장만 실패할 때 Service·DNS·NetworkPolicy·PVC를 추적하는 단계"
     },
     "AUX-28_n1": {
       "name": "HPA",
@@ -5309,7 +5309,7 @@
         ]
       ],
       "chapter": "상태 관리형 워크로드에서 Pod 하나가 삭제되었을 때 기존 Pod가 되살아나는 것이 아니라 완전히 새로운 Pod가 만들어져 대체되는 과정입니다.\n\n#### 동작과 관계\n\nDeployment가 관리하는 Pod를 `kubectl delete pod`로 지우면 kubelet이 기존 컨테이너를 종료(SIGTERM)하는 동시에, ReplicaSet Controller가 현재 수 부족을 감지해 새 이름·새 UID·새 Pod IP를 가진 대체 Pod를 생성합니다.\n\n#### 핵심 구분\n\n예시: 단독 Pod(`kubectl run`)는 관리하는 ReplicaSet이 없어 지우면 영구 삭제되지만, Deployment 소속 Pod는 삭제 즉시 새 이름(`shop-api-xxxx`)과 새 IP로 다시 만들어집니다.",
-      "part": "2. 워크로드·스케줄링·설정",
+      "part": "5. 트러블슈팅·노드 장애",
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1120 366\"><rect width=\"100%\" height=\"100%\" fill=\"white\"/><defs><marker id=\"arr\" markerWidth=\"8\" markerHeight=\"7\" refX=\"7\" refY=\"3.5\" orient=\"auto\"><path d=\"M0 0 L7 3.5 L0 7 z\" fill=\"context-stroke\"/></marker></defs><g data-actor=\"0\"><rect x=\"8.0\" y=\"12\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#e3f1fc\" stroke=\"#205ca4\" stroke-width=\"1.2\"/><text x=\"68.0\" y=\"30\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#142b40\">kubectl</text></g><line x1=\"68.0\" y1=\"56\" x2=\"68.0\" y2=\"349\" stroke=\"#aabac8\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\"/><g data-actor=\"1\"><rect x=\"170.5\" y=\"12\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#e3f1fc\" stroke=\"#205ca4\" stroke-width=\"1.2\"/><text x=\"230.5\" y=\"30\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#142b40\">API Server</text></g><line x1=\"230.5\" y1=\"56\" x2=\"230.5\" y2=\"349\" stroke=\"#aabac8\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\"/><g data-actor=\"2\"><rect x=\"333.0\" y=\"12\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#e3f1fc\" stroke=\"#205ca4\" stroke-width=\"1.2\"/><text x=\"393.0\" y=\"30\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#142b40\">ReplicaSet ctrl</text></g><line x1=\"393.0\" y1=\"56\" x2=\"393.0\" y2=\"349\" stroke=\"#aabac8\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\"/><g data-actor=\"3\"><rect x=\"495.5\" y=\"12\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#e3f1fc\" stroke=\"#205ca4\" stroke-width=\"1.2\"/><text x=\"555.5\" y=\"30\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#142b40\">Scheduler</text></g><line x1=\"555.5\" y1=\"56\" x2=\"555.5\" y2=\"349\" stroke=\"#aabac8\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\"/><g data-actor=\"4\"><rect x=\"658.0\" y=\"12\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#e3f1fc\" stroke=\"#205ca4\" stroke-width=\"1.2\"/><text x=\"718.0\" y=\"30\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#142b40\">kubelet</text></g><line x1=\"718.0\" y1=\"56\" x2=\"718.0\" y2=\"349\" stroke=\"#aabac8\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\"/><line x1=\"770\" y1=\"8\" x2=\"770\" y2=\"356\" stroke=\"#cbd5df\" stroke-width=\"1.6\"/><text x=\"790\" y=\"28\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#53697d\">ORDERED INTERACTIONS</text><g data-step=\"0\"><line x1=\"68.0\" y1=\"82\" x2=\"230.5\" y2=\"82\" stroke=\"#205ca4\" stroke-width=\"1.6\" marker-end=\"url(#arr)\"/><circle cx=\"149.25\" cy=\"74\" r=\"9\" fill=\"white\" stroke=\"#205ca4\" stroke-width=\"1.3\"/><text x=\"149.25\" y=\"77.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#205ca4\">1</text><text x=\"790\" y=\"81\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#205ca4\">01</text><text x=\"820\" y=\"81\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Delete managed Pod</text></g><g data-step=\"1\"><line x1=\"718.0\" y1=\"120\" x2=\"230.5\" y2=\"120\" stroke=\"#7855a0\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\" marker-end=\"url(#arr)\"/><circle cx=\"474.25\" cy=\"112\" r=\"9\" fill=\"white\" stroke=\"#7855a0\" stroke-width=\"1.3\"/><text x=\"474.25\" y=\"115.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#7855a0\">2</text><text x=\"790\" y=\"119\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#7855a0\">02</text><text x=\"820\" y=\"119\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Observe deletion / terminate</text></g><g data-step=\"2\"><line x1=\"393.0\" y1=\"158\" x2=\"230.5\" y2=\"158\" stroke=\"#7855a0\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\" marker-end=\"url(#arr)\"/><circle cx=\"311.75\" cy=\"150\" r=\"9\" fill=\"white\" stroke=\"#7855a0\" stroke-width=\"1.3\"/><text x=\"311.75\" y=\"153.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#7855a0\">3</text><text x=\"790\" y=\"157\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#7855a0\">03</text><text x=\"820\" y=\"157\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Observe replica deficit</text></g><g data-step=\"3\"><line x1=\"393.0\" y1=\"196\" x2=\"230.5\" y2=\"196\" stroke=\"#205ca4\" stroke-width=\"1.6\" marker-end=\"url(#arr)\"/><circle cx=\"311.75\" cy=\"188\" r=\"9\" fill=\"white\" stroke=\"#205ca4\" stroke-width=\"1.3\"/><text x=\"311.75\" y=\"191.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#205ca4\">4</text><text x=\"790\" y=\"195\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#205ca4\">04</text><text x=\"820\" y=\"195\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Create replacement Pod</text></g><g data-step=\"4\"><line x1=\"555.5\" y1=\"234\" x2=\"230.5\" y2=\"234\" stroke=\"#7855a0\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\" marker-end=\"url(#arr)\"/><circle cx=\"393.0\" cy=\"226\" r=\"9\" fill=\"white\" stroke=\"#7855a0\" stroke-width=\"1.3\"/><text x=\"393.0\" y=\"229.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#7855a0\">5</text><text x=\"790\" y=\"233\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#7855a0\">05</text><text x=\"820\" y=\"233\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Observe / bind replacement</text></g><g data-step=\"5\"><line x1=\"718.0\" y1=\"272\" x2=\"230.5\" y2=\"272\" stroke=\"#7855a0\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\" marker-end=\"url(#arr)\"/><circle cx=\"474.25\" cy=\"264\" r=\"9\" fill=\"white\" stroke=\"#7855a0\" stroke-width=\"1.3\"/><text x=\"474.25\" y=\"267.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#7855a0\">6</text><text x=\"790\" y=\"271\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#7855a0\">06</text><text x=\"820\" y=\"271\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Observe assigned Pod / start</text></g><g data-step=\"6\"><line x1=\"718.0\" y1=\"310\" x2=\"230.5\" y2=\"310\" stroke=\"#205ca4\" stroke-width=\"1.6\" marker-end=\"url(#arr)\"/><circle cx=\"474.25\" cy=\"302\" r=\"9\" fill=\"white\" stroke=\"#205ca4\" stroke-width=\"1.3\"/><text x=\"474.25\" y=\"305.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#205ca4\">7</text><text x=\"790\" y=\"309\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#205ca4\">07</text><text x=\"820\" y=\"309\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Report status</text></g></svg>",
       "nodes": []
     },
@@ -5438,7 +5438,7 @@
         ]
       ],
       "chapter": "3대의 Control Plane 노드 중 1대가 꺼졌을 때 클러스터가 어떻게 계속 제어 기능을 유지하는지 보여주는 고가용성(HA) 시나리오입니다.\n\n#### 동작과 관계\n\n`CP-01`이 중단되면 API LB가 정상인 `CP-02`/`CP-03`으로 `6443` 요청을 넘깁니다. stacked etcd는 남은 `2/3` 과반수로 쓰기 합의를 이어가며, Controller Manager·Scheduler도 Lease를 통해 활성 리더가 이어받습니다.\n\n#### 핵심 구분\n\n예시: Control Plane 1대 장애 시에는 기존 Pod 유지와 새 배포가 모두 정상 동작하지만, 2대가 동시에 죽으면(`1/3`) 과반수 상실로 `kubectl apply` 등 상태 변경이 차단됩니다.",
-      "part": "1. 클러스터 구조·설치·etcd",
+      "part": "5. 트러블슈팅·노드 장애",
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1120 404\"><rect width=\"100%\" height=\"100%\" fill=\"white\"/><defs><marker id=\"arr\" markerWidth=\"8\" markerHeight=\"7\" refX=\"7\" refY=\"3.5\" orient=\"auto\"><path d=\"M0 0 L7 3.5 L0 7 z\" fill=\"context-stroke\"/></marker></defs><g data-actor=\"0\"><rect x=\"8.0\" y=\"12\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#e3f1fc\" stroke=\"#205ca4\" stroke-width=\"1.2\"/><text x=\"68.0\" y=\"30\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#142b40\">API LB</text></g><line x1=\"68.0\" y1=\"56\" x2=\"68.0\" y2=\"387\" stroke=\"#aabac8\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\"/><g data-actor=\"1\"><rect x=\"138.0\" y=\"12\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#e3f1fc\" stroke=\"#205ca4\" stroke-width=\"1.2\"/><text x=\"198.0\" y=\"30\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#142b40\">API Server B</text></g><line x1=\"198.0\" y1=\"56\" x2=\"198.0\" y2=\"387\" stroke=\"#aabac8\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\"/><g data-actor=\"2\"><rect x=\"268.0\" y=\"12\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#e3f1fc\" stroke=\"#205ca4\" stroke-width=\"1.2\"/><text x=\"328.0\" y=\"30\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#142b40\">etcd B</text></g><line x1=\"328.0\" y1=\"56\" x2=\"328.0\" y2=\"387\" stroke=\"#aabac8\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\"/><g data-actor=\"3\"><rect x=\"398.0\" y=\"12\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#e3f1fc\" stroke=\"#205ca4\" stroke-width=\"1.2\"/><text x=\"458.0\" y=\"30\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#142b40\">etcd C</text></g><line x1=\"458.0\" y1=\"56\" x2=\"458.0\" y2=\"387\" stroke=\"#aabac8\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\"/><g data-actor=\"4\"><rect x=\"528.0\" y=\"12\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#e3f1fc\" stroke=\"#205ca4\" stroke-width=\"1.2\"/><text x=\"588.0\" y=\"30\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#142b40\">Controller B</text></g><line x1=\"588.0\" y1=\"56\" x2=\"588.0\" y2=\"387\" stroke=\"#aabac8\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\"/><g data-actor=\"5\"><rect x=\"658.0\" y=\"12\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#e3f1fc\" stroke=\"#205ca4\" stroke-width=\"1.2\"/><text x=\"718.0\" y=\"30\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#142b40\">API Server A</text></g><line x1=\"718.0\" y1=\"56\" x2=\"718.0\" y2=\"387\" stroke=\"#aabac8\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\"/><line x1=\"770\" y1=\"8\" x2=\"770\" y2=\"394\" stroke=\"#cbd5df\" stroke-width=\"1.6\"/><text x=\"790\" y=\"28\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#53697d\">ORDERED INTERACTIONS</text><g data-step=\"0\"><path d=\"M 718.0 82 h -25 v 15 h 25\" stroke=\"#205ca4\" stroke-width=\"1.6\" fill=\"none\" marker-end=\"url(#arr)\"/><circle cx=\"681.0\" cy=\"74\" r=\"9\" fill=\"white\" stroke=\"#205ca4\" stroke-width=\"1.3\"/><text x=\"681.0\" y=\"77.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#205ca4\">1</text><text x=\"790\" y=\"81\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#205ca4\">01</text><text x=\"820\" y=\"81\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Node A fails</text></g><g data-step=\"1\"><line x1=\"68.0\" y1=\"120\" x2=\"198.0\" y2=\"120\" stroke=\"#205ca4\" stroke-width=\"1.6\" marker-end=\"url(#arr)\"/><circle cx=\"133.0\" cy=\"112\" r=\"9\" fill=\"white\" stroke=\"#205ca4\" stroke-width=\"1.3\"/><text x=\"133.0\" y=\"115.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#205ca4\">2</text><text x=\"790\" y=\"119\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#205ca4\">02</text><text x=\"820\" y=\"119\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Route to healthy API</text></g><g data-step=\"2\"><line x1=\"198.0\" y1=\"158\" x2=\"328.0\" y2=\"158\" stroke=\"#205ca4\" stroke-width=\"1.6\" marker-end=\"url(#arr)\"/><circle cx=\"263.0\" cy=\"150\" r=\"9\" fill=\"white\" stroke=\"#205ca4\" stroke-width=\"1.3\"/><text x=\"263.0\" y=\"153.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#205ca4\">3</text><text x=\"790\" y=\"157\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#205ca4\">03</text><text x=\"820\" y=\"157\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Read / write request</text></g><g data-step=\"3\"><line x1=\"328.0\" y1=\"196\" x2=\"458.0\" y2=\"196\" stroke=\"#205ca4\" stroke-width=\"1.6\" marker-end=\"url(#arr)\"/><circle cx=\"393.0\" cy=\"188\" r=\"9\" fill=\"white\" stroke=\"#205ca4\" stroke-width=\"1.3\"/><text x=\"393.0\" y=\"191.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#205ca4\">4</text><text x=\"790\" y=\"195\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#205ca4\">04</text><text x=\"820\" y=\"195\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Raft election / replicate as needed</text></g><g data-step=\"4\"><line x1=\"458.0\" y1=\"234\" x2=\"328.0\" y2=\"234\" stroke=\"#205ca4\" stroke-width=\"1.6\" marker-end=\"url(#arr)\"/><circle cx=\"393.0\" cy=\"226\" r=\"9\" fill=\"white\" stroke=\"#205ca4\" stroke-width=\"1.3\"/><text x=\"393.0\" y=\"229.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#205ca4\">5</text><text x=\"790\" y=\"233\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#205ca4\">05</text><text x=\"820\" y=\"233\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Majority acknowledgement</text></g><g data-step=\"5\"><line x1=\"328.0\" y1=\"272\" x2=\"198.0\" y2=\"272\" stroke=\"#205ca4\" stroke-width=\"1.6\" marker-end=\"url(#arr)\"/><circle cx=\"263.0\" cy=\"264\" r=\"9\" fill=\"white\" stroke=\"#205ca4\" stroke-width=\"1.3\"/><text x=\"263.0\" y=\"267.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#205ca4\">6</text><text x=\"790\" y=\"271\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#205ca4\">06</text><text x=\"820\" y=\"271\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Committed result</text></g><g data-step=\"6\"><line x1=\"588.0\" y1=\"310\" x2=\"198.0\" y2=\"310\" stroke=\"#205ca4\" stroke-width=\"1.6\" marker-end=\"url(#arr)\"/><circle cx=\"393.0\" cy=\"302\" r=\"9\" fill=\"white\" stroke=\"#205ca4\" stroke-width=\"1.3\"/><text x=\"393.0\" y=\"305.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#205ca4\">7</text><text x=\"790\" y=\"309\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#205ca4\">07</text><text x=\"820\" y=\"309\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Acquire / renew component Lease</text></g><g data-step=\"7\"><line x1=\"588.0\" y1=\"348\" x2=\"198.0\" y2=\"348\" stroke=\"#205ca4\" stroke-width=\"1.6\" marker-end=\"url(#arr)\"/><circle cx=\"393.0\" cy=\"340\" r=\"9\" fill=\"white\" stroke=\"#205ca4\" stroke-width=\"1.3\"/><text x=\"393.0\" y=\"343.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#205ca4\">8</text><text x=\"790\" y=\"347\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#205ca4\">08</text><text x=\"820\" y=\"347\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Resume reconciliation</text></g></svg>",
       "nodes": [],
       "related": [
@@ -5631,7 +5631,7 @@
         ]
       ],
       "chapter": "Pod를 삭제할 때 진행 중이던 HTTP 요청이 뚝 끊기지 않도록 Service 대상에서 먼저 빼고(EndpointSlice) 애플리케이션에 종료 신호를 보내는 과정입니다.\n\n#### 동작과 관계\n\n삭제 요청 시 `deletionTimestamp`가 찍히면 EndpointSlice Controller가 해당 Pod의 `ready`를 끄고 `terminating`으로 표시해 새 트래픽 유입을 막습니다. 동시에 kubelet이 `preStop` 훅 후 `SIGTERM`을 보내고 `terminationGracePeriodSeconds`(기본 30초)가 지나면 `SIGKILL`로 강제 종료합니다.\n\n#### 핵심 구분\n\n예시: `kube-proxy` 규칙 전파와 앱의 정상 종료가 비동기로 동시에 일어나므로, 무중단이 중요하면 `preStop`에서 몇 초 대기한 뒤 앱이 종료되도록 설정합니다.\n\n#### 확인 지점\n\n종료 지연을 조사할 때 preStop, 앱의 신호 처리, 진행 중 요청, LB와 EndpointSlice 조건을 함께 확인합니다.",
-      "part": "2. 워크로드·스케줄링·설정",
+      "part": "5. 트러블슈팅·노드 장애",
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1120 442\"><rect width=\"100%\" height=\"100%\" fill=\"white\"/><defs><marker id=\"arr\" markerWidth=\"8\" markerHeight=\"7\" refX=\"7\" refY=\"3.5\" orient=\"auto\"><path d=\"M0 0 L7 3.5 L0 7 z\" fill=\"context-stroke\"/></marker></defs><g data-actor=\"0\"><rect x=\"8.0\" y=\"12\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#e3f1fc\" stroke=\"#205ca4\" stroke-width=\"1.2\"/><text x=\"68.0\" y=\"30\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#142b40\">kubectl</text></g><line x1=\"68.0\" y1=\"56\" x2=\"68.0\" y2=\"425\" stroke=\"#aabac8\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\"/><g data-actor=\"1\"><rect x=\"138.0\" y=\"12\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#e3f1fc\" stroke=\"#205ca4\" stroke-width=\"1.2\"/><text x=\"198.0\" y=\"30\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#142b40\">API Server</text></g><line x1=\"198.0\" y1=\"56\" x2=\"198.0\" y2=\"425\" stroke=\"#aabac8\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\"/><g data-actor=\"2\"><rect x=\"268.0\" y=\"12\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#e3f1fc\" stroke=\"#205ca4\" stroke-width=\"1.2\"/><text x=\"328.0\" y=\"30\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#142b40\">EndpointSlice</text><text x=\"328.0\" y=\"44\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#142b40\">ctrl</text></g><line x1=\"328.0\" y1=\"56\" x2=\"328.0\" y2=\"425\" stroke=\"#aabac8\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\"/><g data-actor=\"3\"><rect x=\"398.0\" y=\"12\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#e3f1fc\" stroke=\"#205ca4\" stroke-width=\"1.2\"/><text x=\"458.0\" y=\"30\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#142b40\">kubelet</text></g><line x1=\"458.0\" y1=\"56\" x2=\"458.0\" y2=\"425\" stroke=\"#aabac8\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\"/><g data-actor=\"4\"><rect x=\"528.0\" y=\"12\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#e3f1fc\" stroke=\"#205ca4\" stroke-width=\"1.2\"/><text x=\"588.0\" y=\"30\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#142b40\">Runtime</text></g><line x1=\"588.0\" y1=\"56\" x2=\"588.0\" y2=\"425\" stroke=\"#aabac8\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\"/><g data-actor=\"5\"><rect x=\"658.0\" y=\"12\" width=\"120\" height=\"44\" rx=\"4\" fill=\"#e3f1fc\" stroke=\"#205ca4\" stroke-width=\"1.2\"/><text x=\"718.0\" y=\"30\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#142b40\">App</text></g><line x1=\"718.0\" y1=\"56\" x2=\"718.0\" y2=\"425\" stroke=\"#aabac8\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\"/><line x1=\"770\" y1=\"8\" x2=\"770\" y2=\"432\" stroke=\"#cbd5df\" stroke-width=\"1.6\"/><text x=\"790\" y=\"28\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"bold\" fill=\"#53697d\">ORDERED INTERACTIONS</text><g data-step=\"0\"><line x1=\"68.0\" y1=\"82\" x2=\"198.0\" y2=\"82\" stroke=\"#205ca4\" stroke-width=\"1.6\" marker-end=\"url(#arr)\"/><circle cx=\"133.0\" cy=\"74\" r=\"9\" fill=\"white\" stroke=\"#205ca4\" stroke-width=\"1.3\"/><text x=\"133.0\" y=\"77.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#205ca4\">1</text><text x=\"790\" y=\"81\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#205ca4\">01</text><text x=\"820\" y=\"81\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Delete Pod / grace period</text></g><g data-step=\"1\"><line x1=\"328.0\" y1=\"120\" x2=\"198.0\" y2=\"120\" stroke=\"#7855a0\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\" marker-end=\"url(#arr)\"/><circle cx=\"263.0\" cy=\"112\" r=\"9\" fill=\"white\" stroke=\"#7855a0\" stroke-width=\"1.3\"/><text x=\"263.0\" y=\"115.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#7855a0\">2</text><text x=\"790\" y=\"119\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#7855a0\">02</text><text x=\"820\" y=\"119\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Observe terminating Pod</text></g><g data-step=\"2\"><line x1=\"328.0\" y1=\"158\" x2=\"198.0\" y2=\"158\" stroke=\"#205ca4\" stroke-width=\"1.6\" marker-end=\"url(#arr)\"/><circle cx=\"263.0\" cy=\"150\" r=\"9\" fill=\"white\" stroke=\"#205ca4\" stroke-width=\"1.3\"/><text x=\"263.0\" y=\"153.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#205ca4\">3</text><text x=\"790\" y=\"157\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#205ca4\">03</text><text x=\"820\" y=\"157\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Mark endpoint terminating</text></g><g data-step=\"3\"><line x1=\"458.0\" y1=\"196\" x2=\"198.0\" y2=\"196\" stroke=\"#7855a0\" stroke-width=\"1.6\" stroke-dasharray=\"5 4\" marker-end=\"url(#arr)\"/><circle cx=\"328.0\" cy=\"188\" r=\"9\" fill=\"white\" stroke=\"#7855a0\" stroke-width=\"1.3\"/><text x=\"328.0\" y=\"191.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#7855a0\">4</text><text x=\"790\" y=\"195\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#7855a0\">04</text><text x=\"820\" y=\"195\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Observe deletion (independent)</text></g><g data-step=\"4\"><line x1=\"458.0\" y1=\"234\" x2=\"718.0\" y2=\"234\" stroke=\"#205ca4\" stroke-width=\"1.6\" marker-end=\"url(#arr)\"/><circle cx=\"588.0\" cy=\"226\" r=\"9\" fill=\"white\" stroke=\"#205ca4\" stroke-width=\"1.3\"/><text x=\"588.0\" y=\"229.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#205ca4\">5</text><text x=\"790\" y=\"233\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#205ca4\">05</text><text x=\"820\" y=\"233\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Run preStop if configured</text></g><g data-step=\"5\"><line x1=\"458.0\" y1=\"272\" x2=\"588.0\" y2=\"272\" stroke=\"#205ca4\" stroke-width=\"1.6\" marker-end=\"url(#arr)\"/><circle cx=\"523.0\" cy=\"264\" r=\"9\" fill=\"white\" stroke=\"#205ca4\" stroke-width=\"1.3\"/><text x=\"523.0\" y=\"267.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#205ca4\">6</text><text x=\"790\" y=\"271\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#205ca4\">06</text><text x=\"820\" y=\"271\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">StopContainer with grace</text></g><g data-step=\"6\"><line x1=\"588.0\" y1=\"310\" x2=\"718.0\" y2=\"310\" stroke=\"#205ca4\" stroke-width=\"1.6\" marker-end=\"url(#arr)\"/><circle cx=\"653.0\" cy=\"302\" r=\"9\" fill=\"white\" stroke=\"#205ca4\" stroke-width=\"1.3\"/><text x=\"653.0\" y=\"305.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#205ca4\">7</text><text x=\"790\" y=\"309\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#205ca4\">07</text><text x=\"820\" y=\"309\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Termination signal</text></g><g data-step=\"7\"><line x1=\"588.0\" y1=\"348\" x2=\"718.0\" y2=\"348\" stroke=\"#205ca4\" stroke-width=\"1.6\" marker-end=\"url(#arr)\"/><circle cx=\"653.0\" cy=\"340\" r=\"9\" fill=\"white\" stroke=\"#205ca4\" stroke-width=\"1.3\"/><text x=\"653.0\" y=\"343.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#205ca4\">8</text><text x=\"790\" y=\"347\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#205ca4\">08</text><text x=\"820\" y=\"347\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Force stop after deadline if needed</text></g><g data-step=\"8\"><line x1=\"458.0\" y1=\"386\" x2=\"198.0\" y2=\"386\" stroke=\"#205ca4\" stroke-width=\"1.6\" marker-end=\"url(#arr)\"/><circle cx=\"328.0\" cy=\"378\" r=\"9\" fill=\"white\" stroke=\"#205ca4\" stroke-width=\"1.3\"/><text x=\"328.0\" y=\"381.5\" text-anchor=\"middle\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"10\" font-weight=\"bold\" fill=\"#205ca4\">9</text><text x=\"790\" y=\"385\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"11\" font-weight=\"bold\" fill=\"#205ca4\">09</text><text x=\"820\" y=\"385\" text-anchor=\"start\" font-family=\"DejaVu Sans, sans-serif\" font-size=\"12\" font-weight=\"normal\" fill=\"#142b40\">Report / finalize termination</text></g></svg>",
       "nodes": []
     },
@@ -5955,7 +5955,7 @@
       "extra": {},
       "typ": "graph",
       "chapter": "Pod의 `Phase`(`Pending`, `Running`, `Succeeded`, `Failed`, `Unknown`)는 세세한 오류가 아니라 큰 생명주기 단계를 요약한 값입니다.\n\n#### 동작과 관계\n\nAPI 수락 후 노드 배정·이미지 대기 중이면 `Pending`, 노드에 배정되어 컨테이너가 하나라도 생성·실행되면 `Running`, Job이 정상 종료(`exit 0`)되면 `Succeeded`, 실패 종료되면 `Failed`가 됩니다.\n\n#### 핵심 구분\n\n예시: 흔히 보는 `CrashLoopBackOff`나 `ImagePullBackOff`는 Pod Phase가 아니라 컨테이너 `Waiting` 사유입니다. 따라서 `Running`이라도 `Ready`가 `0/1`일 수 있습니다.",
-      "part": "2. 워크로드·스케줄링·설정",
+      "part": "5. 트러블슈팅·노드 장애",
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" viewBox=\"0.00 0.00 590.60 309.60\">\n<g id=\"graph0\" class=\"graph\" transform=\"scale(1 1) rotate(0) translate(10.8 298.8)\">\n<title>G</title>\n<polygon fill=\"white\" stroke=\"transparent\" points=\"-10.8,10.8 -10.8,-298.8 579.8,-298.8 579.8,10.8 -10.8,10.8\"/>\n\n<g id=\"edge1\" class=\"edge\" data-edge=\"0\">\n<title>AUX-05_pend-&gt;AUX-05_run</title>\n<path fill=\"none\" stroke=\"#53697d\" stroke-width=\"1.1\" d=\"M393.59,-239.79C375.86,-222.22 351.42,-198 332.55,-179.3\"/>\n<polygon fill=\"#53697d\" stroke=\"#53697d\" stroke-width=\"1.1\" points=\"334.08,-177.36 327.38,-174.18 330.63,-180.84 334.08,-177.36\"/>\n<text text-anchor=\"middle\" x=\"422\" y=\"-209.4\" font-family=\"DejaVu Sans\" font-size=\"9.50\" fill=\"#34495e\">scheduled / containers</text>\n<text text-anchor=\"middle\" x=\"422\" y=\"-199.4\" font-family=\"DejaVu Sans\" font-size=\"9.50\" fill=\"#34495e\">started</text>\n</g>\n\n<g id=\"edge2\" class=\"edge\" data-edge=\"1\">\n<title>AUX-05_pend-&gt;AUX-05_fail</title>\n<path fill=\"none\" stroke=\"#53697d\" stroke-width=\"1.1\" d=\"M450.39,-239.73C466.76,-228.32 483,-217 483,-217 483,-217 498,-103 498,-103 498,-103 498,-83 498,-83 498,-83 490.94,-72.2 483.25,-60.44\"/>\n<polygon fill=\"#53697d\" stroke=\"#53697d\" stroke-width=\"1.1\" points=\"485.09,-58.78 479.21,-54.26 480.99,-61.46 485.09,-58.78\"/>\n<text text-anchor=\"middle\" x=\"531.5\" y=\"-147.4\" font-family=\"DejaVu Sans\" font-size=\"9.50\" fill=\"#34495e\">terminal failure</text>\n</g>\n\n<g id=\"edge4\" class=\"edge\" data-edge=\"3\">\n<title>AUX-05_run-&gt;AUX-05_fail</title>\n<path fill=\"none\" stroke=\"#53697d\" stroke-width=\"1.1\" d=\"M352.78,-125.87C376.94,-114.41 401,-103 401,-103 401,-103 421.48,-79.6 439.09,-59.47\"/>\n<polygon fill=\"#53697d\" stroke=\"#53697d\" stroke-width=\"1.1\" points=\"440.95,-61.06 443.72,-54.18 437.27,-57.83 440.95,-61.06\"/>\n<text text-anchor=\"middle\" x=\"454.5\" y=\"-90.4\" font-family=\"DejaVu Sans\" font-size=\"9.50\" fill=\"#34495e\">terminal failure</text>\n</g>\n\n<g id=\"edge3\" class=\"edge\" data-edge=\"2\">\n<title>AUX-05_run-&gt;AUX-05_ok</title>\n<path fill=\"none\" stroke=\"#53697d\" stroke-width=\"1.1\" d=\"M220.88,-131.22C160.37,-118.27 89,-103 89,-103 89,-103 83.57,-85.25 78.11,-67.37\"/>\n<polygon fill=\"#53697d\" stroke=\"#53697d\" stroke-width=\"1.1\" points=\"80.34,-66.26 75.95,-60.29 75.65,-67.7 80.34,-66.26\"/>\n<text text-anchor=\"middle\" x=\"136\" y=\"-95.4\" font-family=\"DejaVu Sans\" font-size=\"9.50\" fill=\"#34495e\">successful terminal</text>\n<text text-anchor=\"middle\" x=\"136\" y=\"-85.4\" font-family=\"DejaVu Sans\" font-size=\"9.50\" fill=\"#34495e\">completion</text>\n</g>\n\n<g id=\"edge5\" class=\"edge\" data-edge=\"4\">\n<title>AUX-05_run-&gt;AUX-05_unk</title>\n<path fill=\"none\" stroke=\"#53697d\" stroke-width=\"1.1\" d=\"M246.16,-125.87C217.53,-114.41 189,-103 189,-103 189,-103 189,-83 189,-83 189,-83 209.97,-70.47 231.32,-57.71\"/>\n<polygon fill=\"#53697d\" stroke=\"#53697d\" stroke-width=\"1.1\" points=\"232.58,-59.81 237.33,-54.11 230.07,-55.6 232.58,-59.81\"/>\n<text text-anchor=\"middle\" x=\"231.5\" y=\"-90.4\" font-family=\"DejaVu Sans\" font-size=\"9.50\" fill=\"#34495e\">state unavailable</text>\n</g>\n\n<g id=\"edge6\" class=\"edge\" data-edge=\"5\">\n<title>AUX-05_unk-&gt;AUX-05_run</title>\n<path fill=\"none\" stroke=\"#7855a0\" stroke-width=\"1.1\" stroke-dasharray=\"5,2\" d=\"M281.55,-54.38C285.95,-72.95 292.15,-99.05 296.91,-119.14\"/>\n<polygon fill=\"#7855a0\" stroke=\"#7855a0\" stroke-width=\"1.1\" points=\"294.53,-119.72 298.53,-125.97 299.3,-118.59 294.53,-119.72\"/>\n<text text-anchor=\"middle\" x=\"343.5\" y=\"-95.4\" font-family=\"DejaVu Sans\" font-size=\"9.50\" fill=\"#34495e\">state observed again</text>\n<text text-anchor=\"middle\" x=\"343.5\" y=\"-85.4\" font-family=\"DejaVu Sans\" font-size=\"9.50\" fill=\"#34495e\">(example)</text>\n</g>\n\n<g id=\"node1\" class=\"node\" data-node=\"AUX-05_pend\">\n<title>AUX-05_pend</title>\n<path fill=\"#edf3f8\" stroke=\"#64748b\" stroke-width=\"1.1\" d=\"M498,-288C498,-288 336,-288 336,-288 330,-288 324,-282 324,-276 324,-276 324,-252 324,-252 324,-246 330,-240 336,-240 336,-240 498,-240 498,-240 504,-240 510,-246 510,-252 510,-252 510,-276 510,-276 510,-282 504,-288 498,-288\"/>\n<text text-anchor=\"middle\" x=\"417\" y=\"-273.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">Pending</text>\n<text text-anchor=\"middle\" x=\"417\" y=\"-261.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">[Phase]</text>\n<text text-anchor=\"middle\" x=\"417\" y=\"-249.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">Accepted; setup not complete</text>\n</g>\n\n<g id=\"node2\" class=\"node\" data-node=\"AUX-05_run\">\n<title>AUX-05_run</title>\n<path fill=\"#edf3f8\" stroke=\"#64748b\" stroke-width=\"1.1\" d=\"M375,-174C375,-174 233,-174 233,-174 227,-174 221,-168 221,-162 221,-162 221,-138 221,-138 221,-132 227,-126 233,-126 233,-126 375,-126 375,-126 381,-126 387,-132 387,-138 387,-138 387,-162 387,-162 387,-168 381,-174 375,-174\"/>\n<text text-anchor=\"middle\" x=\"304\" y=\"-159.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">Running</text>\n<text text-anchor=\"middle\" x=\"304\" y=\"-147.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">[Phase]</text>\n<text text-anchor=\"middle\" x=\"304\" y=\"-135.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">Bound; containers created</text>\n</g>\n\n<g id=\"node3\" class=\"node\" data-node=\"AUX-05_fail\">\n<title>AUX-05_fail</title>\n<path fill=\"#edf3f8\" stroke=\"#64748b\" stroke-width=\"1.1\" d=\"M525.5,-54C525.5,-54 402.5,-54 402.5,-54 396.5,-54 390.5,-48 390.5,-42 390.5,-42 390.5,-18 390.5,-18 390.5,-12 396.5,-6 402.5,-6 402.5,-6 525.5,-6 525.5,-6 531.5,-6 537.5,-12 537.5,-18 537.5,-18 537.5,-42 537.5,-42 537.5,-48 531.5,-54 525.5,-54\"/>\n<text text-anchor=\"middle\" x=\"464\" y=\"-39.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">Failed</text>\n<text text-anchor=\"middle\" x=\"464\" y=\"-27.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">[Phase]</text>\n<text text-anchor=\"middle\" x=\"464\" y=\"-15.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">Terminated with failure</text>\n</g>\n\n<g id=\"node4\" class=\"node\" data-node=\"AUX-05_ok\">\n<title>AUX-05_ok</title>\n<path fill=\"#edf3f8\" stroke=\"#64748b\" stroke-width=\"1.1\" d=\"M122,-60C122,-60 12,-60 12,-60 6,-60 0,-54 0,-48 0,-48 0,-12 0,-12 0,-6 6,0 12,0 12,0 122,0 122,0 128,0 134,-6 134,-12 134,-12 134,-48 134,-48 134,-54 128,-60 122,-60\"/>\n<text text-anchor=\"middle\" x=\"67\" y=\"-45.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">Succeeded</text>\n<text text-anchor=\"middle\" x=\"67\" y=\"-33.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">[Phase]</text>\n<text text-anchor=\"middle\" x=\"67\" y=\"-21.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">All containers exited</text>\n<text text-anchor=\"middle\" x=\"67\" y=\"-9.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">successfully</text>\n</g>\n\n<g id=\"node5\" class=\"node\" data-node=\"AUX-05_unk\">\n<title>AUX-05_unk</title>\n<path fill=\"#edf3f8\" stroke=\"#64748b\" stroke-width=\"1.1\" d=\"M344,-54C344,-54 208,-54 208,-54 202,-54 196,-48 196,-42 196,-42 196,-18 196,-18 196,-12 202,-6 208,-6 208,-6 344,-6 344,-6 350,-6 356,-12 356,-18 356,-18 356,-42 356,-42 356,-48 350,-54 344,-54\"/>\n<text text-anchor=\"middle\" x=\"276\" y=\"-39.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">Unknown</text>\n<text text-anchor=\"middle\" x=\"276\" y=\"-27.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">[Phase]</text>\n<text text-anchor=\"middle\" x=\"276\" y=\"-15.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">State cannot be obtained</text>\n</g>\n</g>\n</svg>",
       "nodes": [
         "AUX-05_pend",
@@ -5998,7 +5998,7 @@
       "extra": {},
       "typ": "graph",
       "chapter": "Pod 내부의 각 컨테이너는 `Waiting`, `Running`, `Terminated` 세 상태 중 하나를 가지며, 실패 시 `restartPolicy`에 따라 재시작됩니다.\n\n#### 동작과 관계\n\n이미지를 받거나 재시작 대기(`CrashLoopBackOff`) 중이면 `Waiting`, 프로세스가 실행 중이면 `Running`, 종료 코드(`Exit Code`)를 남기고 멈추면 `Terminated`(`Last State`)에 기록됩니다.\n\n#### 핵심 구분\n\n예시: `Last State`에 `Reason: OOMKilled`, `Exit Code: 137`이 찍히면 메모리 한도 초과이고, `Exit Code: 1`이 반복되면 앱 설정·실행 명령 오류이므로 `kubectl logs --previous`를 확인합니다.",
-      "part": "2. 워크로드·스케줄링·설정",
+      "part": "5. 트러블슈팅·노드 장애",
       "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" viewBox=\"0.00 0.00 266.60 401.60\">\n<g id=\"graph0\" class=\"graph\" transform=\"scale(1 1) rotate(0) translate(10.8 390.8)\">\n<title>G</title>\n<polygon fill=\"white\" stroke=\"transparent\" points=\"-10.8,10.8 -10.8,-390.8 255.8,-390.8 255.8,10.8 -10.8,10.8\"/>\n\n<g id=\"edge1\" class=\"edge\" data-edge=\"0\">\n<title>AUX-06_w-&gt;AUX-06_r</title>\n<path fill=\"none\" stroke=\"#53697d\" stroke-width=\"1.1\" d=\"M97.33,-331.73C90.14,-320.32 83,-309 83,-309 83,-309 77.7,-296.1 72.19,-282.68\"/>\n<polygon fill=\"#53697d\" stroke=\"#53697d\" stroke-width=\"1.1\" points=\"74.41,-281.64 69.49,-276.1 69.88,-283.51 74.41,-281.64\"/>\n<text text-anchor=\"middle\" x=\"118.5\" y=\"-301.4\" font-family=\"DejaVu Sans\" font-size=\"9.50\" fill=\"#34495e\">start succeeds</text>\n</g>\n\n<g id=\"edge2\" class=\"edge\" data-edge=\"1\">\n<title>AUX-06_r-&gt;AUX-06_t</title>\n<path fill=\"none\" stroke=\"#53697d\" stroke-width=\"1.1\" d=\"M51.4,-227.73C47.18,-216.32 43,-205 43,-205 43,-205 43,-185 43,-185 43,-185 45.71,-177.67 48.96,-168.86\"/>\n<polygon fill=\"#53697d\" stroke=\"#53697d\" stroke-width=\"1.1\" points=\"51.27,-169.68 51.4,-162.27 46.68,-167.99 51.27,-169.68\"/>\n<text text-anchor=\"middle\" x=\"93\" y=\"-192.4\" font-family=\"DejaVu Sans\" font-size=\"9.50\" fill=\"#34495e\">process exits / killed</text>\n</g>\n\n<g id=\"edge3\" class=\"edge\" data-edge=\"2\">\n<title>AUX-06_t-&gt;AUX-06_p</title>\n<path fill=\"none\" stroke=\"#53697d\" stroke-width=\"1.1\" d=\"M65.6,-113.92C70.21,-94.88 76,-71 76,-71 76,-71 84.74,-62.79 94.85,-53.31\"/>\n<polygon fill=\"#53697d\" stroke=\"#53697d\" stroke-width=\"1.1\" points=\"96.79,-54.85 100.21,-48.27 93.43,-51.27 96.79,-54.85\"/>\n<text text-anchor=\"middle\" x=\"115\" y=\"-83.4\" font-family=\"DejaVu Sans\" font-size=\"9.50\" fill=\"#34495e\">evaluate restart</text>\n<text text-anchor=\"middle\" x=\"115\" y=\"-73.4\" font-family=\"DejaVu Sans\" font-size=\"9.50\" fill=\"#34495e\">condition</text>\n</g>\n\n<g id=\"edge4\" class=\"edge\" data-edge=\"3\">\n<title>AUX-06_p-&gt;AUX-06_w</title>\n<path fill=\"none\" stroke=\"#53697d\" stroke-width=\"1.1\" d=\"M140.68,-48.27C148.37,-59.68 156,-71 156,-71 156,-71 156,-309 156,-309 156,-309 148.29,-317.06 139.33,-326.43\"/>\n<polygon fill=\"#53697d\" stroke=\"#53697d\" stroke-width=\"1.1\" points=\"137.33,-324.98 134.26,-331.73 140.87,-328.37 137.33,-324.98\"/>\n<text text-anchor=\"middle\" x=\"200.5\" y=\"-197.4\" font-family=\"DejaVu Sans\" font-size=\"9.50\" fill=\"#34495e\">restart permitted /</text>\n<text text-anchor=\"middle\" x=\"200.5\" y=\"-187.4\" font-family=\"DejaVu Sans\" font-size=\"9.50\" fill=\"#34495e\">backoff</text>\n</g>\n\n<g id=\"node1\" class=\"node\" data-node=\"AUX-06_w\">\n<title>AUX-06_w</title>\n<path fill=\"#edf3f8\" stroke=\"#64748b\" stroke-width=\"1.1\" d=\"M173.5,-380C173.5,-380 50.5,-380 50.5,-380 44.5,-380 38.5,-374 38.5,-368 38.5,-368 38.5,-344 38.5,-344 38.5,-338 44.5,-332 50.5,-332 50.5,-332 173.5,-332 173.5,-332 179.5,-332 185.5,-338 185.5,-344 185.5,-344 185.5,-368 185.5,-368 185.5,-374 179.5,-380 173.5,-380\"/>\n<text text-anchor=\"middle\" x=\"112\" y=\"-365.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">Waiting</text>\n<text text-anchor=\"middle\" x=\"112\" y=\"-353.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">[Container state]</text>\n<text text-anchor=\"middle\" x=\"112\" y=\"-341.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">Image / backoff / setup</text>\n</g>\n\n<g id=\"node2\" class=\"node\" data-node=\"AUX-06_r\">\n<title>AUX-06_r</title>\n<path fill=\"#edf3f8\" stroke=\"#64748b\" stroke-width=\"1.1\" d=\"M108,-276C108,-276 12,-276 12,-276 6,-276 0,-270 0,-264 0,-264 0,-240 0,-240 0,-234 6,-228 12,-228 12,-228 108,-228 108,-228 114,-228 120,-234 120,-240 120,-240 120,-264 120,-264 120,-270 114,-276 108,-276\"/>\n<text text-anchor=\"middle\" x=\"60\" y=\"-261.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">Running</text>\n<text text-anchor=\"middle\" x=\"60\" y=\"-249.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">[Container state]</text>\n<text text-anchor=\"middle\" x=\"60\" y=\"-237.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">Process executing</text>\n</g>\n\n<g id=\"node3\" class=\"node\" data-node=\"AUX-06_t\">\n<title>AUX-06_t</title>\n<path fill=\"#edf3f8\" stroke=\"#64748b\" stroke-width=\"1.1\" d=\"M108,-162C108,-162 12,-162 12,-162 6,-162 0,-156 0,-150 0,-150 0,-126 0,-126 0,-120 6,-114 12,-114 12,-114 108,-114 108,-114 114,-114 120,-120 120,-126 120,-126 120,-150 120,-150 120,-156 114,-162 108,-162\"/>\n<text text-anchor=\"middle\" x=\"60\" y=\"-147.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">Terminated</text>\n<text text-anchor=\"middle\" x=\"60\" y=\"-135.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">[Container state]</text>\n<text text-anchor=\"middle\" x=\"60\" y=\"-123.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">Exit code / reason</text>\n</g>\n\n<g id=\"node4\" class=\"node\" data-node=\"AUX-06_p\">\n<title>AUX-06_p</title>\n<path fill=\"#edf3f8\" stroke=\"#64748b\" stroke-width=\"1.1\" d=\"M196.5,-48C196.5,-48 53.5,-48 53.5,-48 47.5,-48 41.5,-42 41.5,-36 41.5,-36 41.5,-12 41.5,-12 41.5,-6 47.5,0 53.5,0 53.5,0 196.5,0 196.5,0 202.5,0 208.5,-6 208.5,-12 208.5,-12 208.5,-36 208.5,-36 208.5,-42 202.5,-48 196.5,-48\"/>\n<text text-anchor=\"middle\" x=\"125\" y=\"-33.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">Restart policy</text>\n<text text-anchor=\"middle\" x=\"125\" y=\"-21.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">[Decision]</text>\n<text text-anchor=\"middle\" x=\"125\" y=\"-9.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#142b40\">Always / OnFailure / Never</text>\n</g>\n</g>\n</svg>",
       "nodes": [
         "AUX-06_w",
@@ -7231,7 +7231,7 @@
       "scope": "Supplementary",
       "refs": "R80 R81 R82 R83",
       "typ": "graph",
-      "part": "2. 워크로드·스케줄링·설정",
+      "part": "5. 트러블슈팅·노드 장애",
       "nodes": [
         "AUX-24_n1",
         "AUX-24_n2",
@@ -7354,7 +7354,7 @@
     },
     {
       "id": "AUX-27",
-      "title": "관측성과 장애 분석 · 메트릭, 로그, 트레이스",
+      "title": "CKA 장애 진단 흐름 · Events, Logs, Node SSH",
       "scope": "Supplementary",
       "refs": "R89 R90",
       "typ": "graph",
@@ -7369,17 +7369,17 @@
         [
           "AUX-27_n1",
           "AUX-27_n2",
-          "지표 조회"
+          "Pod 실행 오류"
         ],
         [
           "AUX-27_n1",
           "AUX-27_n3",
-          "경보 전달"
+          "API 먹통·NotReady"
         ],
         [
           "AUX-27_n2",
           "AUX-27_n4",
-          "실패 요청 분석"
+          "연결·볼륨 추적"
         ]
       ],
       "groups": {},
@@ -7387,10 +7387,10 @@
       "related": [
         "C2-07"
       ],
-      "summary": "고객의 주문 실패가 앱, 연결, 노드, 제어 계층 중 어디에서 발생했는지 좁힙니다.",
+      "summary": "Pending·CrashLoopBackOff·Service 실패·kubectl 먹통 증상별로 첫 점검 명령과 복구 지점을 좁힙니다.",
       "check": "Pending은 이벤트와 스케줄링, 503은 Gateway·EndpointSlice·readiness, 특정 노드의 실패는 kubelet과 CNI·CSI 이벤트, API 장애는 API Server와 etcd부터 점검합니다.",
       "chapter": "Pod·Service·노드 장애가 발생했을 때 증상(Pending, CrashLoopBackOff, 503, NotReady)별로 어디서부터 원인을 좁혀 나가야 하는지 정리한 진단 지도입니다.\n\n#### 동작과 관계\n\n메트릭(Prometheus/`kubectl top`)은 자원 포화 여부를, 이벤트(`describe`)는 스케줄링·마운트·Probe 실패를, 로그(`logs --previous`)는 앱 시작 오류를, 노드 명령(`systemctl`, `crictl`)은 호스트와 Control Plane 장애를 보여 줍니다.\n\n#### 핵심 구분\n\n예시: `Pending`은 `describe pod`의 Events를 보고, `CrashLoopBackOff`는 `logs --previous`를 보며, `kubectl` 자체가 `connection refused`로 안 먹으면 Control Plane 노드 SSH 후 `/etc/kubernetes/manifests/`를 확인합니다.\n\n#### 확인 지점\n\nPending은 이벤트와 스케줄링, 503은 Gateway·EndpointSlice·readiness, 특정 노드의 실패는 kubelet과 CNI·CSI 이벤트, API 장애는 API Server와 etcd부터 점검합니다.",
-      "svg": "<svg width=\"284pt\" height=\"285pt\"\n viewBox=\"0.00 0.00 283.54 285.04\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">\n<g id=\"graph0\" class=\"graph\" transform=\"scale(1 1) rotate(0) translate(11.52 273.52)\">\n<polygon fill=\"white\" stroke=\"transparent\" points=\"-11.52,11.52 -11.52,-273.52 272.02,-273.52 272.02,11.52 -11.52,11.52\"/>\n<!-- 0 -->\n<g id=\"node1\" class=\"node\" data-node=\"AUX-27_n1\">\n<title>0</title>\n<path fill=\"#edf3f8\" stroke=\"#64748b\" d=\"M175,-262C175,-262 85,-262 85,-262 79,-262 73,-256 73,-250 73,-250 73,-228 73,-228 73,-222 79,-216 85,-216 85,-216 175,-216 175,-216 181,-216 187,-222 187,-228 187,-228 187,-250 187,-250 187,-256 181,-262 175,-262\"/>\n<text text-anchor=\"middle\" x=\"130\" y=\"-242.6\" font-family=\"DejaVu Sans\" font-size=\"13.00\" fill=\"#142b40\">Prometheus</text>\n<text text-anchor=\"middle\" x=\"130\" y=\"-228.6\" font-family=\"DejaVu Sans\" font-size=\"13.00\" fill=\"#142b40\">[Component]</text>\n</g>\n<!-- 1 -->\n<g id=\"node2\" class=\"node\" data-node=\"AUX-27_n2\">\n<title>1</title>\n<path fill=\"#edf3f8\" stroke=\"#64748b\" d=\"M102,-154C102,-154 12,-154 12,-154 6,-154 0,-148 0,-142 0,-142 0,-120 0,-120 0,-114 6,-108 12,-108 12,-108 102,-108 102,-108 108,-108 114,-114 114,-120 114,-120 114,-142 114,-142 114,-148 108,-154 102,-154\"/>\n<text text-anchor=\"middle\" x=\"57\" y=\"-134.6\" font-family=\"DejaVu Sans\" font-size=\"13.00\" fill=\"#142b40\">Grafana</text>\n<text text-anchor=\"middle\" x=\"57\" y=\"-120.6\" font-family=\"DejaVu Sans\" font-size=\"13.00\" fill=\"#142b40\">[Component]</text>\n</g>\n<!-- 0&#45;&gt;1 -->\n<g id=\"edge1\" class=\"edge\" data-edge=\"0\">\n<title>0&#45;&gt;1</title>\n<path fill=\"none\" stroke=\"#53697d\" d=\"M114.7,-215.78C104.09,-200.37 89.82,-179.66 78.13,-162.68\"/>\n<polygon fill=\"#53697d\" stroke=\"#53697d\" points=\"80.84,-160.44 72.28,-154.19 75.07,-164.41 80.84,-160.44\"/>\n<text text-anchor=\"middle\" x=\"117\" y=\"-182.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#34495e\">지표 조회</text>\n</g>\n<!-- 2 -->\n<g id=\"node3\" class=\"node\" data-node=\"AUX-27_n3\">\n<title>2</title>\n<path fill=\"#edf3f8\" stroke=\"#64748b\" d=\"M248.5,-154C248.5,-154 155.5,-154 155.5,-154 149.5,-154 143.5,-148 143.5,-142 143.5,-142 143.5,-120 143.5,-120 143.5,-114 149.5,-108 155.5,-108 155.5,-108 248.5,-108 248.5,-108 254.5,-108 260.5,-114 260.5,-120 260.5,-120 260.5,-142 260.5,-142 260.5,-148 254.5,-154 248.5,-154\"/>\n<text text-anchor=\"middle\" x=\"202\" y=\"-134.6\" font-family=\"DejaVu Sans\" font-size=\"13.00\" fill=\"#142b40\">Alertmanager</text>\n<text text-anchor=\"middle\" x=\"202\" y=\"-120.6\" font-family=\"DejaVu Sans\" font-size=\"13.00\" fill=\"#142b40\">[Component]</text>\n</g>\n<!-- 0&#45;&gt;2 -->\n<g id=\"edge2\" class=\"edge\" data-edge=\"1\">\n<title>0&#45;&gt;2</title>\n<path fill=\"none\" stroke=\"#53697d\" d=\"M145.09,-215.78C155.56,-200.37 169.63,-179.66 181.16,-162.68\"/>\n<polygon fill=\"#53697d\" stroke=\"#53697d\" points=\"184.2,-164.43 186.93,-154.19 178.41,-160.5 184.2,-164.43\"/>\n<text text-anchor=\"middle\" x=\"189\" y=\"-182.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#34495e\">경보 전달</text>\n</g>\n<!-- 3 -->\n<g id=\"node4\" class=\"node\" data-node=\"AUX-27_n4\">\n<title>3</title>\n<path fill=\"#edf3f8\" stroke=\"#64748b\" d=\"M101,-46C101,-46 13,-46 13,-46 7,-46 1,-40 1,-34 1,-34 1,-12 1,-12 1,-6 7,0 13,0 13,0 101,0 101,0 107,0 113,-6 113,-12 113,-12 113,-34 113,-34 113,-40 107,-46 101,-46\"/>\n<text text-anchor=\"middle\" x=\"57\" y=\"-26.6\" font-family=\"DejaVu Sans\" font-size=\"13.00\" fill=\"#142b40\">Logs / Traces</text>\n<text text-anchor=\"middle\" x=\"57\" y=\"-12.6\" font-family=\"DejaVu Sans\" font-size=\"13.00\" fill=\"#142b40\">[Data store]</text>\n</g>\n<!-- 1&#45;&gt;3 -->\n<g id=\"edge3\" class=\"edge\" data-edge=\"2\">\n<title>1&#45;&gt;3</title>\n<path fill=\"none\" stroke=\"#53697d\" d=\"M57,-107.78C57,-92.94 57,-73.17 57,-56.56\"/>\n<polygon fill=\"#53697d\" stroke=\"#53697d\" points=\"60.5,-56.19 57,-46.19 53.5,-56.19 60.5,-56.19\"/>\n<text text-anchor=\"middle\" x=\"89\" y=\"-74.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#34495e\">실패 요청 분석</text>\n</g>\n</g>\n</svg>\n"
+      "svg": "<svg width=\"284pt\" height=\"285pt\"\n viewBox=\"0.00 0.00 283.54 285.04\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">\n<g id=\"graph0\" class=\"graph\" transform=\"scale(1 1) rotate(0) translate(11.52 273.52)\">\n<polygon fill=\"white\" stroke=\"transparent\" points=\"-11.52,11.52 -11.52,-273.52 272.02,-273.52 272.02,11.52 -11.52,11.52\"/>\n<!-- 0 -->\n<g id=\"node1\" class=\"node\" data-node=\"AUX-27_n1\">\n<title>0</title>\n<path fill=\"#edf3f8\" stroke=\"#64748b\" d=\"M175,-262C175,-262 85,-262 85,-262 79,-262 73,-256 73,-250 73,-250 73,-228 73,-228 73,-222 79,-216 85,-216 85,-216 175,-216 175,-216 181,-216 187,-222 187,-228 187,-228 187,-250 187,-250 187,-256 181,-262 175,-262\"/>\n<text text-anchor=\"middle\" x=\"130\" y=\"-242.6\" font-family=\"DejaVu Sans\" font-size=\"13.00\" fill=\"#142b40\">get / describe</text>\n<text text-anchor=\"middle\" x=\"130\" y=\"-228.6\" font-family=\"DejaVu Sans\" font-size=\"13.00\" fill=\"#142b40\">[Component]</text>\n</g>\n<!-- 1 -->\n<g id=\"node2\" class=\"node\" data-node=\"AUX-27_n2\">\n<title>1</title>\n<path fill=\"#edf3f8\" stroke=\"#64748b\" d=\"M102,-154C102,-154 12,-154 12,-154 6,-154 0,-148 0,-142 0,-142 0,-120 0,-120 0,-114 6,-108 12,-108 12,-108 102,-108 102,-108 108,-108 114,-114 114,-120 114,-120 114,-142 114,-142 114,-148 108,-154 102,-154\"/>\n<text text-anchor=\"middle\" x=\"57\" y=\"-134.6\" font-family=\"DejaVu Sans\" font-size=\"13.00\" fill=\"#142b40\">logs / exec</text>\n<text text-anchor=\"middle\" x=\"57\" y=\"-120.6\" font-family=\"DejaVu Sans\" font-size=\"13.00\" fill=\"#142b40\">[Component]</text>\n</g>\n<!-- 0&#45;&gt;1 -->\n<g id=\"edge1\" class=\"edge\" data-edge=\"0\">\n<title>0&#45;&gt;1</title>\n<path fill=\"none\" stroke=\"#53697d\" d=\"M114.7,-215.78C104.09,-200.37 89.82,-179.66 78.13,-162.68\"/>\n<polygon fill=\"#53697d\" stroke=\"#53697d\" points=\"80.84,-160.44 72.28,-154.19 75.07,-164.41 80.84,-160.44\"/>\n<text text-anchor=\"middle\" x=\"117\" y=\"-182.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#34495e\">Pod 실행 오류</text>\n</g>\n<!-- 2 -->\n<g id=\"node3\" class=\"node\" data-node=\"AUX-27_n3\">\n<title>2</title>\n<path fill=\"#edf3f8\" stroke=\"#64748b\" d=\"M248.5,-154C248.5,-154 155.5,-154 155.5,-154 149.5,-154 143.5,-148 143.5,-142 143.5,-142 143.5,-120 143.5,-120 143.5,-114 149.5,-108 155.5,-108 155.5,-108 248.5,-108 248.5,-108 254.5,-108 260.5,-114 260.5,-120 260.5,-120 260.5,-142 260.5,-142 260.5,-148 254.5,-154 248.5,-154\"/>\n<text text-anchor=\"middle\" x=\"202\" y=\"-134.6\" font-family=\"DejaVu Sans\" font-size=\"13.00\" fill=\"#142b40\">Node SSH·crictl</text>\n<text text-anchor=\"middle\" x=\"202\" y=\"-120.6\" font-family=\"DejaVu Sans\" font-size=\"13.00\" fill=\"#142b40\">[Component]</text>\n</g>\n<!-- 0&#45;&gt;2 -->\n<g id=\"edge2\" class=\"edge\" data-edge=\"1\">\n<title>0&#45;&gt;2</title>\n<path fill=\"none\" stroke=\"#53697d\" d=\"M145.09,-215.78C155.56,-200.37 169.63,-179.66 181.16,-162.68\"/>\n<polygon fill=\"#53697d\" stroke=\"#53697d\" points=\"184.2,-164.43 186.93,-154.19 178.41,-160.5 184.2,-164.43\"/>\n<text text-anchor=\"middle\" x=\"189\" y=\"-182.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#34495e\">API 먹통·NotReady</text>\n</g>\n<!-- 3 -->\n<g id=\"node4\" class=\"node\" data-node=\"AUX-27_n4\">\n<title>3</title>\n<path fill=\"#edf3f8\" stroke=\"#64748b\" d=\"M101,-46C101,-46 13,-46 13,-46 7,-46 1,-40 1,-34 1,-34 1,-12 1,-12 1,-6 7,0 13,0 13,0 101,0 101,0 107,0 113,-6 113,-12 113,-12 113,-34 113,-34 113,-40 107,-46 101,-46\"/>\n<text text-anchor=\"middle\" x=\"57\" y=\"-26.6\" font-family=\"DejaVu Sans\" font-size=\"13.00\" fill=\"#142b40\">SVC·DNS·PVC</text>\n<text text-anchor=\"middle\" x=\"57\" y=\"-12.6\" font-family=\"DejaVu Sans\" font-size=\"13.00\" fill=\"#142b40\">[Data store]</text>\n</g>\n<!-- 1&#45;&gt;3 -->\n<g id=\"edge3\" class=\"edge\" data-edge=\"2\">\n<title>1&#45;&gt;3</title>\n<path fill=\"none\" stroke=\"#53697d\" d=\"M57,-107.78C57,-92.94 57,-73.17 57,-56.56\"/>\n<polygon fill=\"#53697d\" stroke=\"#53697d\" points=\"60.5,-56.19 57,-46.19 53.5,-56.19 60.5,-56.19\"/>\n<text text-anchor=\"middle\" x=\"89\" y=\"-74.2\" font-family=\"DejaVu Sans\" font-size=\"11.00\" fill=\"#34495e\">연결·볼륨 추적</text>\n</g>\n</g>\n</svg>\n"
     },
     {
       "id": "AUX-28",
@@ -7954,55 +7954,39 @@
     "DEP-02",
     "DEP-03",
     "DEP-09",
-    "DEP-10",
     "C1-01",
     "C2-01",
     "C2-02",
     "C2-03",
     "C3-01",
-    "C3-02",
-    "C3-03",
-    "C3-06",
     "DYN-01",
     "DYN-02",
     "AUX-11",
-    "AUX-25",
     "AUX-26",
-    "DYN-16",
     "DYN-18",
     "DYN-20",
     "AUX-01",
     "AUX-02",
     "AUX-03",
-    "AUX-05",
-    "AUX-06",
     "AUX-12",
     "AUX-15",
     "AUX-16",
     "AUX-17",
     "AUX-18",
     "AUX-20",
-    "AUX-24",
     "AUX-28",
     "AUX-29",
     "C2-07",
-    "C3-05",
     "DYN-03",
     "DYN-04",
     "DYN-05",
     "DYN-06",
     "DYN-13",
-    "DYN-14",
     "DYN-17",
-    "DYN-19",
     "C2-04",
-    "C3-08",
-    "C3-09",
-    "C3-10",
     "C3-13",
     "AUX-04",
     "AUX-09",
-    "AUX-10",
     "AUX-19",
     "AUX-22",
     "DEP-13",
@@ -8016,6 +8000,12 @@
     "AUX-21",
     "AUX-23",
     "DYN-12",
+    "DYN-16",
+    "AUX-05",
+    "AUX-06",
+    "AUX-24",
+    "DYN-14",
+    "DYN-19",
     "AUX-27",
     "DYN-15"
   ],
@@ -8023,15 +8013,15 @@
     "k8s": "C2-01",
     "shop": "C1-01",
     "api": "C3-01",
-    "etcd": "C3-02",
-    "cm": "C3-03",
-    "sched": "C3-05",
-    "kl": "C3-06",
+    "etcd": "AUX-11",
+    "cm": "C2-02",
+    "sched": "AUX-20",
+    "kl": "C2-03",
     "ct": "C2-03",
-    "proxy": "C3-08",
-    "cni": "C3-09",
-    "felix": "C3-09",
-    "dns": "C3-10",
+    "proxy": "C2-04",
+    "cni": "C2-04",
+    "felix": "C2-04",
+    "dns": "C2-04",
     "csic": "C2-05",
     "csin": "C2-05",
     "gwc": "C3-13",
@@ -8067,6 +8057,16 @@
     "C3-12": "DYN-12",
     "C3-14": "C2-07",
     "C3-15": "AUX-28",
-    "DYN-10": "C3-13"
+    "DYN-10": "C3-13",
+    "C3-02": "AUX-11",
+    "C3-03": "C2-02",
+    "C3-05": "AUX-20",
+    "C3-06": "C2-03",
+    "C3-08": "C2-04",
+    "C3-09": "C2-04",
+    "C3-10": "DYN-08",
+    "AUX-10": "DYN-11",
+    "AUX-25": "DYN-20",
+    "DEP-10": "DEP-09"
   }
 }
