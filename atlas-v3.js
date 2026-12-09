@@ -531,7 +531,8 @@ function linkList(v,k){
 }
 const viewFaqs={
  'C1-01':[
-  ['외부 방화벽의 DNAT는 무엇이고 왜 필요한가요?','인터넷에는 공인 IP 입구 하나(203.0.113.10:443)만 공개하고 실제 내부 로드밸런서와 서버들은 외부에서 직접 접근할 수 없는 사설 IP 대역에 숨겨 보호하기 위한 목적지 주소 변환 기술입니다. 방화벽이 패킷 헤더의 목적지 IP를 사설 L4 LB(10.10.1.10:443)로 덮어써 전달하고 변환 기록을 상태 테이블에 남겨 두었다가, 응답이 나갈 때 출발지를 다시 공인 IP로 되돌립니다(클러스터 내부에서도 Service VIP를 실제 Pod IP로 바꿀 때 같은 DNAT 원리를 씁니다).','find','C1-01|edgefw','외부 방화벽']
+  ['외부 방화벽의 DNAT는 무엇이고 왜 필요한가요?','인터넷에는 공인 IP 입구 하나(203.0.113.10:443)만 공개하고 실제 내부 로드밸런서와 서버들은 외부에서 직접 접근할 수 없는 사설 IP 대역에 숨겨 보호하기 위한 목적지 주소 변환 기술입니다. 방화벽이 패킷 헤더의 목적지 IP를 사설 L4 LB(10.10.1.10:443)로 덮어써 전달하고 변환 기록을 상태 테이블에 남겨 두었다가, 응답이 나갈 때 출발지를 다시 공인 IP로 되돌립니다(클러스터 내부에서도 Service VIP를 실제 Pod IP로 바꿀 때 같은 DNAT 원리를 씁니다).','find','C1-01|edgefw','외부 방화벽'],
+  ['API LB(6443)와 서비스 LB(443)는 왜 따로 나누어 두나요?','API LB(6443)는 운영자·CI·노드의 kubelet이 Control Plane에 접속하는 관리 경로이고, 서비스 LB(443)는 고객 브라우저가 Gateway Proxy를 통해 쇼핑몰 앱으로 들어오는 업무 트래픽 경로입니다. 두 경로를 분리해 두면 관리 계층을 점검하거나 API Server가 잠시 멈추어도 고객 주문 트래픽은 영향을 받지 않습니다.','find','C1-01|apilb','API LB']
  ],
  'C2-01':[
   ['Calico는 기본 내장 프로그램인가요, 왜 필요한가요?','쿠버네티스 기본 내장 프로그램이 아니라 표준 네트워크 규격(CNI)에 맞춰 별도로 설치하는 대표적인 네트워크 플러그인 제품입니다(환경에 따라 Cilium·Flannel 등으로 대체 가능). 서로 다른 노드에 떠 있는 Pod끼리 고유 IP로 통신하게 해 주고 NetworkPolicy 방화벽 규칙을 실제로 구현합니다.','find','C2-01|felix','Calico Felix'],
@@ -606,7 +607,8 @@ const viewFaqs={
   ['1노드 클러스터에서 Control Plane에 일반 Pod가 안 뜨면 어떻게 하나요?','기본 Control Plane Taint(node-role.kubernetes.io/control-plane:NoSchedule) 때문입니다. 연습용 1노드에서는 kubectl taint nodes --all node-role.kubernetes.io/control-plane- 명령으로 제거합니다.','go','AUX-20','Taint·Toleration 보기']
  ],
  'AUX-01':[
-  ['YAML에서 apiVersion과 필드 이름이 시험 중에 기억나지 않으면 어떻게 하나요?','kubectl api-resources로 정확한 API 그룹과 축약어를 확인하고, kubectl explain <리소스>.<필드> --recursive로 공식 문서 검색 없이 터미널에서 즉시 스키마를 조회할 수 있습니다.','go','DYN-03','첫 배포 실습 보기']
+  ['YAML에서 apiVersion과 필드 이름이 시험 중에 기억나지 않으면 어떻게 하나요?','kubectl api-resources로 정확한 API 그룹과 축약어를 확인하고, kubectl explain <리소스>.<필드> --recursive로 공식 문서 검색 없이 터미널에서 즉시 스키마를 조회할 수 있습니다.','go','DYN-03','첫 배포 실습 보기'],
+  ['metadata.labels와 metadata.annotations는 어떻게 구분해 쓰나요?','labels는 Service·ReplicaSet·NetworkPolicy의 selector가 대상을 매칭할 때 쓰는 식별 키-값이고, annotations는 selector 대상이 아닌 보조 설명·도구 설정(예: kubernetes.io/change-cause, 기본 StorageClass 표시)을 적는 공간입니다.','find','AUX-01|AUX-01_m','metadata 보기']
  ],
  'AUX-03':[
   ['Deployment의 spec.selector.matchLabels는 생성 후 수정할 수 있나요?','아니요, Deployment의 selector는 생성 후 바꿀 수 없는 불변 필드입니다. selector를 변경해야 하면 기존 Deployment를 삭제 후 다시 생성하거나 kubectl replace --force를 사용해야 합니다.','go','DYN-13','Rolling Update 보기']
@@ -630,7 +632,8 @@ const viewFaqs={
   ['ConfigMap을 볼륨으로 마운트했는데 값을 고쳐도 컨테이너 안 파일이 안 바뀌는 경우는?','volumeMounts에 subPath를 사용해 단일 파일만 마운트한 경우에는 kubelet이 파일 변경을 자동 갱신하지 않습니다. 자동 갱신이 필요하면 subPath 없이 디렉터리 전체를 마운트하거나 Pod를 재시작해야 합니다.','find','AUX-17|AUX-17_n1','ConfigMap 보기']
  ],
  'AUX-18':[
-  ['QoS 3등급(Guaranteed·Burstable·BestEffort)은 어떻게 갈리고 퇴거 순서는 무엇인가요?','모든 컨테이너의 CPU·메모리 request와 limit이 같으면 Guaranteed, 하나라도 설정되어 있으면 Burstable, 전혀 없으면 BestEffort입니다. 노드 메모리 부족 시 BestEffort → Burstable → Guaranteed 순으로 먼저 퇴거됩니다.','find','AUX-18|AUX-18_n3','QoS class 보기']
+  ['QoS 3등급(Guaranteed·Burstable·BestEffort)은 어떻게 갈리고 퇴거 순서는 무엇인가요?','모든 컨테이너의 CPU·메모리 request와 limit이 같으면 Guaranteed, 하나라도 설정되어 있으면 Burstable, 전혀 없으면 BestEffort입니다. 노드 메모리 부족 시 BestEffort → Burstable → Guaranteed 순으로 먼저 퇴거됩니다.','find','AUX-18|AUX-18_n3','QoS class 보기'],
+  ['ResourceQuota가 걸린 Namespace에서 resources를 안 적은 Pod가 왜 거부되나요?','CPU·메모리 Quota가 설정된 Namespace에서는 API Server가 요청량을 합산해야 하므로 resources가 비어 있는 Pod 생성을 Admission에서 거부합니다. 같은 Namespace에 LimitRange(defaultRequest·default·min·max)를 두면 기본값이 자동 주입되어 통과합니다.','find','AUX-18|AUX-18_n1','Request 보기']
  ],
  'AUX-20':[
   ['Taint의 NoSchedule, PreferNoSchedule, NoExecute는 어떻게 다른가요?','NoSchedule은 새 Pod 진입만 차단(기존 실행 Pod 유지), PreferNoSchedule은 가급적 피하는 연성 제한, NoExecute는 새 Pod 차단뿐 아니라 허용 조건(Toleration) 없는 기존 실행 Pod까지 즉시(또는 tolerationSeconds 후) 퇴거시킵니다.','find','AUX-20|AUX-20_n3','Taint / Toleration']

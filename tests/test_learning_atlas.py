@@ -230,7 +230,7 @@ with sync_playwright() as p:
     page.locator("#cka-reset").click()
     assert page.locator("#nav .cka-done").count()==0
     page.evaluate("go('C1-01')")
-    assert page.locator("#detail-content .v3-faq dt").count()==1
+    assert page.locator("#detail-content .v3-faq dt").count()==2
     assert "DNAT" in page.locator("#detail-content .v3-terms").text_content()
     page.locator("#detail-content .v3-faq summary").click()
     page.locator("#detail-content .v3-faq [data-find='C1-01|edgefw']").click()
