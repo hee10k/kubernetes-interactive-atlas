@@ -42,48 +42,118 @@ const diagTablesHtml=[
   ['kubectl 응답 없음','API Server·etcd 또는 kubelet 정지','노드 SSH → /etc/kubernetes/manifests/, crictl ps -a'],
   ['Node NotReady','kubelet 중지, CNI 미설치, 자원 압박','kubectl describe node, systemctl status kubelet, journalctl -u kubelet'],
   ['Pod CrashLoopBackOff','컨테이너 실행 오류 또는 OOMKilled(137)','kubectl logs --previous, describe pod Last State']
+ ]],
+ ['Control Plane 정적 파드 3종 장애 감별표',['고장 컴포넌트','대표 증상','점검 파일 · 명령'],[
+  ['kube-apiserver','kubectl 전체가 6443 connection refused 먹통','/etc/kubernetes/manifests/kube-apiserver.yaml, crictl logs'],
+  ['kube-scheduler','새 Pod가 이벤트 없이 Pending에 계속 멈춤','/etc/kubernetes/manifests/kube-scheduler.yaml, describe pod'],
+  ['kube-controller-manager','Deployment를 만들어도 RS·Pod가 생성되지 않음','/etc/kubernetes/manifests/kube-controller-manager.yaml, crictl ps -a']
  ]]
 ].map(([title,cols,rows])=>'<h3>'+esc(title)+'</h3><div class="table-wrapper" tabindex="0" role="region" aria-label="'+esc(title)+'"><table class="diag-table"><thead><tr>'+cols.map(c=>'<th scope="col">'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>').join('');
+const ckaDomains=[
+ {id:'ts',name:'트러블슈팅',weight:30,views:['AUX-05','AUX-06','AUX-27','DYN-15','DYN-16','DYN-14','DYN-19','AUX-24']},
+ {id:'arch',name:'클러스터 아키텍처·설치·구성',weight:25,views:['DEP-01','DEP-02','DEP-03','C1-01','C2-01','C2-02','C2-03','AUX-01','AUX-02','C3-01','AUX-08','AUX-23','DEP-09','DYN-01','DYN-02','AUX-11','DYN-20','DYN-18','AUX-26','C2-07','AUX-29']},
+ {id:'net',name:'서비스·네트워킹',weight:20,views:['AUX-09','C2-04','AUX-04','DYN-07','DYN-08','DYN-09','AUX-19','DEP-13','C3-13','AUX-22','DYN-11']},
+ {id:'work',name:'워크로드·스케줄링',weight:15,views:['AUX-03','DYN-03','DYN-04','DYN-06','AUX-16','AUX-15','DYN-13','AUX-17','AUX-18','AUX-12','DYN-05','AUX-20','AUX-28','DYN-17']},
+ {id:'stor',name:'스토리지',weight:10,views:['AUX-07','C2-05','DYN-12','AUX-21']}
+];
+function openDomainDashboard(){
+ const cards=ckaDomains.map(dom=>{
+  const readDone=dom.views.filter(id=>read.has(id)).length;
+  const domLabs=dom.views.filter(id=>labByView[id]);
+  const labDone=domLabs.filter(id=>completedLabs.has(id)).length;
+  const pct=Math.round(((readDone+labDone)/Math.max(1,dom.views.length+domLabs.length))*100);
+  const nextView=dom.views.find(id=>!read.has(id))||dom.views[0];
+  const nextLab=domLabs.find(id=>!completedLabs.has(id))||domLabs[0];
+  return '<div class="cka-domain-card"><div class="cka-domain-head"><strong>'+esc(dom.name)+'</strong><span class="pill">시험 비중 '+dom.weight+'%</span></div>'+
+   '<div class="cka-domain-meta">도식 읽음 '+readDone+'/'+dom.views.length+' · CKA 실습 '+labDone+'/'+domLabs.length+' ('+pct+'%)</div>'+
+   '<div class="cka-domain-bar" role="progressbar" aria-label="'+esc(dom.name)+' 진도" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><div class="cka-domain-fill" style="width:'+pct+'%"></div></div>'+
+   '<div class="related"><button type="button" data-go="'+nextView+'">다음 도식 · '+nextView+'</button>'+
+   (nextLab?labButton(nextLab,'다음 실습 · '+nextLab):'')+'</div></div>';
+ }).join('');
+ modal('CKA 5대 시험 영역별 진도 (2025–2026)',
+  '<p class="source-note">공식 CNCF CKA 5대 시험 영역과 출제 비중(합계 100%)에 맞춰 58개 페이지와 28개 실습의 진행 상태를 집계합니다.</p>'+
+  '<div class="cka-domain-list">'+cards+'</div>'+
+  '<div class="related"><button type="button" class="primary" data-diag-guide>전 도메인 15문항 실전 모의 점검 시작 ↗</button></div>');
+}
 const mixedDrills=[
- {q:'증상: curl http://shop-api 가 Connection refused로 실패합니다. kubectl get endpointslice 출력에는 10.244.1.10:81 이 보입니다. 가장 유력한 원인과 첫 확인 명령은?',
+ {tag:'트러블슈팅 30%',q:'증상: curl http://shop-api 가 Connection refused로 실패합니다. kubectl get endpointslice 출력에는 10.244.1.10:81 이 보입니다. 가장 유력한 원인과 첫 확인 명령은?',
   c:['라벨 selector 불일치 → get pods --show-labels','포트(targetPort) 불일치 또는 컨테이너 미수신 → describe svc와 ss -lntp/Pod 포트 확인','CoreDNS 장애 → /etc/resolv.conf 확인'],
   a:1,why:'EndpointSlice에 주소가 이미 있으므로 selector는 일치합니다. 포트가 81로 되어 있는데 앱이 80만 열고 있거나 127.0.0.1에만 listen할 때 Connection refused가 발생합니다.'},
- {q:'증상: kubectl get pods 실행 시 "The connection to the server ...:6443 was refused" 오류가 나며 아무 명령도 먹지 않습니다. 어디부터 점검해야 하나요?',
+ {tag:'트러블슈팅 30%',q:'증상: kubectl get pods 실행 시 "The connection to the server ...:6443 was refused" 오류가 나며 아무 명령도 먹지 않습니다. 어디부터 점검해야 하나요?',
   c:['kubectl logs kube-apiserver -n kube-system','Control Plane 노드에 SSH 접속 → systemctl status kubelet, crictl ps -a, /etc/kubernetes/manifests/ 확인','Pod의 NetworkPolicy 삭제'],
   a:1,why:'API Server가 내려가면 kubectl 자체가 통신할 수 없으므로 노드에 직접 SSH 접속해 kubelet(systemd)과 Static Pod(crictl)를 확인해야 합니다.'},
- {q:'증상: Deployment로 Pod를 띄웠는데 STATUS가 Pending에서 넘어가지 않습니다. 가장 먼저 실행할 명령은?',
+ {tag:'트러블슈팅 30%',q:'증상: Deployment로 Pod를 띄웠는데 STATUS가 Pending에서 넘어가지 않습니다. 가장 먼저 실행할 명령은?',
   c:['kubectl logs <Pod명>','kubectl describe pod <Pod명> (Events의 FailedScheduling 사유 확인)','kubectl rollout undo'],
   a:1,why:'Pending은 컨테이너가 아직 시작조차 못 한 상태이므로 logs가 비어 있습니다. describe pod의 Events에서 자원 부족·Taint·PVC 대기 원인을 봐야 합니다.'},
- {q:'증상: Worker 노드 1대가 kubectl get nodes에서 NotReady로 표시되고, describe node에 "Kubelet stopped posting node status"가 찍혔습니다. 첫 조치는?',
+ {tag:'트러블슈팅 30%',q:'증상: Worker 노드 1대가 kubectl get nodes에서 NotReady로 표시되고, describe node에 "Kubelet stopped posting node status"가 찍혔습니다. 첫 조치는?',
   c:['kubectl delete node 후 다시 생성','해당 Worker 노드에 SSH 접속 → systemctl status kubelet, journalctl -u kubelet 및 /etc/kubernetes/kubelet.conf 점검','CoreDNS Pod 재시작'],
   a:1,why:'노드의 kubelet 서비스가 멈추었거나 API 연결 설정이 깨져 Lease 보고가 끊긴 상태입니다. 해당 Worker 노드에 직접 SSH로 들어가 kubelet 서비스와 로그를 복구해야 합니다.'},
- {q:'증상: 새 PVC를 만들었는데 STATUS가 Pending에서 멈춰 있고, StorageClass의 volumeBindingMode가 WaitForFirstConsumer입니다. 원인은?',
+ {tag:'스토리지 10%',q:'증상: 새 PVC를 만들었는데 STATUS가 Pending에서 멈춰 있고, StorageClass의 volumeBindingMode가 WaitForFirstConsumer입니다. 원인은?',
   c:['스토리지 디스크 용량이 부족해 즉시 실패함','정상 동작: 이 PVC를 사용하는 Pod가 노드에 배정될 때까지 볼륨 생성과 바인딩을 의도적으로 대기함','kube-proxy가 중지됨'],
-  a:1,why:'WaitForFirstConsumer 모드에서는 Pod가 어느 가용 영역 노드에 배정될지 정해진 뒤에 볼륨을 만들어 바인딩합니다. PVC를 마운트하는 Pod를 띄워야 Bound로 바뀝니다.'}
+  a:1,why:'WaitForFirstConsumer 모드에서는 Pod가 어느 가용 영역 노드에 배정될지 정해진 뒤에 볼륨을 만들어 바인딩합니다. PVC를 마운트하는 Pod를 띄워야 Bound로 바뀝니다.'},
+ {tag:'아키텍처 25%',q:'Helm으로 설치한 cka-metrics 릴리스를 업그레이드한 뒤 오류가 발생했습니다. 이전 1번 리비전으로 즉시 되돌리는 올바른 명령은?',
+  c:['kubectl -n kube-system rollout undo helm/cka-metrics','helm -n kube-system rollback cka-metrics 1','helm repo update cka-metrics'],
+  a:1,why:'Helm 릴리스 이력과 롤백은 kubectl rollout이 아니라 helm history <릴리스>와 helm rollback <릴리스> <리비전>으로 관리합니다.'},
+ {tag:'아키텍처 25%',q:'base/와 overlay/kustomization.yaml 구조로 작성된 Kustomize 설정을 클러스터에 적용하려 합니다. 올바른 명령은?',
+  c:['kubectl apply -f overlay/kustomization.yaml','kubectl apply -k overlay','kubectl create -f base/'],
+  a:1,why:'Kustomize 디렉터리는 -f가 아니라 -k(kubectl apply -k <디렉터리>)로 적용해야 base와 overlay 패치가 병합되어 반영됩니다.'},
+ {tag:'아키텍처 25%',q:'CRD를 적용해 Established가 되었고 커스텀 리소스(CR)도 생성되었지만 하위 Pod가 전혀 만들어지지 않습니다. 가장 먼저 확인할 대상은?',
+  c:['담당 Operator 컨트롤러 Deployment·Pod 실행 상태와 로그','kube-proxy의 iptables 규칙'],
+  a:0,why:'CRD는 API 스키마만 등록합니다. CR을 감시해 실제 Pod·PVC를 생성하는 주체는 별도로 배포된 Operator 컨트롤러입니다.'},
+ {tag:'아키텍처 25%',q:'kubeadm 클러스터를 v1.31에서 v1.32로 마이너 업그레이드할 때, apt-get install kubeadm 전에 반드시 선행해야 할 작업과 Worker 노드 업그레이드 명령은?',
+  c:['/etc/apt/sources.list.d/kubernetes.list의 pkgs.k8s.io 마이너 버전을 v1.32로 변경 후, Worker는 kubeadm upgrade node 실행','저장소 변경 없이 Worker에서 바로 kubeadm upgrade apply v1.32.0 실행'],
+  a:0,why:'v1.29+는 마이너 버전마다 pkgs.k8s.io 저장소 경로가 다르므로 저장소 파일을 먼저 바꾸어야 하며, upgrade apply는 첫 Control Plane에서만, Worker와 추가 CP는 upgrade node를 실행합니다.'},
+ {tag:'아키텍처 25%',q:'인증서(CSR)를 발급받은 사용자 dev-user가 kubectl get pods 시 403 Forbidden을 받았습니다. 원인과 권한 검증 명령은?',
+  c:['TLS CA 불일치 → openssl x509 확인','신원 인증은 통과했으나 RBAC RoleBinding 권한 부족 → kubectl auth can-i get pods -n <ns> --as=dev-user 확인'],
+  a:1,why:'x509는 TLS 연결 오류, 401은 신원 인증 실패, 403은 인증 후 RBAC 권한 부족입니다. kubectl auth can-i --as로 즉시 권한 여부를 검증합니다.'},
+ {tag:'네트워킹 20%',q:'Gateway API에서 default Namespace의 HTTPRoute가 cka-shop Namespace의 shop-api Service를 참조했는데 ResolvedRefs=False가 떴습니다. 해결에 필요한 객체는?',
+  c:['cka-shop Namespace에 ReferenceGrant 생성','default Namespace에 ClusterIP Service 복제'],
+  a:0,why:'Gateway API는 보안을 위해 교차 Namespace 참조를 기본 차단하므로, 참조되는 대상 Namespace(cka-shop)에 ReferenceGrant를 선언해야 ResolvedRefs=True가 됩니다.'},
+ {tag:'네트워킹 20%',q:'NetworkPolicy의 ingress.from에서 특정 Namespace(env=frontend) 안의 특정 Pod(role=api)만 AND 조건으로 허용하려면 YAML을 어떻게 써야 하나요?',
+  c:['하나의 하이픈(-) 항목 안에 namespaceSelector와 podSelector를 나란히 작성','namespaceSelector와 podSelector 앞에 각각 하이픈(-)을 붙여 두 항목으로 분리'],
+  a:0,why:'한 항목(단일 하이픈) 안에 두 selector를 나란히 적어야 AND 조건이 되며, 하이픈을 분리하면 둘 중 하나만 맞아도 통과하는 OR 조건이 됩니다.'},
+ {tag:'워크로드 15%',q:'autoscaling/v2 HorizontalPodAutoscaler를 생성했는데 TARGETS가 <unknown>/50%에서 바뀌지 않습니다. 가장 유력한 원인과 축소 대기 시간 조절 필드는?',
+  c:['Metrics Server 미설치 또는 Deployment의 resources.requests.cpu 누락 / behavior.scaleDown.stabilizationWindowSeconds','limits.memory 누락 / terminationGracePeriodSeconds'],
+  a:0,why:'HPA CPU 백분율은 현재 사용량을 requests.cpu로 나누어 계산하므로 requests.cpu가 필수이며, 축소 안정화 창은 behavior.scaleDown.stabilizationWindowSeconds로 조정합니다.'},
+ {tag:'워크로드 15%',q:'노드 메모리 압박(MemoryPressure)이 발생했을 때 kubelet이 가장 먼저 퇴거(Evict)시키는 QoS 등급과, 특정 Taint 노드로만 Pod를 묶기 위해 Toleration과 함께 써야 할 설정은?',
+  c:['Guaranteed부터 퇴거 / Toleration만 단독 지정','BestEffort → Burstable → Guaranteed 순으로 퇴거 / nodeAffinity 또는 nodeSelector 함께 지정'],
+  a:1,why:'requests/limits가 없는 BestEffort가 가장 먼저 퇴거됩니다. Toleration은 거부를 면제할 뿐이므로 특정 노드로 묶으려면 nodeAffinity/nodeSelector를 함께 지정해야 합니다.'},
+ {tag:'트러블슈팅 30%',q:'PVC를 삭제했는데 Terminating 상태에서 사라지지 않고 metadata.finalizers에 kubernetes.io/pvc-protection이 남아 있습니다. 가장 안전한 첫 조치는?',
+  c:['해당 PVC를 마운트하고 있는 실행 중 Pod를 찾아 먼저 정리','StorageClass를 삭제'],
+  a:0,why:'kubernetes.io/pvc-protection은 사용 중인 볼륨의 실수 삭제를 막는 보호 장치이므로, 마운트 중인 Pod를 종료하면 안전하게 자동 삭제됩니다.'}
 ];
+let mixedAnswers={};
+function updateMixedScore(){
+ const el=$('mixed-score');if(!el)return;
+ const done=Object.keys(mixedAnswers).length,ok=Object.values(mixedAnswers).filter(Boolean).length;
+ el.textContent='진행 현황: '+done+' / '+mixedDrills.length+' 문항 응답 · 정답 '+ok+'개';
+}
 function openDiagGuide(){
- const drills=mixedDrills.map((m,i)=>'<div class="cka-quiz" data-mixed-idx="'+i+'"><p>실전 판단 '+(i+1)+' · '+esc(m.q)+'</p><div class="cka-quiz-choices">'+
+ mixedAnswers={};
+ const drills=mixedDrills.map((m,i)=>'<div class="cka-quiz" data-mixed-idx="'+i+'"><p><span class="pill">'+esc(m.tag)+'</span> 실전 판단 '+(i+1)+' · '+esc(m.q)+'</p><div class="cka-quiz-choices">'+
   m.c.map((opt,j)=>'<button type="button" data-mixed-quiz="'+i+':'+j+'">'+esc(opt)+'</button>').join('')+
   '</div><div class="cka-quiz-why" hidden></div></div>').join('');
- modal('CKA 트러블슈팅 진단 표',
-  '<p class="source-note">명령 비교, 증상별 원인 표, 혼합 실전 판단 문제를 한곳에 모았습니다.</p>'+
-  diagTablesHtml+'<h3>혼합 트러블슈팅 실전 연습</h3>'+drills);
+ modal('CKA 트러블슈팅 진단 표 · 전 도메인 15문항 모의 점검',
+  '<p class="source-note">명령 비교, 증상별 원인 표, Control Plane 장애 감별표와 CKA 5대 영역 혼합 실전 문제 15문항을 한곳에 모았습니다.</p>'+
+  diagTablesHtml+'<h3>CKA 전 도메인 실전 판단 연습 (15문항)</h3>'+
+  '<div id="mixed-score" class="v3-docs-kw" role="status" aria-live="polite">진행 현황: 0 / '+mixedDrills.length+' 문항 응답 · 정답 0개</div>'+drills);
 }
 function openPrepGuide(){
  modal('실습 준비 · CKA 시험장 치트시트 · 학습 로드맵',
-  '<h3>1. 비전공자 CKA 추천 학습 로드맵 (4단계)</h3>'+
-  '<p class="v3-explanation">처음부터 58개 도식을 다 외우려 하지 말고 아래 4단계 순서대로 진행하면 훨씬 빠르게 감을 잡을 수 있습니다.</p>'+
+  '<h3>1. 비전공자 CKA 추천 학습 로드맵 및 5대 시험 영역</h3>'+
+  '<p class="v3-explanation">최신 CKA(2025–2026)는 트러블슈팅 30%, 아키텍처·설치·구성 25%, 서비스·네트워킹 20%, 워크로드·스케줄링 15%, 스토리지 10% 비중으로 출제됩니다. 아래 순서대로 진행하며 영역별 진도를 점검하세요.</p>'+
   '<div class="related">'+
   '<button type="button" data-go="DEP-01">① 일반 서버→컨테이너 (DEP-01)</button>'+
   '<button type="button" data-go="C1-01">② 전체 구조 (C1-01)</button>'+
   '<button type="button" data-go="C2-01">③ 프로그램 지도 (C2-01)</button>'+
   '<button type="button" data-go="C2-02">④ 제어·노드·네트워크·스토리지 (C2-02~05)</button>'+
   labButton('DYN-03','⑤ 1노드 실습 22개 시작 (DYN-03)')+
-  '<button type="button" data-diag-guide>⑥ 혼합 트러블슈팅 진단 훈련 ↗</button>'+
+  '<button type="button" data-domain-dash>⑥ 5대 시험 영역 진도 보기 ↗</button>'+
+  '<button type="button" data-diag-guide>⑦ 15문항 전 도메인 모의 점검 ↗</button>'+
   '</div>'+
-  '<h3>2. CKA 시험장 시간 단축 치트시트 (YAML 백지 암기 금지)</h3>'+
-  '<p class="v3-explanation">실제 시험에서는 YAML을 처음부터 타이핑하지 않고 명령형 생성(<code>--dry-run=client -o yaml</code>)으로 뼈대를 만든 뒤 필요한 필드만 수정하며, 문제마다 대상 클러스터(<code>use-context</code>)를 가장 먼저 확인합니다.</p>'+
-  codeBlock('# 0. 문제마다 맨 처음 실행: 대상 클러스터 컨텍스트 전환\nkubectl config use-context <문제에_주어진_컨텍스트명>\n\n# 1. 단축 별칭·환경 변수 설정 (시간 대폭 절약)\nalias k=kubectl\nexport do="--dry-run=client -o yaml"\n\n# 2. YAML 뼈대 즉시 생성 후 필요한 필드만 vi/nano로 편집\nk run web --image=nginx:1.27 --port=80 $do > pod.yaml\nk create deploy shop-api --image=nginx:1.27 --replicas=3 $do > deploy.yaml\nk expose deploy shop-api --port=80 --target-port=80 $do > svc.yaml\nk create job check --image=busybox:1.36 $do -- sh -c "echo ok" > job.yaml\n\n# 3. 필드 이름·들여쓰기가 기억 안 날 때 공식 문서 대신 즉시 조회\nk explain pod.spec.containers.securityContext --recursive\nk explain pod.spec.containers.livenessProbe\n\n# 4. 시험 단골 정렬·JSONPath 출력 패턴\nk get pods -A --sort-by=.metadata.creationTimestamp\nk get pv --sort-by=.spec.capacity.storage\nk get nodes -o jsonpath="{range .items[*]}{.metadata.name}{\"\\t\"}{.status.addresses[?(@.type==\"InternalIP\")].address}{\"\\n\"}{end}"\nk get pods -n cka-shop -o custom-columns=NAME:.metadata.name,NODE:.spec.nodeName,IP:.status.podIP\n\n# 5. 노드 장애 복구 시 SSH 전환 습관 (작업 후 반드시 exit로 원래 터미널 복귀)\nssh <노드명> && sudo -i   # 복구 후 exit 두 번으로 복귀') +
+  '<h3>2. CKA 시험장 공식 허용 문서 4곳 & 시간 단축 치트시트</h3>'+
+  '<p class="v3-explanation">시험장 브라우저에서는 <code>kubernetes.io/docs</code>, <code>kubernetes.io/blog</code>, <code>helm.sh/docs</code>, <code>gateway-api.sigs.k8s.io</code> 네 곳만 공식 허용됩니다. YAML을 백지에서 암기하지 말고 명령형 생성과 <code>kubectl explain</code>을 적극 활용하세요.</p>'+
+  codeBlock('# 0. 문제마다 맨 처음 실행: 대상 클러스터 컨텍스트 전환\nkubectl config use-context <문제에_주어진_컨텍스트명>\nkubectl config set-context --current --namespace=<작업_네임스페이스>\n\n# 1. 단축 별칭·환경 변수·vi YAML 들여쓰기 설정\nalias k=kubectl\nexport do="--dry-run=client -o yaml"\nexport now="--force --grace-period=0"\n# ~/.vimrc: set tabstop=2 shiftwidth=2 expandtab\n\n# 2. YAML 뼈대 즉시 생성·수정·불변 Pod 재생성·스케일\nk run web --image=nginx:1.27 --port=80 $do > pod.yaml\nk create deploy shop-api --image=nginx:1.27 --replicas=3 $do > deploy.yaml\nk expose deploy shop-api --port=80 --target-port=80 $do > svc.yaml\nk create job check --image=busybox:1.36 $do -- sh -c "echo ok" > job.yaml\nk replace --force -f pod.yaml      # 단독 Pod 불변 필드 수정 시 즉시 재생성\nk scale deploy/shop-api --replicas=3\nk set image deploy/shop-api web=nginx:1.27-alpine\n\n# 3. 필드 구조·권한·이벤트·리소스·파일 복사 빠른 점검\nk explain pod.spec.containers.securityContext --recursive\nk auth can-i list pods -n cka-shop --as=system:serviceaccount:cka-shop:shop-reader\nk events -n cka-shop --for pod/web\nk top pod -A --sort-by=cpu | head -n 5\nk cp cka-shop/web:/etc/nginx/nginx.conf ./nginx.conf\nk port-forward -n cka-shop svc/shop-api 8080:80\n\n# 4. Helm · Kustomize 1줄 핵심 명령\nhelm upgrade --install <릴리스> <차트> -n <ns> -f values.yaml\nhelm -n <ns> history <릴리스> && helm -n <ns> rollback <릴리스> 1\nkubectl apply -k overlay/\n\n# 5. 시험 단골 정렬·JSONPath 출력 & 노드 SSH 복구 습관\nk get pods -A --sort-by=.metadata.creationTimestamp\nk get pv --sort-by=.spec.capacity.storage\nk get nodes -o jsonpath="{range .items[*]}{.metadata.name}{\"\\t\"}{.status.addresses[?(@.type==\"InternalIP\")].address}{\"\\n\"}{end}"\nk get pods -n cka-shop -o custom-columns=NAME:.metadata.name,NODE:.spec.nodeName,IP:.status.podIP\nssh <노드명> && sudo -i   # 복구 후 exit 두 번으로 원래 터미널 복귀') +
   '<h3>3. 로컬 연습용 클러스터 만들기 (1노드 실습용)</h3>'+
   '<p class="v3-explanation">사이드바의 <code>1노드</code> 표시 실습(22개)은 내 PC의 kind 또는 minikube로 바로 연습할 수 있습니다. <code>멀티노드</code>·<code>VM·SSH</code> 실습(6개)은 다중 노드 kind나 별도 Linux VM이 필요하지만, 핵심 장애 복구는 브라우저 모의 실습으로도 연습할 수 있습니다.</p>'+
   codeBlock('# kind 설치 후 단일 노드 클러스터 생성 예시\nkind create cluster --name cka-lab\nkubectl get nodes\n# 실습용 2개 이상 워커 노드가 필요할 때: kind-config.yaml에 worker 2대 정의') +
@@ -172,6 +242,8 @@ document.addEventListener('click',event=>{
  if(diag){openDiagGuide();return;}
  const prep=event.target.closest('button[data-prep-guide]');
  if(prep){openPrepGuide();return;}
+ const domBtn=event.target.closest('button[data-domain-dash]');
+ if(domBtn){openDomainDashboard();return;}
  const sbtn=event.target.closest('button[data-cka-sim]');
  if(sbtn){
   const id=sbtn.dataset.ckaSim,sim=labByView[id]?.sim;if(!sim)return;
@@ -212,6 +284,8 @@ document.addEventListener('click',event=>{
   const why=box.querySelector('.cka-quiz-why');
   why.hidden=false;
   why.innerHTML='<b>'+(+idx===m.a?'정답입니다. ':'다시 생각해 보세요. ')+'</b>'+esc(m.why);
+  mixedAnswers[mi]=(+idx===m.a);
+  updateMixedScore();
   return;
  }
  const ccbtn=event.target.closest('button[data-concept-check]');
@@ -413,7 +487,19 @@ const termDefs=[
  ['SecurityContext','Pod나 컨테이너의 실행 사용자(runAsUser), 비루트 강제(runAsNonRoot), 읽기 전용 루트 FS, Linux 권한(capabilities)을 제한하는 보안 설정입니다.'],
  ['ResourceQuota','특정 Namespace 안에서 만들 수 있는 총 Pod 개수와 CPU·메모리 Request/Limit 합계 상한을 강제하는 객체입니다.'],
  ['LimitRange','Namespace 안의 컨테이너에 resources를 생략했을 때 기본 Request/Limit을 자동 주입하고 최소·최대 범위를 제한하는 객체입니다.'],
- ['PriorityClass','노드 자원이 부족할 때 중요한 Pod를 먼저 배치하고 낮은 우선순위 Pod를 선점(Preemption)할 수 있게 우선순위 숫자를 부여하는 클러스터 범위 객체입니다.']
+ ['PriorityClass','노드 자원이 부족할 때 중요한 Pod를 먼저 배치하고 낮은 우선순위 Pod를 선점(Preemption)할 수 있게 우선순위 숫자를 부여하는 클러스터 범위 객체입니다.'],
+ ['QoS','Quality of Service의 약자로, Pod의 Request/Limit 설정에 따라 Guaranteed·Burstable·BestEffort 3등급을 부여해 노드 메모리 압박 시 퇴거 순서를 결정합니다.'],
+ ['nftables','Linux 커널의 차세대 패킷 필터 프레임워크입니다. 최신 쿠버네티스(v1.31+)의 kube-proxy가 기존 iptables의 성능 한계를 보완하기 위해 지원하는 전달 모드입니다.'],
+ ['IPVS','Linux 커널 기반 L4 로드밸런싱 모듈로, 대규모 Service 환경에서 kube-proxy가 해시 테이블 기반으로 빠르게 트래픽을 분산할 때 선택하는 모드입니다.'],
+ ['ndots','/etc/resolv.conf의 옵션(기본 ndots:5)입니다. 조회할 도메인 이름에 점(.)이 5개 미만이면 외부 DNS보다 먼저 클러스터 search 도메인을 붙여 조회합니다.'],
+ ['Pod Security Admission','PSA로 줄여 부릅니다. Namespace 라벨(pod-security.kubernetes.io/enforce=restricted 등)만으로 비보안 Pod 생성을 차단하는 내장 Admission 컨트롤러입니다.'],
+ ['seccompProfile','컨테이너 프로세스가 Linux 커널에 호출할 수 있는 시스템 콜(syscall)을 제한하는 보안 프로필입니다. Restricted 표준에서는 RuntimeDefault가 요구됩니다.'],
+ ['RWOP','ReadWriteOncePod 접근 모드입니다. RWO(단일 노드 내 다중 Pod 허용)보다 더 엄격하게 클러스터 전체에서 단 하나의 Pod만 독점 읽기·쓰기 마운트할 수 있습니다.'],
+ ['VolumeSnapshot','CSI 드라이버를 통해 실행 중인 PVC의 특정 시점 데이터 사본을 만드는 API 객체입니다. 새 PVC의 dataSource로 지정해 복제·복원할 수 있습니다.'],
+ ['ReferenceGrant','Gateway API에서 다른 Namespace에 있는 Service나 TLS Secret을 안전하게 참조할 수 있도록 대상 Namespace에 명시하는 허용 객체입니다.'],
+ ['SystemdCgroup','containerd가 cgroup을 관리할 때 호스트의 systemd와 같은 드라이버를 쓰도록 맞추는 설정(/etc/containerd/config.toml)입니다. kubeadm 클러스터 안정성의 필수 항목입니다.'],
+ ['pkgs.k8s.io','쿠버네티스 공식 패키지 저장소입니다. v1.29 이후 마이너 버전마다 경로(/stable:/v1.XX/deb/)가 분리되어 업그레이드 시 저장소 파일을 먼저 바꿔야 합니다.'],
+ ['etcdutl','etcd 스냅샷 파일(.db)의 상태 확인(snapshot status)과 오프라인 복원(snapshot restore)을 수행하는 전용 유틸리티입니다. 인증서·엔드포인트 없이 로컬 파일로 동작합니다.']
 ];
 function matchTerm(text,k){
  if(/^[a-z0-9./-]+$/i.test(k)){
@@ -509,6 +595,87 @@ const viewFaqs={
  'AUX-26':[
   ['Control Plane과 Worker 노드의 kubeadm 업그레이드 명령은 무엇이 다른가요?','첫 Control Plane에서는 kubeadm upgrade plan으로 점검한 뒤 kubeadm upgrade apply v1.xx.y를 실행하고, 추가 Control Plane과 모든 Worker 노드에서는 kubeadm upgrade node를 실행합니다.','find','AUX-26|AUX-26_n2','Control Plane 절차'],
   ['패키지 업그레이드 후 꼭 잊지 말아야 할 두 가지 마무리 단계는?','① 각 노드에서 kubelet 교체 직후 sudo systemctl daemon-reload && sudo systemctl restart kubelet을 실행해야 새 버전이 반영되고, ② Control Plane에서 kubectl uncordon <노드>를 실행해야 다시 Pod가 배정됩니다.','find','AUX-26|AUX-26_n3','Worker Drain 절차']
+ ],
+ 'DEP-01':[
+  ['일반 Linux 서버의 프로세스·포트·디스크는 쿠버네티스에서 각각 무엇에 대응하나요?','앱 프로세스는 Pod 안의 컨테이너, 서버 IP:포트 연결은 Service(ClusterIP/NodePort), 로컬 디스크는 PersistentVolume(PV/PVC), systemd 자동 재시작은 kubelet과 Deployment/ReplicaSet으로 대응됩니다.','go','DEP-02','컨테이너 단계 보기']
+ ],
+ 'DEP-02':[
+  ['docker, ctr, crictl은 각각 무엇이 다른가요?','docker는 개발자 친화적 CLI, ctr은 containerd 내부 저수준 CLI이며, CKA 시험장 쿠버네티스 노드에서 컨테이너 상태를 진단할 때는 CRI 표준 도구인 crictl(crictl ps, crictl logs)을 사용합니다.','go','C2-03','노드 실행 계층 보기']
+ ],
+ 'DEP-03':[
+  ['1노드 클러스터에서 Control Plane에 일반 Pod가 안 뜨면 어떻게 하나요?','기본 Control Plane Taint(node-role.kubernetes.io/control-plane:NoSchedule) 때문입니다. 연습용 1노드에서는 kubectl taint nodes --all node-role.kubernetes.io/control-plane- 명령으로 제거합니다.','go','AUX-20','Taint·Toleration 보기']
+ ],
+ 'AUX-01':[
+  ['YAML에서 apiVersion과 필드 이름이 시험 중에 기억나지 않으면 어떻게 하나요?','kubectl api-resources로 정확한 API 그룹과 축약어를 확인하고, kubectl explain <리소스>.<필드> --recursive로 공식 문서 검색 없이 터미널에서 즉시 스키마를 조회할 수 있습니다.','go','DYN-03','첫 배포 실습 보기']
+ ],
+ 'AUX-03':[
+  ['Deployment의 spec.selector.matchLabels는 생성 후 수정할 수 있나요?','아니요, Deployment의 selector는 생성 후 바꿀 수 없는 불변 필드입니다. selector를 변경해야 하면 기존 Deployment를 삭제 후 다시 생성하거나 kubectl replace --force를 사용해야 합니다.','go','DYN-13','Rolling Update 보기']
+ ],
+ 'DYN-03':[
+  ['단독 Pod YAML의 command를 고쳐 kubectl apply했는데 오류가 나면 어떻게 하나요?','실행 중인 Pod의 command·ports·volumes 등은 수정 불가(immutable) 필드입니다. kubectl replace --force -f pod.yaml로 삭제 후 즉시 재생성해야 합니다.','go','AUX-01','API 객체 구조 보기']
+ ],
+ 'DYN-04':[
+  ['Deployment를 만들었는데 Pod가 0개이고 아예 생성되지 않을 때 어디를 보나요?','kubectl describe deploy로 ReplicaSet 이름을 확인한 뒤 kubectl describe rs <RS명>의 Events를 확인하세요. ResourceQuota 초과, 없는 ServiceAccount 참조, Admission 정책 거부가 주로 찍힙니다.','go','AUX-18','ResourceQuota 보기']
+ ],
+ 'AUX-06':[
+  ['컨테이너 Exit Code 0, 1, 127, 137, 143은 각각 무엇을 뜻하나요?','0은 정상 완료, 1은 앱 내부 오류, 127은 실행 명령 파일 없음(오타), 137(128+9)은 SIGKILL(주로 메모리 limit 초과 OOMKilled), 143(128+15)은 SIGTERM 정상 종료 신호를 뜻합니다.','go','AUX-18','OOMKilled 실습 보기']
+ ],
+ 'AUX-16':[
+  ['일반 initContainer와 네이티브 Sidecar(restartPolicy: Always)는 어떻게 다른가요?','일반 initContainer는 앱 시작 전 1회 실행 후 종료되어야 다음 단계로 넘어가지만, initContainers에 restartPolicy: Always를 주면 앱과 동시에 계속 살아 있으며 Job이 끝날 때 자동으로 함께 종료됩니다.','find','AUX-16|AUX-16_n3','Sidecar 보기']
+ ],
+ 'AUX-15':[
+  ['Deployment, StatefulSet, DaemonSet, Job은 어떤 기준으로 고르나요?','웹·API 같은 교체 가능한 무상태 앱은 Deployment, 고정 이름(db-0)·전용 PVC가 필요한 DB는 StatefulSet, 모든 노드에 1개씩 띄우는 로그·네트워크 에이전트는 DaemonSet, 1회 완료 배치는 Job을 선택합니다.','find','AUX-15|AUX-15_n2','StatefulSet 보기']
+ ],
+ 'AUX-17':[
+  ['ConfigMap을 볼륨으로 마운트했는데 값을 고쳐도 컨테이너 안 파일이 안 바뀌는 경우는?','volumeMounts에 subPath를 사용해 단일 파일만 마운트한 경우에는 kubelet이 파일 변경을 자동 갱신하지 않습니다. 자동 갱신이 필요하면 subPath 없이 디렉터리 전체를 마운트하거나 Pod를 재시작해야 합니다.','find','AUX-17|AUX-17_n1','ConfigMap 보기']
+ ],
+ 'AUX-18':[
+  ['QoS 3등급(Guaranteed·Burstable·BestEffort)은 어떻게 갈리고 퇴거 순서는 무엇인가요?','모든 컨테이너의 CPU·메모리 request와 limit이 같으면 Guaranteed, 하나라도 설정되어 있으면 Burstable, 전혀 없으면 BestEffort입니다. 노드 메모리 부족 시 BestEffort → Burstable → Guaranteed 순으로 먼저 퇴거됩니다.','find','AUX-18|AUX-18_n3','QoS class 보기']
+ ],
+ 'AUX-20':[
+  ['Taint의 NoSchedule, PreferNoSchedule, NoExecute는 어떻게 다른가요?','NoSchedule은 새 Pod 진입만 차단(기존 실행 Pod 유지), PreferNoSchedule은 가급적 피하는 연성 제한, NoExecute는 새 Pod 차단뿐 아니라 허용 조건(Toleration) 없는 기존 실행 Pod까지 즉시(또는 tolerationSeconds 후) 퇴거시킵니다.','find','AUX-20|AUX-20_n3','Taint / Toleration']
+ ],
+ 'AUX-04':[
+  ['Selector가 없는 Service는 언제 사용하나요?','클러스터 외부의 고정 IP DB나 레거시 서버를 클러스터 내부 Service 이름으로 추상화할 때 spec.selector 없이 Service를 만들고 같은 이름의 EndpointSlice를 수동으로 연결합니다.','find','AUX-04|AUX-04_es','EndpointSlice 보기']
+ ],
+ 'DYN-07':[
+  ['startupProbe, readinessProbe, livenessProbe를 함께 쓸 때 실행 순서는?','Pod가 시작되면 먼저 startupProbe가 성공할 때까지 readinessProbe와 livenessProbe가 대기합니다. startupProbe가 한 번 성공하면 종료되고, 이후 readiness(트래픽 허용)와 liveness(재시작 판단)가 주기적으로 동작합니다.','go','AUX-05','Pod Phase 보기']
+ ],
+ 'DYN-08':[
+  ['/etc/resolv.conf의 options ndots:5는 무슨 뜻인가요?','조회할 도메인에 점(.)이 5개 미만이면 외부 DNS로 바로 보내지 않고 search 목록(예: cka-shop.svc.cluster.local)을 먼저 붙여 질의한다는 설정입니다. 덕분에 짧은 이름 shop-api가 동작합니다.','go','C2-04','네트워크 구조 보기']
+ ],
+ 'AUX-19':[
+  ['ClusterIP, NodePort, LoadBalancer, ExternalName, Headless는 언제 쓰나요?','내부 통신은 ClusterIP, 노드 포트로 외부 노출은 NodePort(30000~32767), 클라우드 외부 LB 자동 연동은 LoadBalancer, 외부 도메인 CNAME 별칭은 ExternalName, 개별 Pod IP 직접 조회(StatefulSet)는 Headless(clusterIP: None)를 씁니다.','find','AUX-19|AUX-19_n2','Service 유형 보기']
+ ],
+ 'AUX-07':[
+  ['PVC에서 storageClassName을 생략하는 것과 빈 문자열("")로 적는 것은 어떻게 다른가요?','필드를 생략하면 클러스터의 기본(default) StorageClass로 동적 프로비저닝을 시도하지만, storageClassName: ""으로 명시하면 동적 생성을 끄고 storageClassName이 비어 있는 정적 PV만 찾습니다.','find','AUX-07|AUX-07_sc','StorageClass 보기']
+ ],
+ 'AUX-21':[
+  ['Retain 정책 PV가 Released 상태에 멈춰 새 PVC에 안 붙을 때 어떻게 재사용하나요?','기존 PVC와의 연결 흔적인 spec.claimRef가 남아 있기 때문입니다. 데이터 안전을 확인한 뒤 kubectl patch pv <이름> --type=json -p \'[{"op":"remove","path":"/spec/claimRef"}]\'로 지우면 Available로 바뀌어 재바인딩됩니다.','find','AUX-21|AUX-21_n3','PV 보기']
+ ],
+ 'AUX-08':[
+  ['Role YAML에서 Pod·Service 같은 기본 리소스의 apiGroups를 비워 두는 이유는?','Pod·Service·Secret·ConfigMap·Node는 코어 API 그룹(v1) 소속이므로 apiGroups: [""]로 적어야 합니다. 반면 Deployment·DaemonSet은 ["apps"], NetworkPolicy·Ingress는 ["networking.k8s.io"]를 적습니다.','find','AUX-08|AUX-08_role','Role 보기']
+ ],
+ 'DYN-20':[
+  ['etcd 스냅샷 복원 후 etcd.yaml에서 --data-dir과 hostPath.path 중 무엇을 바꿔야 하나요?','volumes[name=etcd-data].hostPath.path만 새 복구 경로(/var/lib/etcd-restored)로 바꾸고, 컨테이너 내부 mountPath와 --data-dir은 /var/lib/etcd 그대로 두는 것이 가장 안전합니다. 두 곳을 엇갈리게 고치면 etcd가 빈 디렉터리를 읽습니다.','go','AUX-11','etcd 과반수 보기']
+ ],
+ 'DYN-18':[
+  ['kubectl drain에서 --force 옵션은 언제 조심해야 하나요?','Deployment·ReplicaSet 같은 컨트롤러 소속이 아닌 단독(bare) Pod 때문에 drain이 거부될 때 --force를 주면 그 Pod가 다른 노드로 옮겨지지 않고 영구 삭제됩니다.','go','AUX-26','클러스터 업그레이드 보기']
+ ],
+ 'C2-07':[
+  ['CKA 시험에서 Helm과 Kustomize는 어떤 명령이 주로 나오나요?','Helm은 repo add/update, show values, template, upgrade --install (-f/--set), history, rollback, uninstall이 핵심이고, Kustomize는 base/overlay 구조에서 kubectl kustomize 미리 보기와 kubectl apply -k 적용이 핵심입니다.','go','AUX-28','HPA 확장 보기']
+ ],
+ 'AUX-28':[
+  ['HPA와 VPA를 같은 Deployment의 CPU 지표에 동시에 적용해도 되나요?','아니요, HPA는 Pod 개수를 조절하고 VPA는 Pod의 CPU/메모리 requests를 바꾸므로 같은 메트릭에 동시에 걸면 서로 목표를 흔드는 충돌이 발생합니다. HPA는 CPU/메모리, VPA는 권고 모드(Off)나 다른 지표로 분리합니다.','go','DYN-17','HPA 동작 흐름 보기']
+ ],
+ 'AUX-29':[
+  ['CRD를 삭제(kubectl delete crd)하면 이미 만들어진 커스텀 리소스(CR)는 어떻게 되나요?','해당 CRD에 속한 모든 커스텀 리소스(CR)와 함께 삭제(가비지 컬렉션)됩니다. 따라서 운영 환경에서 CRD 삭제는 극도로 주의해야 합니다.','find','AUX-29|AUX-29_n1','CRD 보기']
+ ],
+ 'DYN-19':[
+  ['Pod 종료 시 왜 preStop에 sleep 5를 넣는 패턴을 자주 쓰나요?','kubelet의 SIGTERM 전송과 EndpointSlice·kube-proxy의 트래픽 제외가 비동기 병렬로 일어나기 때문입니다. preStop에서 몇 초 대기하면 모든 노드의 커널 규칙에서 빠진 뒤 앱이 종료되어 502 오류를 막을 수 있습니다.','go','DYN-07','Readiness 흐름 보기']
+ ],
+ 'AUX-24':[
+  ['PVC 삭제 시 kubernetes.io/pvc-protection finalizer는 강제로 지워야 하나요?','아닙니다. 이 finalizer는 실행 중인 Pod가 그 PVC를 아직 마운트하고 있다는 보호 신호입니다. 먼저 해당 PVC를 사용하는 Pod를 찾아 종료·삭제하면 finalizer가 자동으로 풀리며 안전하게 삭제됩니다.','find','AUX-24|AUX-24_n4','Finalizer 보기']
  ]
 };
 const docsKeywords={
@@ -604,8 +771,9 @@ const conceptChecks={
  'DYN-19':{q:'CKA 시험장에서 테스트용 Pod를 30초 기다리지 않고 즉시 지울 때 쓰는 명령과 운영 주의점은?',c:['kubectl delete pod <이름> --force --grace-period=0으로 즉시 지울 수 있으나, 운영 앱에서는 preStop·정상 종료가 생략되어 연결이 끊길 수 있습니다.','--force를 쓰면 항상 preStop까지 모두 기다린 뒤 안전하게 종료됩니다.'],a:0,why:'시험장 시간 단축에는 유용하지만, 운영 서비스에서는 preStop과 terminationGracePeriodSeconds 유예 시간을 지켜야 무중단 종료가 보장됩니다.'}
 };
 function docsKwBox(id){
- const kw=docsKeywords[id];
- return kw?'<div class="v3-docs-kw"><b>시험장 공식 문서 검색어 (kubernetes.io/docs)</b><code>'+esc(kw)+'</code></div>':'';
+ const kw=docsKeywords[id];if(!kw)return '';
+ const site=id==='C2-07'?'kubernetes.io/docs · helm.sh/docs':id==='C3-13'?'gateway-api.sigs.k8s.io · kubernetes.io/docs':'kubernetes.io/docs';
+ return '<div class="v3-docs-kw"><b>시험장 허용 공식 문서 검색어 ('+site+')</b><code>'+esc(kw)+'</code></div>';
 }
 function conceptCheckBox(id){
  const ck=conceptChecks[id];if(!ck)return '';
@@ -624,7 +792,7 @@ function seqPager(id){
  const prev=idx>0?M.order[idx-1]:null,next=idx<M.order.length-1?M.order[idx+1]:null;
  return '<nav class="v3-pager" aria-label="순차 학습 이동"><div class="v3-pager-pos">순차 학습 · '+(idx+1)+' / '+M.order.length+' · '+esc(V[id].part)+' (단축키: [ 이전 / ] 다음)</div><div class="v3-pager-btns">'+
   (prev?'<button type="button" data-seq-go="'+prev+'">← 이전 · '+esc(titleFor(prev))+'</button>':'')+
-  (next?'<button type="button" class="primary" data-seq-go="'+next+'">다음 ('+(idx+2)+'/'+M.order.length+') · '+esc(titleFor(next))+' →</button>':'<button type="button" class="primary" data-diag-guide>58페이지 완주! CKA 혼합 트러블슈팅 진단 훈련 ↗</button>')+
+  (next?'<button type="button" class="primary" data-seq-go="'+next+'">다음 ('+(idx+2)+'/'+M.order.length+') · '+esc(titleFor(next))+' →</button>':'<button type="button" class="primary" data-diag-guide>58페이지 완주! CKA 전 도메인 15문항 모의 점검 ↗</button><button type="button" data-domain-dash>5대 시험 영역별 진도 확인 ↗</button>')+
   '</div></nav>';
 }
 function overview(v){let s=chapterSections(v),h='<p class="v3-explanation">'+esc(s.intro.trim()||v.summary)+'</p>';for(const [k,t] of Object.entries(s))if(k!=='intro')h+='<h3>'+esc(k)+'</h3>'+md(t);if(v.typ==='sequence')h+='<button type="button" class="primary" data-start-steps>1단계부터 단계별 동작 해설 보기 ('+v.steps.length+'단계) ▶</button>';if(v.id==='DEP-01'||v.id==='C1-01')h+='<button type="button" class="diag-inline-btn" data-prep-guide>비전공자 학습 로드맵 · CKA 시험 치트시트 ↗</button>';if(['AUX-04','AUX-27','DYN-08','DYN-12','DYN-15','DYN-16','DYN-20'].includes(v.id))h+='<button type="button" class="diag-inline-btn" data-diag-guide>트러블슈팅 진단 표 보기 ↗</button>';return h+docsKwBox(v.id)+conceptCheckBox(v.id)+faqPanel(v.id)+terms(v.chapter);}
@@ -752,8 +920,8 @@ renderDiagram=function(){
  try{B.diagram()}finally{view.svg=old}
  if(view.typ==='graph'&&!view.contextLayout)localizeGraph();else if(view.typ==='sequence'&&!view.contextLayout)localizeSequence();
  const svg=world.querySelector('svg');svg.querySelectorAll('[data-deploy]').forEach(g=>{let [i,j,k]=g.dataset.deploy.split(':'),row=view.layout[+i];g.setAttribute('aria-label',row[0]+' · '+(k?eName(k):+j<0?'노드':row[1][+j]));});
- // Keep the full graph available; don't shrink text below a practical starting scale.
- if(pos.z<.86&&!view.contextLayout){pos.z=.86;pos.x=Math.max(12,(canvas.clientWidth-size.w*pos.z)/2);pos.y=Math.max(16,(canvas.clientHeight-size.h*pos.z)/2);transform();}
+ // Keep the full graph available; don't shrink text below a practical starting scale on desktop.
+ if(innerWidth>720&&pos.z<.86&&!view.contextLayout){pos.z=.86;pos.x=Math.max(12,(canvas.clientWidth-size.w*pos.z)/2);pos.y=Math.max(16,(canvas.clientHeight-size.h*pos.z)/2);transform();}
  $('legend').textContent=view.typ==='graph'?'실선: 동작·통신　점선: 관측·설정·논리·의존　선 선택: 상세 의미':view.typ==='sequence'?'번호 순서: 대표적인 인과관계 (실제는 비동기)':'노드와 내부 항목을 선택해 실행 위치 확인';
 };
 let navIndex=0,navMax=0;
@@ -765,6 +933,8 @@ renderHeader=function(){
  $('subtitle').textContent='';$('subtitle').hidden=true;
  document.querySelector('.layerbar').hidden=false;$('layers').hidden=!view.id.startsWith('DEP');
  if(view.id.startsWith('DEP')){$('layers').innerHTML=[['DEP-01','일반 서버'],['DEP-02','컨테이너'],['DEP-03','1노드'],['DEP-09','8노드 HA'],['DEP-13','NodePort 진입']].map(([id,t])=>'<button type="button" data-go="'+id+'" '+(id===view.id?'aria-current="page"':'')+'>'+t+'</button>').join('');}
+ const mcta=$('mobile-read-cta');
+ if(mcta){mcta.textContent='해설 읽기'+(seqIdx>=0?' ('+(seqIdx+1)+'/'+M.order.length+')':'')+' ↑';}
  syncHistoryButtons();
 };
 const stateRows={
@@ -797,7 +967,7 @@ function renderState(){
 const baseSetStep=B.step;
 results=function(q){
  let s=q.toLowerCase().trim();if(!s){$('results').innerHTML='<h3>추천 시작점</h3><button class="result" data-cka="DYN-03"><b>CKA 첫 실습 시작</b><small>DYN-03 · 첫 배포부터 순서대로 실습하기</small></button><button class="result" data-prep-guide><b>실습 준비 · CKA 시험장 치트시트 · 학습 로드맵</b><small>4단계 로드맵, --dry-run/explain 치트시트, kind 클러스터, 정리 범위 안내</small></button><button class="result" data-diag-guide><b>CKA 트러블슈팅 진단 표</b><small>증상별 원인 좁히기 (DNS·Service·PVC·노드)</small></button>'+['DEP-01','C1-01','C2-01','AUX-03','DEP-09'].map(id=>'<button class="result" data-go="'+id+'">'+id+' · '+esc(V[id].title)+'</button>').join('');return;}
- const aliases={파드:'pod',포드:'pod',스케줄러:'scheduler',컨트롤러:'controller',노드:'node',서비스:'service',컨테이너:'container',볼륨:'volume',디플로이먼트:'deployment',네임스페이스:'namespace',쿠버네티스:'kubernetes',이티씨디:'etcd',인증서:'인증서',권한:'rbac',백업:'snapshot',스냅샷:'snapshot',복구:'restore',업그레이드:'upgrade',포트:'포트',로그:'logs',방화벽:'networkpolicy',자동확장:'hpa',용량:'pvc',스케줄링:'taint',종료:'oomkilled',리소스:'request',접속:'service',도메인:'dns',스왑:'swap',스테이트풀셋:'statefulset',정리:'cleanup',칼리코:'calico',펠릭스:'felix',큐브프록시:'kube-proxy',게이트웨이:'gateway',스토리지:'csi',네트워크플러그인:'cni',프로브:'probe',시큐리티:'securitycontext',보안컨텍스트:'securitycontext',쿼터:'resourcequota',리밋레인지:'limitrange',우선순위:'priorityclass',치트시트:'준비',로드맵:'준비'};
+ const aliases={파드:'pod',포드:'pod',스케줄러:'scheduler',컨트롤러:'controller',노드:'node',서비스:'service',컨테이너:'container',볼륨:'volume',디플로이먼트:'deployment',네임스페이스:'namespace',쿠버네티스:'kubernetes',이티씨디:'etcd',인증서:'인증서',권한:'rbac',백업:'snapshot',스냅샷:'snapshot',복구:'restore',업그레이드:'upgrade',포트:'포트',로그:'logs',방화벽:'networkpolicy',자동확장:'hpa',용량:'pvc',스케줄링:'taint',종료:'oomkilled',리소스:'request',접속:'service',도메인:'dns',스왑:'swap',스테이트풀셋:'statefulset',정리:'cleanup',칼리코:'calico',펠릭스:'felix',큐브프록시:'kube-proxy',게이트웨이:'gateway',스토리지:'csi',네트워크플러그인:'cni',프로브:'probe',시큐리티:'securitycontext',보안컨텍스트:'securitycontext',쿼터:'resourcequota',리밋레인지:'limitrange',우선순위:'priorityclass',치트시트:'준비',로드맵:'준비',엔닷:'ndots',보안등급:'pod security admission',롤백:'helm',컨텍스트:'kubeconfig',레퍼런스그랜트:'referencegrant',확장:'hpa'};
  s=aliases[s]||s;let result=[];
  if(['준비','클러스터','kind','minikube','cleanup','정리','셸','리눅스','치트시트','로드맵','use-context','explain'].some(k=>k.includes(s)||s.includes(k))){
   result.push({score:78,html:'<button class="result" data-prep-guide><b>실습 준비 · CKA 시험장 치트시트 · 학습 로드맵</b><small>4단계 로드맵, --dry-run/explain 치트시트, kind 클러스터, 정리 범위 안내</small></button>'});
@@ -896,7 +1066,12 @@ $('fault')?.remove();
 const sw=$('sidebar').querySelector('.switch');
 if(sw){const fl=document.createElement('div');fl.className='cka-filter';fl.setAttribute('role','group');fl.setAttribute('aria-label','목록 필터');fl.innerHTML='<button type="button" data-nav-filter="all" class="active" aria-pressed="true">전체</button><button type="button" data-nav-filter="cka" aria-pressed="false">CKA 실습</button><button type="button" data-nav-filter="local" aria-pressed="false">1노드만</button>';sw.after(fl);}
 const sf=$('sidebar').querySelector('.side-footer span');
-if(sf){const rb=document.createElement('button');rb.id='cka-reset';rb.type='button';rb.title='CKA 실습 완료 기록 초기화';rb.textContent='실습 초기화';rb.onclick=()=>{completedLabs.clear();save('cka-completed',[]);renderNav();renderDetail();setStatus('CKA 실습 완료 기록을 초기화했습니다.');};sf.replaceWith(rb);}
+if(sf){
+ const db=document.createElement('button');db.id='cka-domains';db.type='button';db.title='CKA 5대 시험 영역별 진도';db.textContent='시험 진도';db.onclick=openDomainDashboard;
+ const rb=document.createElement('button');rb.id='cka-reset';rb.type='button';rb.title='CKA 실습 완료 기록 초기화';rb.textContent='실습 초기화';rb.onclick=()=>{completedLabs.clear();save('cka-completed',[]);renderNav();renderDetail();setStatus('CKA 실습 완료 기록을 초기화했습니다.');};
+ sf.replaceWith(db,rb);
+}
+const mctaBtn=document.createElement('button');mctaBtn.id='mobile-read-cta';mctaBtn.type='button';mctaBtn.className='mobile-read-cta';mctaBtn.textContent='해설 읽기 (1/58) ↑';mctaBtn.onclick=()=>{shell.classList.remove('hide-detail','maximized');shell.classList.add('hide-side');syncPanelAria?.();$('detail-content').scrollTop=0;};canvas.append(mctaBtn);
 $('help').onclick=()=>modal('지도 사용법','<p>휠·핀치로 확대, 드래그로 이동합니다. 항목이나 연결선을 선택하면 해설이 열립니다. + 표시 항목을 더블클릭하거나 연속 확대하면 내부 구조를 탐색합니다.</p><p>키보드 <code>[</code>(이전 페이지) · <code>]</code>(다음 페이지)로 58개 학습 순서를 책처럼 넘길 수 있습니다. 동작 도식은 재생 컨트롤이나 단계 클릭으로 확인합니다.</p>');
 document.addEventListener('keydown',e=>{
  if($('modal').open||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||e.metaKey||e.ctrlKey)return;

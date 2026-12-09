@@ -7,6 +7,17 @@ e=json.loads((root/"content/elements-v3.json").read_text())["records"]
 r=json.loads((root/"content/relationships.json").read_text())["records"]
 cka=json.loads((root/"content/cka.json").read_text())
 assert len(m["views"])==93 and len(e)==293 and set(e)==set(m["elements"])
+assert len(cka)==28 and all(l.get("quiz") and l.get("sim") for l in cka)
+cka_map={l["view"]:l for l in cka}
+assert "history cka-metrics" in cka_map["C2-07"]["commands"] and "history metrics-server" not in cka_map["C2-07"]["commands"]
+assert "requests:" in cka_map["DYN-03"]["files"]["shop.yaml"] and "cpu:" in cka_map["DYN-03"]["files"]["shop.yaml"]
+assert "seccompProfile" in cka_map["AUX-16"]["files"]["security-pod.yaml"] and "--target=app -- cat /work/msg.txt" not in cka_map["AUX-16"]["commands"]
+assert "kubernetes.list" in cka_map["AUX-26"]["commands"] and "kubeadm certs renew all" in cka_map["AUX-26"]["commands"]
+assert "autoscaling/v2" in cka_map["AUX-28"]["files"]["hpa-v2.yaml"] and "stabilizationWindowSeconds" in cka_map["AUX-28"]["files"]["hpa-v2.yaml"]
+assert "kubernetes.io/docs" in cka_map["AUX-29"]["docs"] and "crd-demo.yaml" in cka_map["AUX-29"]["files"]
+assert "ds.yaml" in cka_map["AUX-15"]["files"] and "nodeAffinity" in cka_map["AUX-20"]["files"]["sched-pod.yaml"]
+assert "gateway-tls-canary.yaml" in cka_map["C3-13"]["files"] and "policy-advanced.yaml" in cka_map["AUX-22"]["files"]
+assert "Customer → DNS → Web entry point" not in next(v for v in m["views"] if v["id"]=="DEP-01")["svg"]
 assert [m["order"].index(l["view"]) for l in cka] == sorted(m["order"].index(l["view"]) for l in cka)
 assert all(len(x["explanation"])>=45 for vid in m["order"] for x in r.get(vid, []))
 assert len(m["order"])==58 and len(m["archivedViews"])==35 and {"SL-01","AUX-13","C1-02","DEP-14","AUX-30","C3-02","C3-08","AUX-10","AUX-25","DEP-10"} <= set(m["archivedViews"])
@@ -279,7 +290,9 @@ with sync_playwright() as p:
     page.locator("[data-cka-sim='DYN-15']").click()
     assert "active (running)" in page.locator(".cka-sim-out").inner_text()
     page.locator("#diag-open").click()
-    assert page.locator("#modal [data-mixed-idx]").count()==5
+    assert page.locator("#modal [data-mixed-idx]").count()==15
+    page.locator("[data-mixed-quiz='5:1']").click()
+    assert "1 / 15" in page.locator("#mixed-score").inner_text() and "정답 1개" in page.locator("#mixed-score").inner_text()
     page.locator("#modal-close").click()
     page.evaluate("go('AUX-15')")
     assert "무상태 복제" in page.locator("#world [data-node=AUX-15_n1]").text_content()
@@ -319,6 +332,7 @@ with sync_playwright() as p:
         if (selected !== null) issues.push(vid + ':selected-not-null');
         if (!dc.querySelector('.v3-docs-kw')) issues.push(vid + ':missing-docs-kw');
         if (!dc.querySelector('.cka-lab') && !dc.querySelector('.v3-check')) issues.push(vid + ':missing-lab-or-check');
+        if (!dc.querySelector('h3') || !dc.textContent.includes('이어서 볼 구조')) issues.push(vid + ':missing-related');
         if (V[vid].typ === 'deployment') {
           for (const g of world.querySelectorAll('[data-deploy]')) {
             select({type:'deploy', key: g.dataset.deploy}, false);
@@ -358,6 +372,29 @@ with sync_playwright() as p:
     page.locator(".cka-sim select[data-sim-field='1']").select_option("Calico·Flannel 등 CNI 네트워크 플러그인 설치")
     page.locator("[data-cka-sim='DYN-01']").click()
     assert "Ready" in page.locator(".cka-sim-out").inner_text()
+    # Verify all 8 newly added simulators (28/28 labs complete)
+    for vid, opt0, opt1, expected_txt in [
+        ("DYN-03", "kubectl replace --force -f web-pod.yaml", "kubectl rollout status deploy/shop-api", "rolled out"),
+        ("DYN-13", "kubectl rollout undo deploy/shop-api --to-revision=1", "kubernetes.io/change-cause 어노테이션 기록", "rolled back"),
+        ("DYN-12", "PVC를 마운트할 Pod가 노드에 배정될 때까지 의도적으로 대기하는 정상 상태", "노드 OS 마운트·권한·CSI Node Plugin 단계 (describe pod 이벤트·CSI node 로그 점검)", "자동 Bound"),
+        ("DYN-02", "sudo kubeadm token create --print-join-command", "TCP 6443 (kube-apiserver)", "kubeadm join 성공"),
+        ("C2-07", "helm -n kube-system rollback cka-metrics 1", "kubectl apply -k overlay", "Rollback was a success"),
+        ("AUX-28", "spec.template.spec.containers[].resources.requests.cpu", "spec.behavior.scaleDown.stabilizationWindowSeconds: 60", "24%/50%"),
+        ("AUX-29", "담당 Operator 컨트롤러 Deployment·Pod 상태와 로그 (kubectl -n cnpg-system logs)", "kubectl api-resources --api-group=shop.example.io", "Operator Pod 복구"),
+        ("AUX-24", "해당 PVC를 마운트 중인 Pod를 먼저 찾아 삭제해 정상 해제 유도", 'kubectl patch cm stuck-cm --type=merge -p \'{"metadata":{"finalizers":null}}\'', "정상 해제 완료"),
+    ]:
+        page.evaluate("id=>go(id)", vid)
+        page.locator(".cka-lab > summary").click()
+        page.locator(".cka-sim select[data-sim-field='0']").select_option(opt0)
+        page.locator(".cka-sim select[data-sim-field='1']").select_option(opt1)
+        page.locator(f"[data-cka-sim='{vid}']").click()
+        assert expected_txt in page.locator(".cka-sim-out").inner_text(), f"{vid} sim failed"
+    # Verify CKA 5-domain progress dashboard modal
+    page.locator("#cka-domains").click()
+    assert page.locator("#modal[open]").is_visible()
+    assert page.locator("#modal .cka-domain-card").count()==5
+    assert "시험 비중 30%" in page.locator("#modal-body").inner_text()
+    page.locator("#modal-close").click()
     # Verify browser session history (Back / Forward / dynamic title / clean initial load)
     hist_page=browser.new_page(viewport={"width":1440,"height":960})
     hist_page.on("pageerror",lambda error:errors.append(str(error)))
@@ -449,6 +486,11 @@ with sync_playwright() as p:
         if is_mob:
             assert metrics["hideSide"] and metrics["hideDetail"]
             assert vp.locator("#search-open").inner_text().strip()!=""
+            assert vp.locator("#mobile-read-cta").is_visible()
+            vp.locator("#mobile-read-cta").click()
+            assert vp.locator("#details").is_visible()
+            vp.locator("#close-detail").click()
+            assert vp.locator("#mobile-read-cta").is_visible()
             vp.locator("#menu").click()
             assert vp.locator("#mobile-scrim").is_visible()
             vp.keyboard.press("Escape")
