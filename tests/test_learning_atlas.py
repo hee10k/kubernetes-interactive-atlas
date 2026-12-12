@@ -46,7 +46,7 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={"width":1440,"height":960})
     errors=[]
     page.on("pageerror",lambda error:errors.append(str(error)))
-    page.goto((root/"index.html").as_uri())
+    page.goto((root/"index.html").as_uri()+"#ABS-00")
     page.wait_for_function("window.atlasV3 && window.atlasV3.version===3")
     assert page.evaluate("window.atlasV3.coverage")==629
     assert page.evaluate("window.atlasV3.elements")==356
@@ -61,9 +61,9 @@ with sync_playwright() as p:
     assert page.evaluate("view.id")=="DEP-02"
     page.locator("#detail-content [data-seq-go='DEP-01']").click()
     assert page.evaluate("view.id")=="DEP-01"
-    for selector in ["#by-type","#by-part"]:
+    for selector,count in [("#by-type",28),("#by-part",16),("#by-level",68)]:
         page.locator(selector).click()
-        assert page.locator("#nav .navitem").count()==68
+        assert page.locator("#nav .navitem, #nav .topic-item").count()==count
         assert page.locator("#nav [data-go=SL-01], #nav [data-go=AUX-13], #nav [data-go=C1-02], #nav [data-go=DEP-14], #nav [data-go=AUX-30], #nav [data-go=C3-02], #nav [data-go=C3-08], #nav [data-go=DEP-10]").count()==0
     page.evaluate("go('C2-06')")
     page.locator("#detail-content [data-go=AUX-17]").click()
@@ -202,12 +202,12 @@ with sync_playwright() as p:
     page.locator("[data-mixed-quiz='0:1']").click()
     assert "정답입니다" in page.locator("#modal [data-mixed-idx='0'] .cka-quiz-why").inner_text()
     page.locator("#modal-close").click()
-    page.locator("[data-nav-filter='cka']").click()
+    page.locator("#by-type").click()
     assert page.locator("#nav .navitem").count()==28
     page.locator("[data-nav-filter='local']").click()
     assert page.locator("#nav .navitem").count()==22
     page.locator("[data-nav-filter='all']").click()
-    assert page.locator("#nav .navitem").count()==68
+    assert page.locator("#nav .navitem").count()==28
     page.evaluate("go('AUX-05')")
     assert "대기" in page.locator("#world [data-node=AUX-05_pend]").text_content()
     page.locator("#search-open").click()
@@ -402,7 +402,7 @@ with sync_playwright() as p:
     # Verify browser session history (Back / Forward / dynamic title / clean initial load)
     hist_page=browser.new_page(viewport={"width":1440,"height":960})
     hist_page.on("pageerror",lambda error:errors.append(str(error)))
-    hist_page.goto((root/"index.html").as_uri())
+    hist_page.goto((root/"index.html").as_uri()+"#ABS-00")
     hist_page.wait_for_function("window.atlasV3 && window.atlasV3.version===3")
     assert hist_page.locator("#back").is_disabled() and hist_page.locator("#forward").is_disabled()
     assert "ABS-00" in hist_page.title()

@@ -8,7 +8,7 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let motion=!reduced.matches && readStore('motion',true);
 let domain=meta[view.id]?.domain??0;
 let timer,phase=0;
-const labels=['전체 구성','기능과 원리','실제 구성','동작과 관측'];
+const labels=study.labels;
 const tones=['#1d4ed8','#4f46e5','#b45309','#0f766e','#047857','#be123c','#6d28d9','#b91c1c'];
 const getScenes=id=>maps[id]?.scenes||extra[id]?.map(([name,keys,caption])=>({name,keys:keys.split(' '),caption}))||[];
 const goButton=(id,title)=>'<button type="button" data-go="'+id+'">'+esc(title||V[id].title)+' ↗</button>';
@@ -22,10 +22,10 @@ function before(id,opts){
   clearTimeout(timer);
   phase=0;
   const here=meta[view.id];
-  if(here) memory.set(domain+'/'+here.level,{id:view.id,step,pos:{...pos},selected,tab});
+  if(here) memory.set(view.id,{id:view.id,step,pos:{...pos},selected,tab});
   domain=opts.mapDomain??meta[id]?.domain??domain;
   if(opts.parentRestore){
-    const prev=memory.get(domain+'/'+meta[id]?.level);
+    const prev=memory.get(id);
     if(prev?.id===id)Object.assign(opts,prev);
   }
   if(opts.scene!=null)scenes.set(id,opts.scene);
@@ -35,18 +35,23 @@ function before(id,opts){
 function mount(){
   const id=view.id, info=meta[id], items=getScenes(id);
   const ladder=$('zoom-ladder');
-  ladder.hidden=!info;
+  const topic=study.current();
+  ladder.hidden=!topic;
+  document.body.classList.toggle('studying',!!view.topic);
+  if(view.topic)fit();
   document.body.classList.toggle('concept',!!maps[id]);
   document.documentElement.style.setProperty('--region',tones[domain]);
-  ladder.innerHTML=info?labels.map((s,i)=>{
-    const target=memory.get(domain+'/'+(i+1))?.id||domains[domain][i];
-    return '<button type="button" data-level="'+(i+1)+'" aria-label="L'+(i+1)+' '+s+'" title="'+esc(V[target].title)+'" '+(info.level===i+1?'aria-current="step"':'')+'>L'+(i+1)+'<span> '+s+'</span></button>';
+  ladder.innerHTML=topic?labels.map((s,i)=>{
+    const target=study.idFor(topic,i+1);
+    return '<button type="button" data-level="'+(i+1)+'" aria-label="L'+(i+1)+' '+s+'" title="'+esc(V[target].title)+'" '+(view.level===i+1?'aria-current="step"':'')+'>L'+(i+1)+'<span> '+s+'</span></button>';
   }).join(''):'';
+  if(topic&&!view.topic)ladder.insertAdjacentHTML('beforeend','<small>참고 · '+esc(topic.name)+'</small>');
   if(parentMap[id])$('parent').title='상위 · '+V[parentMap[id]].title;
   $('scenario').hidden=!items.length;
   $('scenario-bar').innerHTML=items.map((item,i)=>'<button type="button" data-scene="'+i+'">'+esc(item.name)+'</button>').join('');
   if(id==='ABS-00')$('scenario-bar').insertAdjacentHTML('beforeend','<button id="replace-pod" type="button">교체 과정 ▶</button>');
   $('scene-text').textContent='';
+  if(view.topic)study.mount();
   $('crumb').scrollLeft=$('crumb').scrollWidth;
   if(maps[id]){
     $('legend').textContent='요소 선택 · 해설　/　두 번 선택 · 내부 지도';
@@ -162,6 +167,7 @@ function paint(){
       if(changes[i])el.classList.add(/거부|없음|종료|실패|OOM/.test(value)?'blocked':'marked');
     });
   }
+  if(view.topic)return;
   let candidate=null;
   if(view.typ==='graph'){
     world.querySelectorAll('[data-node]').forEach(el=>{
@@ -234,9 +240,8 @@ document.addEventListener('click',e=>{
   if(b.dataset.scene!=null)changeScene(+b.dataset.scene);
   if(b.dataset.level){
     const level=+b.dataset.level;
-    if(level===meta[view.id]?.level)return;
-    const saved=memory.get(domain+'/'+level);
-    go(saved?.id||domains[domain][level-1],{...saved,mapDomain:domain});
+    if(level===view.level)return;
+    go(study.idFor(study.current(),level));
     $('zoom-ladder').querySelector('[aria-current]')?.focus();
   }
 });
@@ -253,5 +258,11 @@ for(const type of ['part','level','type']){
   };
 }
 window.learning={before,mount,paint,lesson,get domain(){return domain},get scene(){return scenes.get(view.id)||0}};
-mount();renderDetail();
+const initialTopic=initialAtlasHash.slice(1).split('/')[0];
+if(!V[initialTopic]||V[initialTopic].topic){
+  hist=[];cursor=-1;
+  const key=initialAtlasHash.split('/')[2];
+  const id=V[initialTopic]?.topic?initialTopic:study.start;
+  go(id,{replace:true,selected:V[id].nodes.includes(key)?{type:'node',key}:null});
+}else{mount();renderNav();renderDetail();}
 })();

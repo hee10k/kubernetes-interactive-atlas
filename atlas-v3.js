@@ -218,7 +218,7 @@ function openLab(id){
  if(!labByView[id])return;
  $('modal').close();
  if(ckaFilter==='local'&&ckaEnv[id]!=='1노드'){ckaFilter='all';document.querySelectorAll('.cka-filter button').forEach(b=>{const on=b.dataset.navFilter==='all';b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});}
- $('by-part').click();
+ $('by-type').click();
  if(view.id!==id)go(id);
  else if(selected)select(null,true);
  shell.classList.remove('hide-detail','maximized');
@@ -798,7 +798,7 @@ function faqPanel(id){
 function seqPager(id){
  const idx=M.order.indexOf(id);if(idx<0)return '';
  const prev=idx>0?M.order[idx-1]:null,next=idx<M.order.length-1?M.order[idx+1]:null;
- return '<nav class="v3-pager" aria-label="순차 학습 이동"><div class="v3-pager-pos">순차 학습 · '+(idx+1)+' / '+M.order.length+' · '+esc(V[id].part)+' (단축키: [ 이전 / ] 다음)</div><div class="v3-pager-btns">'+
+ return '<nav class="v3-pager" aria-label="자료실 이동"><div class="v3-pager-pos">자료실 · '+(idx+1)+' / '+M.order.length+' · '+esc(V[id].part)+' (단축키: [ 이전 / ] 다음)</div><div class="v3-pager-btns">'+
   (prev?'<button type="button" data-seq-go="'+prev+'">← 이전 · '+esc(titleFor(prev))+'</button>':'')+
   (next?'<button type="button" class="primary" data-seq-go="'+next+'">다음 ('+(idx+2)+'/'+M.order.length+') · '+esc(titleFor(next))+' →</button>':'<button type="button" class="primary" data-diag-guide>'+M.order.length+'페이지 완주! CKA 전 도메인 15문항 모의 점검 ↗</button><button type="button" data-domain-dash>5대 시험 영역별 진도 확인 ↗</button>')+
   '</div></nav>';
@@ -835,6 +835,7 @@ const deployNotes={
  'gpu-system: device plugin*':['GPU 같은 특수 하드웨어를 노드의 확장 자원(nvidia.com/gpu)으로 kubelet에 등록하는 선택적 Device Plugin DaemonSet 예시입니다.','CKA 기본 시험 범위에서는 필수가 아니며, 노드별 하드웨어 연동도 DaemonSet 형태로 배포된다는 참고 예시로 이해하면 충분합니다.']
 };
 renderDetail=function(){
+ if(view.topic){study.detail();return;}
  let v=view,d=selected,h='',ids=[...(v.related||[]),...(continuation[v.id]||[])];
  if(!d){ids=[...ids,...Object.keys(M.atlas.meta).filter(id=>parentMap[id]===v.id)];
   if(v.id==='C3-13')ids.push('DYN-08','DYN-09');
@@ -953,6 +954,7 @@ renderHeader=function(){
  if(view.id.startsWith('DEP')){$('layers').innerHTML=[['DEP-01','일반 서버'],['DEP-02','컨테이너'],['DEP-03','1노드'],['DEP-09','8노드 HA'],['DEP-13','NodePort 진입']].map(([id,t])=>'<button type="button" data-go="'+id+'" '+(id===view.id?'aria-current="page"':'')+'>'+t+'</button>').join('');}
  const mcta=$('mobile-read-cta');
  if(mcta){mcta.textContent='해설 읽기'+(seqIdx>=0?' ('+(seqIdx+1)+'/'+M.order.length+')':'')+' ↑';}
+ if(view.topic)study.header();
  syncHistoryButtons();
 };
 const stateRows={
@@ -993,6 +995,11 @@ results=function(q){
  for(const lab of labs){
   if([lab.title,lab.task,lab.answer,lab.commands].some(text=>text.toLowerCase().includes(s))){
    result.push({score:lab.title.toLowerCase().includes(s)?90:35,html:'<button class="result" data-cka="'+lab.view+'"><b>'+esc(lab.title)+'</b><small>CKA 실습 · '+lab.view+'</small></button>'});
+  }
+ }
+ for(const t of M.topics){
+  if(t.name.toLowerCase().includes(s)||t.levels.some(row=>row.nodes.flat().join(' ').toLowerCase().includes(s))){
+   result.push({score:110,html:'<button class="result" data-go="learn-'+t.key+'-1"><b>'+esc(t.name)+'</b><small>학습 주제 · L1~L4</small></button>'});
   }
  }
  for(const [k,d] of termDefs){
@@ -1081,7 +1088,7 @@ function goRelatedRelation(id,i){$('modal').close();if(V[id]?.typ==='sequence'){
 document.addEventListener('click',e=>{let b=e.target.closest('button[data-l2-find-relation]');if(b){let [id,i]=b.dataset.l2FindRelation.split('|');goRelatedRelation(id,+i)}});
 
 const sw=$('sidebar').querySelector('.switch');
-if(sw){const fl=document.createElement('div');fl.className='cka-filter';fl.setAttribute('role','group');fl.setAttribute('aria-label','목록 필터');fl.innerHTML='<button type="button" data-nav-filter="all" class="active" aria-pressed="true">전체</button><button type="button" data-nav-filter="cka" aria-pressed="false">CKA 실습</button><button type="button" data-nav-filter="local" aria-pressed="false">1노드만</button>';sw.after(fl);}
+if(sw){const fl=document.createElement('div');fl.className='cka-filter';fl.setAttribute('role','group');fl.setAttribute('aria-label','목록 필터');fl.innerHTML='<button type="button" data-nav-filter="all" class="active" aria-pressed="true">전체</button><button type="button" data-nav-filter="local" aria-pressed="false">1노드만</button>';sw.after(fl);}
 const sf=$('sidebar').querySelector('.side-footer span');
 if(sf){
  const db=document.createElement('button');db.id='cka-domains';db.type='button';db.title='CKA 5대 시험 영역별 진도';db.textContent='시험 진도';db.onclick=openDomainDashboard;
@@ -1089,7 +1096,7 @@ if(sf){
  sf.replaceWith(db,rb);
 }
 const mctaBtn=document.createElement('button');mctaBtn.id='mobile-read-cta';mctaBtn.type='button';mctaBtn.className='mobile-read-cta';mctaBtn.textContent='해설 읽기 ↑';mctaBtn.onclick=()=>{shell.classList.remove('hide-detail','maximized');shell.classList.add('hide-side');syncPanelAria?.();$('detail-content').scrollTop=0;};canvas.append(mctaBtn);
-$('help').onclick=()=>modal('지도 사용법','<p>휠·핀치로 확대, 드래그로 이동합니다. 항목이나 연결선을 선택하면 해설이 열립니다. + 표시 항목을 더블클릭하거나 연속 확대하면 내부 구조를 탐색합니다.</p><p>키보드 <code>[</code>(이전 페이지) · <code>]</code>(다음 페이지)로 58개 학습 순서를 책처럼 넘길 수 있습니다. 동작 도식은 재생 컨트롤이나 단계 클릭으로 확인합니다.</p>');
+$('help').onclick=()=>modal('지도 사용법','<p>학습 주제를 선택하고 L1 큰 그림부터 L4 구현 과정까지 같은 사례를 따라가세요. 대괄호 키로 단계를 바꿀 수 있습니다. 자료실에는 기존 상세 도식이 있습니다.</p><p>휠·핀치로 확대, 드래그로 이동합니다. 항목이나 연결선을 선택하면 해설이 열립니다. + 표시 항목을 더블클릭하거나 연속 확대하면 내부 구조를 탐색합니다.</p><p>키보드 <code>[</code>(이전 페이지) · <code>]</code>(다음 페이지)로 58개 학습 순서를 책처럼 넘길 수 있습니다. 동작 도식은 재생 컨트롤이나 단계 클릭으로 확인합니다.</p>');
 document.addEventListener('keydown',e=>{
  if($('modal').open||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||e.metaKey||e.ctrlKey)return;
  const idx=M.order.indexOf(view.id);if(idx<0)return;
@@ -1119,7 +1126,7 @@ function restoreFromBrowser(st){
   return;
  }
  const h=restoreHash(location.hash);
- if(h){go(h.id,{history:true,fromPopstate:true,selected:h.selected,step:h.step});syncHistoryButtons();}else go(M.order[0],{replace:true});
+ if(h){go(h.id,{history:true,fromPopstate:true,selected:h.selected,step:h.step});syncHistoryButtons();}else go(study.start,{replace:true});
 }
 window.addEventListener('popstate',e=>restoreFromBrowser(e.state));
 window.addEventListener('hashchange',()=>{

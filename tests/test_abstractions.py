@@ -32,11 +32,32 @@ with sync_playwright() as p:
         assert page.locator('#motion').get_attribute('aria-pressed')=='false'
         result=page.evaluate("""() => {
           const issues=[];
+          if(view.id!=='learn-platform-1'||document.querySelectorAll('.topic-item').length!==16)issues.push('start');
+          for(const t of M.topics){
+            go(t.refs[0]);
+            for(const n of [1,4,2,3]){
+              $('zoom-ladder').querySelector('[data-level="'+n+'"]').click();
+              if(view.topic!==t||view.level!==n||location.hash!=='#learn-'+t.key+'-'+n)issues.push(t.key+' wrong stage');
+              if($('subtitle').innerText!==t.levels[n-1].summary||!$('detail-content').textContent.includes(t.levels[n-1].detail))issues.push(view.id+' lesson');
+              if($('subtitle').scrollHeight>$('subtitle').clientHeight+1||document.documentElement.scrollWidth>innerWidth+1)issues.push(view.id+' overflow');
+              if(n===2){
+                $('scenario-bar').lastElementChild.click();
+                if($('subtitle').innerText!==t.contrast.summary||!world.textContent.includes(t.contrast.nodes[2][1]))issues.push(t.key+' contrast');
+                $('scenario-bar').firstElementChild.click();
+              }
+              if(world.querySelectorAll('[data-node]').length!==3)issues.push(view.id+' diagram');
+              for(const text of world.querySelectorAll('text')){
+                const cap=text.classList.contains('observation')?(size.w===440?163:390):
+                  text.classList.contains('action')?164:(n===4&&size.w===440?184:216);
+                if(text.getComputedTextLength()>cap)issues.push(view.id+' '+text.textContent);
+              }
+            }
+          }
           for(const id of M.order){
             go(id);
             const m=M.atlas.meta[id];
             if($('parent').disabled!==!m.parent)issues.push(id+' parent');
-            if(+$('zoom-ladder').querySelector('[aria-current]').dataset.level!==m.level)issues.push(id+' level');
+            if($('zoom-ladder').querySelector('[aria-current]')||$('zoom-ladder').querySelectorAll('[data-level]').length!==4)issues.push(id+' level');
             if(document.documentElement.scrollWidth>innerWidth+1||canvas.clientHeight<90)issues.push(id+' overflow');
             for(const [child,info] of Object.entries(M.atlas.meta)){
               if(info.parent===id&&!$('detail-content').querySelector('[data-go="'+child+'"]'))issues.push(id+' missing child '+child);
@@ -63,12 +84,20 @@ with sync_playwright() as p:
         }""")
         assert not result,(w,result[:15])
         page.close()
-        print(w,h,'68 views checked')
+        print(w,h,'16 topics × 4 levels and 68 references checked')
     page=browser.new_page(viewport={'width':1440,'height':900},reduced_motion='reduce')
     page.on('pageerror',lambda error:errors.append(str(error)))
     page.goto(url)
+    page.locator('[data-go=learn-dns-1]').click()
+    page.locator('[data-level="4"]').click()
+    page.reload()
+    assert page.evaluate('view.id')=='learn-dns-4'
+    page.locator('[data-level="1"]').click()
+    page.go_back()
+    page.wait_for_function("view.id==='learn-dns-4'")
+    page.evaluate("go('ABS-00')")
     page.locator('#by-level').click()
-    assert page.locator('#nav details').count()==4
+    assert page.locator('#nav details').count()==16
     assert page.locator('#nav .navitem').count()==68
     page.locator('#scenario-bar [data-scene="1"]').click()
     assert '준비 2' in page.locator('#world').text_content()
@@ -77,11 +106,14 @@ with sync_playwright() as p:
     page.locator('#replace-pod').click()
     assert '준비 3' in page.locator('#world').text_content()
     page.evaluate("go('DYN-09');setStep(3);zoom(1.3)")
-    z=page.evaluate('pos.z')
     page.locator('[data-level="2"]').click()
-    assert page.evaluate('view.id')=='ABS-05'
+    assert page.evaluate('view.id')=='learn-service-2'
     page.locator('[data-level="4"]').click()
-    assert page.evaluate('[view.id,step,pos.z]')==['DYN-09',3,z]
+    assert page.evaluate('view.id')=='learn-service-4'
+    page.go_back()
+    page.go_back()
+    page.wait_for_function("view.id==='DYN-09'")
+    assert page.evaluate('[view.id,step]')==['DYN-09',3]
     page.keyboard.press('Alt+ArrowUp')
     assert page.evaluate('view.id')=='C2-04'
     page.evaluate("go('C1-01')")
