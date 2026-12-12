@@ -935,45 +935,41 @@ function deploymentSvg(v){
  out.push('</svg>');return out.join('');
 }
 // Generate a lifeline for each real participant. Narrow canvases show the active exchange.
-function sequenceSvg(v,compact=false){
- const actor=(i,x,y,width)=>'<g data-actor="'+i+'"><rect x="'+(x-width/2)+'" y="'+y+'" width="'+width+'" height="44" rx="5"/><text x="'+x+'" y="'+(y+28)+'">'+esc(v.participants[i])+'</text></g>';
- const label=i=>esc(rel(v,i)?.labelKo||v.steps[i][2]);
- if(compact){
-  const [a,b]=v.steps[step];
-  return '<svg class="sequence-lines compact-lines" xmlns="'+NS+'" viewBox="0 0 440 300">'+
-   actor(a,220,10,320)+'<g data-step="'+step+'"><path d="M220 55V239" class="message"/><polygon points="213,230 220,242 227,230"/>'+
-   '<rect x="16" y="105" width="408" height="83" rx="8"/><text x="220" y="134">'+(step+1)+' / '+v.steps.length+(a===b?' · 내부 처리':'')+'</text>'+
-   '<text x="220" y="165">'+label(step)+'</text></g>'+actor(b,220,242,320)+'</svg>';
- }
- const x=i=>100+184*i,w=x(v.participants.length-1)+100,h=66+v.steps.length*60;
- let svg='<svg class="sequence-lines" xmlns="'+NS+'" viewBox="0 0 '+w+' '+h+'">';
- v.participants.forEach((name,i)=>svg+='<path stroke-dasharray="5 5" d="M'+x(i)+' 50V'+(h-4)+'"/>'+actor(i,x(i),5,171));
- v.steps.forEach(([a,b],i)=>{
-  const y=92+i*60,from=x(a),to=x(b),right=from<to,sign=right?1:-1;
-  const d=from===to?'M'+from+' '+(y-12)+'h50v17h-50':'M'+from+' '+y+'H'+to;
-  const tip=y+(from===to?5:0);
-  const pos=from===to?Math.min(w-120,from+55):(from+to)/2;
-  svg+='<g data-step="'+i+'"><path class="message" d="'+d+'"/><polygon points="'+(to-sign*9)+','+(tip-5)+' '+to+','+tip+' '+(to-sign*9)+','+(tip+5)+'"/>'+
-   '<text x="'+pos+'" y="'+(y-(from===to?19:9))+'">'+(i+1)+'. '+label(i)+'</text></g>';
- });
- return svg+'</svg>';
+const picker=$('c4-links');
+function measureDiagram(){
+ const vb=world.querySelector('svg').viewBox.baseVal;
+ size={w:vb.width,h:vb.height};fit();
 }
-
+picker.addEventListener('change',()=>{
+ const value=picker.value;
+ AtlasC4.update({overview:value==='map'});
+ select(value===''||value==='map'?null:{type:'edge',key:value},false);
+ picker.value=value;
+ measureDiagram();
+});
 renderDiagram=function(){
- if(view.typ==='sequence'){
-  view.svg=sequenceSvg(view);
-  view.compactSvg=sequenceSvg(view,true);
-  view.contextLayout=true;
+ const supported=AtlasC4.supports(view);
+ document.body.classList.toggle('engined',supported);
+ picker.hidden=!supported||view.typ==='sequence'||view.id==='SYS';
+ if(supported){
+  const items=Object.fromEntries((view.nodes||[]).map(k=>{
+   const e=E[k];
+   return [k,{name:e.name,desc:short[k]||e.ko,kind:types[e.kind]||e.kind,drill:!!e.drill&&e.drill!==view.id}];
+  }));
+  if(!picker.hidden){
+   picker.replaceChildren(new Option((canvas.clientWidth<520?'대표 관계':'전체 구조')+' · 연결 관계 '+view.edges.length+'개 살펴보기',''),
+    ...(canvas.clientWidth<520?[new Option('전체 구조 보기','map')]:[]),
+    ...view.edges.map(([a,b,label],i)=>new Option((i+1)+'. '+items[a].name+' → '+items[b].name+' · '+(rel(view,i)?.labelKo||label),String(i))));
+  }
+  AtlasC4.mount(world,{v:view,items,relations:R[view.id]||[],compact:canvas.clientWidth<520});
+  mini=null;$('minimap').replaceChildren();measureDiagram();return;
  }
+ AtlasC4.release();
  let old=view.svg,custom=view.id==='DEP-09';if(custom)view.svg=deploymentSvg(view);
  if(view.compactSvg && canvas.clientWidth<520)view.svg=view.compactSvg;
  try{B.diagram()}finally{view.svg=old}
  if(view.typ==='graph'&&!view.contextLayout)localizeGraph();
  const svg=world.querySelector('svg');svg.querySelectorAll('[data-deploy]').forEach(g=>{let [i,j,k]=g.dataset.deploy.split(':'),row=view.layout[+i];g.setAttribute('aria-label',row[0]+' · '+(k?eName(k):+j<0?'노드':row[1][+j]));});
- if(view.typ==='sequence'){
-  world.querySelectorAll('[data-actor] text').forEach(n=>textFit(n,size.w===440?300:161));
-  world.querySelectorAll('[data-step] text').forEach(n=>textFit(n,size.w===440?382:252));
- }
  // Detailed deployment views can pan across a wide cluster.
  if(innerWidth>720&&pos.z<.86&&!view.contextLayout&&view.typ==='deployment'){pos.z=.86;pos.x=Math.max(12,(canvas.clientWidth-size.w*pos.z)/2);pos.y=Math.max(16,(canvas.clientHeight-size.h*pos.z)/2);transform();}
  $('legend').textContent=view.typ==='graph'?'실선: 동작·통신　점선: 관측·설정·논리·의존　선 선택: 상세 의미':view.typ==='sequence'?'번호 순서: 대표적인 인과관계 (실제는 비동기)':'노드와 내부 항목을 선택해 실행 위치 확인';
@@ -1017,7 +1013,6 @@ const stateRows={
 const stateStrip=document.createElement('div');stateStrip.id='v3-state';stateStrip.hidden=true;$('player').before(stateStrip);
 function renderState(){
  stateStrip.hidden=view.typ!=='sequence';if(view.typ!=='sequence')return;
- if(size.w===440&&!world.querySelector('[data-step="'+step+'"]')){renderDiagram();applySelection();window.learning?.paint()}
  let row=stateRows[view.id]?.[step],r=rel(view,step);stateStrip.innerHTML='<b>현재 상태</b> <span>'+esc(row||r?.labelKo||'')+'</span>';
 }
 const baseSetStep=B.step;

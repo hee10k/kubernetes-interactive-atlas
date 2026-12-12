@@ -501,6 +501,37 @@ with sync_playwright() as p:
             vp.keyboard.press("Escape")
             assert vp.locator("#mobile-scrim").is_hidden()
         vp.close()
+    # Exercise the bundled renderer via its public controls, including a
+    # change of context while the saved legacy SVG is still available.
+    page.evaluate("go('C3-05')")
+    assert page.locator("#world .c4 .boundary").count()==1
+    page.locator("#c4-links").select_option("2")
+    assert page.locator('#world [data-edge="2"].lit').count()==1
+    assert page.locator("#world [data-node].lit").count()==2
+    page.evaluate("go('DYN-05');setStep(2)")
+    assert page.locator('#world [data-step="2"].lit').count()==1
+    if page.locator('#motion').get_attribute('aria-pressed')=='true':
+        page.locator('#motion').click()
+    assert page.locator("#world .c4-token").count()==0
+    page.locator('#motion').click()
+    assert page.locator("#world .c4-token").count()==1
+    phone=browser.new_page(viewport={"width":320,"height":640},reduced_motion="reduce")
+    phone.on("pageerror",lambda error:errors.append(str(error)))
+    phone.goto((root/"index.html").as_uri()+"#C2-01")
+    phone.wait_for_selector("#world .c4")
+    assert phone.locator("#world [data-node]").count()==2
+    assert phone.locator("#world .c4-token").count()==0
+    phone.locator("#c4-links").select_option("map")
+    assert phone.locator("#world [data-node]").count()==17
+    phone.locator("#c4-links").select_option("1")
+    assert phone.locator('#world [data-node="etcd"]').count()==1
+    assert phone.locator("#world [data-node]").count()==2
+    phone.evaluate("go('DYN-05');setStep(3)")
+    assert phone.locator('#world [data-step="3"]').count()==1
+    phone.evaluate("go('AUX-04')")
+    assert phone.locator("#world .c4").count()==0
+    assert phone.locator("#c4-links").is_hidden()
+    phone.close()
     assert not errors,errors
     print(json.dumps(result,ensure_ascii=False))
     browser.close()

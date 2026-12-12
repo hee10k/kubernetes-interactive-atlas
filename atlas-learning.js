@@ -148,6 +148,7 @@ function paint(){
       if(changes[i])el.classList.add(/거부|없음|종료|실패|OOM/.test(value)?'blocked':'marked');
     });
   }
+  if(AtlasC4.active){AtlasC4.update({selected,step,live,focus:[...focus]});return;}
   if(id==='SYS'||serverView(id))return;
   let candidate=null;
   if(view.typ==='graph'){

@@ -1,0 +1,102 @@
+body.engined :is(#minimap, #legend, #hint) {
+  display: none !important;
+}
+body.engined.studying:not(.system-map) #motion {
+  display: inline-flex !important;
+}
+#c4-links {
+  margin: 4px 12px;
+  min-width: 0;
+  max-width: calc(100% - 24px);
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--panel);
+  font: inherit;
+  font-size: 14px;
+}
+#world .c4 {
+  color: var(--muted);
+  font-family: Arial, sans-serif;
+}
+.c4 text {
+  fill: var(--ink);
+  text-anchor: middle;
+}
+.c4 .category {
+  fill: var(--muted);
+  font-weight: 600;
+}
+.c4 .strong,
+.c4 .lit text {
+  font-weight: 700;
+}
+.c4 rect {
+  fill: var(--panel);
+  stroke: var(--muted);
+  stroke-width: 1.4;
+}
+.c4 rect.boundary {
+  fill: var(--tint);
+  stroke: var(--accent);
+  stroke-dasharray: 7 5;
+}
+.c4 .internal rect {
+  stroke: var(--accent);
+}
+.c4 .primary rect {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+.c4 .primary text {
+  fill: var(--panel);
+}
+.c4 .caption {
+  paint-order: stroke;
+  stroke: var(--canvas);
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+.c4 .lifeline {
+  stroke: var(--muted);
+  stroke-dasharray: 4 6;
+  opacity: 0.6;
+}
+.c4 .c4-line {
+  stroke: currentColor;
+  stroke-width: 2;
+  fill: none;
+  stroke-linejoin: round;
+}
+.c4 .faded {
+  opacity: 0.46;
+}
+#world .c4 [role="button"]:is(:hover, :focus-visible) {
+  opacity: 1;
+  filter: none;
+  color: var(--accent);
+}
+.c4 .lit {
+  color: var(--accent);
+}
+.c4 .lit rect,
+.c4 [role="button"]:is(:focus-visible, :hover) rect {
+  stroke: var(--accent);
+  stroke-width: 3;
+  fill: var(--tint);
+}
+.c4 .lit text,
+.c4 [role="button"]:is(:focus-visible, :hover) text {
+  fill: var(--accent);
+}
+.c4 .lit .c4-line,
+.c4 [role="button"]:is(:focus-visible, :hover) .c4-line {
+  stroke-width: 3.5;
+}
+.c4 .c4-token {
+  fill: var(--done);
+  stroke: var(--panel);
+  stroke-width: 1.5;
+  pointer-events: none;
+}

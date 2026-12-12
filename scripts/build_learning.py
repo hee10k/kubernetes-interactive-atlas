@@ -54,8 +54,8 @@ def build(experimental=False):
         if (len(path) != 3 or not set(path) <= known or
                 not all(key.startswith(prefix) for key, prefix in zip(path, ('C2-', 'C3-', 'DYN-')))):
             raise ValueError(t['key'])
-    styles = ['style.css','atlas-v3.css','atlas-learning.css','course.css']
-    scripts = ['atlas-v3.js','server.js','atlas-topics.js','atlas-learning.js']
+    styles = ['style.css','atlas-v3.css','atlas-learning.css','course.css','engine/style.css']
+    scripts = ['engine/atlas-c4.js','atlas-v3.js','server.js','atlas-topics.js','atlas-learning.js']
     if experimental:
         styles.append('atlas-experimental.css')
         scripts.append('atlas-experimental.js')
@@ -66,6 +66,7 @@ def build(experimental=False):
         html=html.replace(marker,value,1)
     items = {'cka-data':labs, 'element-data':elements, 'relationship-data':relations}
     tail = ''.join(f'<script type="application/json" id="{k}">{safe(v)}</script>' for k,v in items.items())
+    tail += '<!-- React, React DOM and Scheduler\n'+read('engine/LICENSE.react')+'-->'
     tail += ''.join('<script>'+read(name)+'</script>' for name in scripts)
     return html.replace('</body>',tail+'</body>',1)
 

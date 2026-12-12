@@ -148,3 +148,11 @@ Default reference: public DNS → firewall DNAT → external L4 load balancer �
 74 primary diagrams (76 retained in data). SL-01 is consolidated into C1-01 (CI/CD, monitoring, storage and backup retained); AUX-13 is consolidated into DYN-13 (old/new replica example in the overview and existing state strip). The two original diagrams remain available by explicit hash URL; they are omitted from navigation and search. C1-01 uses the landscape layout; edge index 11 changed from IdP to CI, with IdP in C2-07. All 76 overview chapters and 220 element explanations were rewritten around role, mechanism and distinction. Selected diagnostic checks retained. The published build still excludes the experimental renderer. No independent line-by-line technical audit or live cluster test is implied.
 
 </details>
+
+### C4 도식 렌더러
+
+학습 화면의 시스템 맥락(`SYS`), 실행 단위(`C2-*`), 내부 기능(`C3-*`), 동작 시퀀스(`DYN-*`)는 React와 TypeScript로 작성한 SVG 컴포넌트를 공유합니다. L4는 이 교재에서 코드 대신 실행 순서를 보여주는 단계입니다. 도식의 관계 번호는 연결 선택 목록과 대응하며, 시퀀스의 번호만 시간 순서를 뜻합니다. 캔버스 폭이 520px 미만이면 L2·L3에서 두 대상의 관계를 먼저 표시합니다. 위쪽 선택 목록에서 전체 지도를 볼 수 있습니다.
+
+- `engine/layout.ts`에서 실행 단위와 내부 기능의 위치를 지정합니다. 연결선은 기존 데이터의 출발점과 도착점을 따라 도형 사이로 배치합니다.
+- `engine/index.tsx`는 선택, 상황, 재생 단계와 모션 설정을 받아 도식을 그립니다. 기존 배치도, 보충 자료, 실습 화면은 각자의 렌더러를 유지합니다.
+- 엔진 소스를 변경한 경우 Node.js 환경에서 `cd engine && npm ci && npm run build`를 실행하고 `atlas-c4.js`도 함께 커밋합니다. 저장소 루트에서 `python scripts/build_learning.py`를 실행하면 번들과 라이선스를 포함한 오프라인 HTML이 생성됩니다. 일반 교재 빌드에는 Node.js나 CDN 연결이 필요하지 않습니다.

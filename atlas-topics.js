@@ -21,24 +21,8 @@ window.study=(()=>{
   ['shop','쇼핑몰','업무 시스템','주문을 접수하고 저장한다'],
   ['reg','이미지 저장소','외부 시스템','버전별 실행 이미지를 제공한다']
  ];
- function overview(narrow){
-  const points=narrow?[[220,67],[220,263],[220,466],[220,663]]:[[418,68],[418,267],[202,495],[634,495]];
-  const paths=narrow?['M220 125V202','M220 321V406','M67 263H26V663H64']:['M418 126V206','M370 325V375H202V434','M466 325V375H634V434'];
-  const text=narrow?[[220,169],[220,368],[24,458]]:[[418,171],[221,361],[631,361]];
-  return '<svg class="context-system" viewBox="0 0 '+(narrow?'440 733':'836 566')+'" xmlns="http://www.w3.org/2000/svg">'+
-   edges.map((e,i)=>{
-    const [x,y]=text[i];
-    const arrows=narrow?['213,195 220,206 227,195','213,399 220,410 227,399','58,656 69,663 58,670']:
-      ['411,199 418,210 425,199','195,427 202,438 209,427','627,427 634,438 641,427'];
-    return '<g data-edge="'+i+'"><path d="'+paths[i]+'" stroke="currentColor" stroke-width="2" fill="none"/><polygon points="'+arrows[i]+
-      '" fill="currentColor"/><text transform="translate('+x+' '+y+') rotate('+(narrow&&i===2?-90:0)+')" class="rel-label">'+esc(e[2])+'</text></g>';
-   }).join('')+entities.map(([key,name,type,description],i)=>{
-    const [x,y]=points[i];
-    return '<g transform="translate('+x+' '+y+')" class="ctx-'+i+'" data-node="'+key+'"><rect x="-151" y="-57" width="302" height="114" rx="'+(i===0?47:8)+'"/><text y="-29">'+type+'</text><text class="ctx-title" y="4">'+name+'</text><text y="35">'+description+'</text></g>';
-   }).join('')+'</svg>';
- }
  V.SYS={id:'SYS',title:'Kubernetes와 쇼핑몰의 역할',part:V['DEP-01'].part,typ:'graph',
-  contextLayout:true,nodes:entities.map(x=>x[0]),edges,svg:overview(false),compactSvg:overview(true),
+  contextLayout:true,nodes:entities.map(x=>x[0]),edges,entities,
   scope:'시스템 컨텍스트',refs:'R01 R02 R14',summary:'운영자는 실행할 앱을 지정하고, Kubernetes는 앱을 배치합니다. 고객의 주문은 쇼핑몰이 처리합니다.'};
  const routes={api:'01',etcd:'02',cm:'03',sched:'05',kl:'06',ct:'07',proxy:'08',cni:'09',dns:'10',csic:'11',csin:'12',metrics:'14'};
  for(const [k,n] of Object.entries(routes))if(E[k])M.nav[k]=E[k].drill='C3-'+n;

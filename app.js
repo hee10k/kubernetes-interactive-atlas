@@ -142,7 +142,13 @@ function back(delta){if(cursor+delta<0||cursor+delta>=hist.length)return;record(
 function parent(){if(trail.length){let old=trail.slice();let id=old.pop();go(id,{trail:old})}else if(parentMap[view.id])go(parentMap[view.id]);}
 function getPick(target){let g=target?.closest?.(selector);if(!g||!world.contains(g))return null;let type=attrs.find(k=>g.hasAttribute('data-'+k));return {type,key:g.dataset[type]}}
 function select(d,show=true,opts={}){selected=d;tab='overview';applySelection();renderDetail();$('detail-content').scrollTop=0;if(show){shell.classList.remove('hide-detail','maximized');if(innerWidth<=720)shell.classList.add('hide-side')}syncPanelAria();if(!opts.deferHash&&d?.type==='node'){try{history.replaceState(null,'','#'+view.id+'/'+encodeURIComponent(d.key))}catch{}}}
-function applySelection(){let d=selected;let activeNodes=new Set();if(d?.type==='node'){activeNodes.add(d.key);view.edges.forEach(([a,b])=>{if(a===d.key||b===d.key){activeNodes.add(a);activeNodes.add(b)}})}else if(d?.type==='edge'){view.edges[+d.key].slice(0,2).forEach(k=>activeNodes.add(k))}for(let g of world.querySelectorAll(selector)){let type=attrs.find(k=>g.hasAttribute('data-'+k)),key=g.dataset[type],same=d?.type===type&&d?.key===key,dim=false;if(d&&view.typ==='graph'){if(type==='node')dim=!activeNodes.has(key);if(type==='edge'){let [a,b]=view.edges[+key];dim=d.type==='node'?a!==d.key&&b!==d.key:d.type==='edge'&&!same}}if(view.typ==='sequence'&&type==='step')dim=+key!==step;g.classList.toggle('selected',same||(view.typ==='sequence'&&type==='step'&&+key===step));g.classList.toggle('dim',dim)}}
+function applySelection(){
+ if(window.AtlasC4?.active){
+  AtlasC4.update({selected,step});
+  $('c4-links').value=selected?.type==='edge'?selected.key:AtlasC4.overview&&AtlasC4.compact?'map':'';
+  return;
+ }
+ let d=selected;let activeNodes=new Set();if(d?.type==='node'){activeNodes.add(d.key);view.edges.forEach(([a,b])=>{if(a===d.key||b===d.key){activeNodes.add(a);activeNodes.add(b)}})}else if(d?.type==='edge'){view.edges[+d.key].slice(0,2).forEach(k=>activeNodes.add(k))}for(let g of world.querySelectorAll(selector)){let type=attrs.find(k=>g.hasAttribute('data-'+k)),key=g.dataset[type],same=d?.type===type&&d?.key===key,dim=false;if(d&&view.typ==='graph'){if(type==='node')dim=!activeNodes.has(key);if(type==='edge'){let [a,b]=view.edges[+key];dim=d.type==='node'?a!==d.key&&b!==d.key:d.type==='edge'&&!same}}if(view.typ==='sequence'&&type==='step')dim=+key!==step;g.classList.toggle('selected',same||(view.typ==='sequence'&&type==='step'&&+key===step));g.classList.toggle('dim',dim)}}
 function drill(d){let id=d?.type==='node'?M.nav[d.key]:d?.type==='actor'?M.nav[findEntity(view.participants[+d.key])]:null;if(id&&id!==view.id){lastTransition=Date.now();go(id,{drill:true});return true}return false}
 canvas.addEventListener('wheel',e=>{e.preventDefault();let r=canvas.getBoundingClientRect(),d=getPick(e.target),f=Math.exp(-e.deltaY*(e.deltaMode===1?.045:.0025));let k=d?.type==='node'&&M.nav[d.key]&&M.nav[d.key]!==view.id?d.key:null;if(e.deltaY<0&&k){if(wheelIntent.key===k)wheelIntent.n++;else wheelIntent={key:k,n:1}}else wheelIntent={key:null,n:0};if($('semantic').checked&&Date.now()-lastTransition>700){if(e.deltaY<0&&k&&pos.z/fitScale>1.65&&wheelIntent.n>=2){wheelIntent={key:null,n:0};if(drill(d))return}if(e.deltaY>0&&pos.z/fitScale<.5&&(trail.length||parentMap[view.id])){lastTransition=Date.now();parent();return}}zoom(f,e.clientX-r.left,e.clientY-r.top)},{passive:false});
 let pointers=new Map(), moved=false, startPick=null, lastTap={t:0,key:''};function distance(){let p=[...pointers.values()];return Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}
@@ -166,8 +172,8 @@ $('menu').onclick=()=>{shell.classList.remove('maximized');shell.classList.toggl
 document.addEventListener('keydown',e=>{if($('modal').open||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(e.key==='/'){e.preventDefault();search()}else if(e.key==='Escape'){if(innerWidth<=720&&!shell.classList.contains('hide-side')){shell.classList.add('hide-side');syncPanelAria();$('menu')?.focus()}else if(innerWidth<=720&&!shell.classList.contains('hide-detail')&&!selected){shell.classList.add('hide-detail');syncPanelAria();$('detail-toggle')?.focus()}else select(null,false)}else if(e.key==='+'||e.key==='=')zoom(1.2);else if(e.key==='-')zoom(1/1.2);else if(e.key==='0')fit()});
 function resizeViewport(){
  let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
- if(view.compactSvg){
-  if((w<520)!==(size.w===440)){renderDiagram();applySelection();window.learning?.paint()}
+ if(window.AtlasC4?.active||view.compactSvg){
+  if((w<520)!==(window.AtlasC4?.active?AtlasC4.compact:size.w===440)){renderDiagram();applySelection();window.learning?.paint()}
   fit();return;
  }
  if(!lastCanvasSize){fit();return}
