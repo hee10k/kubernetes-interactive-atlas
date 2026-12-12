@@ -29,6 +29,13 @@ def build(experimental=False):
     validate(model,spec,labs)
     merge(model,elements['records'],relations['records'],spec)
     validate_result(model)
+    refs = model['references']
+    refs['DNS'] = ['DNS for Services and Pods','https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/']
+    refs['DebugPods'] = ['Debug Pods','https://kubernetes.io/docs/tasks/debug/debug-application/debug-pods/']
+    supplement = {'AUX-02':'R75','DYN-05':'R56','DYN-08':'DNS','AUX-27':'DebugPods'}
+    for v in model['views']:
+        if v['id'] in supplement:
+            v['refs'] += ' ' + supplement[v['id']]
     topics = model['topics'] = load('content/topics.json')
     if len({t['key'] for t in topics}) != len(topics):
         raise ValueError('duplicate topic')
@@ -37,14 +44,18 @@ def build(experimental=False):
     for t in topics:
         if len(t['levels']) != 4 or len({l['title'] for l in t['levels']}) != 4:
             raise ValueError(t['key'])
-        if len(t['levels'][3]['evidence']) != 3 or not t['contrast']['label']:
-            raise ValueError(t['key'])
-        for level in [*t['levels'], t['contrast']]:
-            if not (level['summary'] and (level is t['contrast'] or level['detail']) and len(level['links']) == 2
-                    and len(level['nodes']) == 3 and all(len(n) == 2 for n in level['nodes'])):
+        for level in t['levels']:
+            if not (level['summary'] and level['detail']):
                 raise ValueError(t['key'])
-    styles = ['style.css','atlas-v3.css','atlas-learning.css']
-    scripts = ['atlas-v3.js','atlas-topics.js','atlas-learning.js']
+    model['paths'] = load('content/paths.json')
+    known = {v['id'] for v in model['views']}
+    for t in topics:
+        path = model['paths'][t['key']]
+        if (len(path) != 3 or not set(path) <= known or
+                not all(key.startswith(prefix) for key, prefix in zip(path, ('C2-', 'C3-', 'DYN-')))):
+            raise ValueError(t['key'])
+    styles = ['style.css','atlas-v3.css','atlas-learning.css','course.css']
+    scripts = ['atlas-v3.js','server.js','atlas-topics.js','atlas-learning.js']
     if experimental:
         styles.append('atlas-experimental.css')
         scripts.append('atlas-experimental.js')

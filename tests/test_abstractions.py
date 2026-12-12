@@ -30,35 +30,43 @@ with sync_playwright() as p:
         page.goto(url)
         page.wait_for_function('window.learning')
         assert page.locator('#motion').get_attribute('aria-pressed')=='false'
+        page.locator('#course-next').click()
+        assert page.evaluate("view.id")=='DEP-01'
+        page.locator('#server-view .unit').last.click()
+        page.locator('#container').click()
+        assert page.inner_text('#quick').endswith('db:5432')
+        assert page.evaluate("study.anchor")=='DEP-01'
+        page.locator('#course-next').click()
+        assert page.evaluate("view.id")=='DEP-03'
+        page.locator('#course-prev').click()
+        assert page.evaluate("view.id")=='DEP-01'
+        page.goto(url+'#DEP-02')
+        page.reload()
+        assert page.locator('#container').get_attribute('aria-pressed')=='true'
+        page.evaluate("localStorage.setItem('atlas-read',JSON.stringify(['DEP-02']))")
+        page.goto('about:blank')
+        page.goto(url)
+        assert page.inner_text('#progress')=='1/57'
         result=page.evaluate("""() => {
           const issues=[];
-          if(view.id!=='learn-platform-1'||document.querySelectorAll('.topic-item').length!==16)issues.push('start');
+          if(view.id!=='SYS'||chapters.length!==57||$('nav').querySelectorAll('details').length!==8)issues.push('start');
           for(const t of M.topics){
-            go(t.refs[0]);
+            go('learn-'+t.key+'-1');
+            const anchor=study.anchor;
             for(const n of [1,4,2,3]){
               $('zoom-ladder').querySelector('[data-level="'+n+'"]').click();
-              if(view.topic!==t||view.level!==n||location.hash!=='#learn-'+t.key+'-'+n)issues.push(t.key+' wrong stage');
-              if($('subtitle').innerText!==t.levels[n-1].summary||!$('detail-content').textContent.includes(t.levels[n-1].detail))issues.push(view.id+' lesson');
-              if($('subtitle').scrollHeight>$('subtitle').clientHeight+1||document.documentElement.scrollWidth>innerWidth+1)issues.push(view.id+' overflow');
-              if(n===2){
-                $('scenario-bar').lastElementChild.click();
-                if($('subtitle').innerText!==t.contrast.summary||!world.textContent.includes(t.contrast.nodes[2][1]))issues.push(t.key+' contrast');
-                $('scenario-bar').firstElementChild.click();
-              }
-              if(world.querySelectorAll('[data-node]').length!==3)issues.push(view.id+' diagram');
-              for(const text of world.querySelectorAll('text')){
-                const cap=text.classList.contains('observation')?(size.w===440?163:390):
-                  text.classList.contains('action')?164:(n===4&&size.w===440?184:216);
-                if(text.getComputedTextLength()>cap)issues.push(view.id+' '+text.textContent);
-              }
+              const target=['SYS',...M.paths[t.key]][n-1];
+              if(view.id!==target||study.anchor!==anchor||location.hash.split('/')[0]!=='#'+target)issues.push(t.key+' wrong stage '+n);
+              if(!world.querySelector('svg')||!$('detail-content').innerText.trim()&&!$('detail-content').textContent.trim())issues.push(view.id+' content');
+              if(document.documentElement.scrollWidth>innerWidth+1)issues.push(view.id+' overflow');
             }
           }
           for(const id of M.order){
             go(id);
             const m=M.atlas.meta[id];
-            if($('parent').disabled!==!m.parent)issues.push(id+' parent');
-            if($('zoom-ladder').querySelector('[aria-current]')||$('zoom-ladder').querySelectorAll('[data-level]').length!==4)issues.push(id+' level');
-            if(document.documentElement.scrollWidth>innerWidth+1||canvas.clientHeight<90)issues.push(id+' overflow');
+            const depth=study.state().path.indexOf(id);
+            if($('zoom-ladder').querySelectorAll('[data-level]').length!==4)issues.push(id+' level');
+            if(document.documentElement.scrollWidth>innerWidth+1||(serverView(id)?$('server-view'):canvas).clientHeight<90)issues.push(id+' overflow');
             for(const [child,info] of Object.entries(M.atlas.meta)){
               if(info.parent===id&&!$('detail-content').querySelector('[data-go="'+child+'"]'))issues.push(id+' missing child '+child);
             }
@@ -77,7 +85,7 @@ with sync_playwright() as p:
             }
             if(m.parent){
               parent();
-              if(view.id!==m.parent)issues.push(id+' wrong parent');
+              if(view.id!==(depth>0?study.state().path[depth-1]:m.parent))issues.push(id+' wrong parent');
             }
           }
           return issues;
@@ -88,17 +96,37 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={'width':1440,'height':900},reduced_motion='reduce')
     page.on('pageerror',lambda error:errors.append(str(error)))
     page.goto(url)
-    page.locator('[data-go=learn-dns-1]').click()
+    page.evaluate("go('DEP-02')")
+    page.locator('#star').click()
+    page.locator('#readmark').click()
+    assert page.inner_text('#progress')=='1/57'
+    page.locator('#direct').click()
+    assert page.locator('#readmark').get_attribute('aria-pressed')=='true'
+    page.locator('#bookmarks').click()
+    page.locator('#modal-body [data-go=DEP-02]').click()
+    assert page.evaluate('view.id')=='DEP-02'
+    page.evaluate("go('AUX-17')")
+    page.locator('.cka-lab > summary').click()
+    page.locator('.cka-sim select[data-sim-field="0"]').select_option('stringData (적용 시 자동 base64 변환)')
+    page.locator('[data-cka-sim="AUX-17"]').click()
+    output=page.inner_text('.cka-sim-out')
+    page.locator('#zoom-ladder [data-level="3"]').click()
+    page.locator('.return-chapter').click()
+    assert page.locator('.cka-lab[open]').count()==1
+    assert page.inner_text('.cka-sim-out')==output and output.strip()
+    page.locator('#by-level').click()
+    page.locator('#nav [data-go=DYN-08]').click()
     page.locator('[data-level="4"]').click()
     page.reload()
-    assert page.evaluate('view.id')=='learn-dns-4'
+    assert page.evaluate('view.id')=='DYN-08'
     page.locator('[data-level="1"]').click()
     page.go_back()
-    page.wait_for_function("view.id==='learn-dns-4'")
+    page.wait_for_function("view.id==='DYN-08'")
     page.evaluate("go('ABS-00')")
     page.locator('#by-level').click()
-    assert page.locator('#nav details').count()==16
-    assert page.locator('#nav .navitem').count()==68
+    assert page.locator('#nav .topic-item').count()==16
+    page.locator('#by-part').click()
+    assert page.locator('#nav .navitem').count()==57
     page.locator('#scenario-bar [data-scene="1"]').click()
     assert '준비 2' in page.locator('#world').text_content()
     page.locator('#replace-pod').click()
@@ -107,15 +135,16 @@ with sync_playwright() as p:
     assert '준비 3' in page.locator('#world').text_content()
     page.evaluate("go('DYN-09');setStep(3);zoom(1.3)")
     page.locator('[data-level="2"]').click()
-    assert page.evaluate('view.id')=='learn-service-2'
+    assert page.evaluate('view.id')=='C2-04'
     page.locator('[data-level="4"]').click()
-    assert page.evaluate('view.id')=='learn-service-4'
+    assert page.evaluate('view.id')=='DYN-09'
+    assert page.evaluate('step')==3
     page.go_back()
     page.go_back()
     page.wait_for_function("view.id==='DYN-09'")
     assert page.evaluate('[view.id,step]')==['DYN-09',3]
     page.keyboard.press('Alt+ArrowUp')
-    assert page.evaluate('view.id')=='C2-04'
+    assert page.evaluate('view.id')=='C3-08'
     page.evaluate("go('C1-01')")
     page.locator('#detail-content [data-go="DEP-13"]').first.click()
     page.locator('#detail-content [data-go="C3-13"]').first.click()

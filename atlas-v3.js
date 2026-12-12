@@ -52,18 +52,18 @@ const diagTablesHtml=[
 ].map(([title,cols,rows])=>'<h3>'+esc(title)+'</h3><div class="table-wrapper" tabindex="0" role="region" aria-label="'+esc(title)+'"><table class="diag-table"><thead><tr>'+cols.map(c=>'<th scope="col">'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>').join('');
 const ckaDomains=[
  {id:'ts',name:'트러블슈팅',weight:30,views:['AUX-05','AUX-06','AUX-27','DYN-15','DYN-16','DYN-14','DYN-19','AUX-24']},
- {id:'arch',name:'클러스터 아키텍처·설치·구성',weight:25,views:['DEP-01','DEP-02','DEP-03','C1-01','C2-01','C2-02','C2-03','AUX-01','AUX-02','C3-01','AUX-08','AUX-23','DEP-09','DYN-01','DYN-02','AUX-11','DYN-20','DYN-18','AUX-26','C2-07','AUX-29']},
+ {id:'arch',name:'클러스터 아키텍처·설치·구성',weight:25,views:['DEP-01','DEP-03','C1-01','C2-01','C2-02','C2-03','AUX-01','AUX-02','C3-01','AUX-08','AUX-23','DEP-09','DYN-01','DYN-02','AUX-11','DYN-20','DYN-18','AUX-26','C2-07','AUX-29']},
  {id:'net',name:'서비스·네트워킹',weight:20,views:['AUX-09','C2-04','AUX-04','DYN-07','DYN-08','DYN-09','AUX-19','DEP-13','C3-13','AUX-22','DYN-11']},
  {id:'work',name:'워크로드·스케줄링',weight:15,views:['AUX-03','DYN-03','DYN-04','DYN-06','AUX-16','AUX-15','DYN-13','AUX-17','AUX-18','AUX-12','DYN-05','AUX-20','AUX-28','DYN-17']},
  {id:'stor',name:'스토리지',weight:10,views:['AUX-07','C2-05','DYN-12','AUX-21']}
 ];
 function openDomainDashboard(){
  const cards=ckaDomains.map(dom=>{
-  const readDone=dom.views.filter(id=>read.has(id)).length;
+  const readDone=dom.views.filter(id=>isRead(id)).length;
   const domLabs=dom.views.filter(id=>labByView[id]);
   const labDone=domLabs.filter(id=>completedLabs.has(id)).length;
   const pct=Math.round(((readDone+labDone)/Math.max(1,dom.views.length+domLabs.length))*100);
-  const nextView=dom.views.find(id=>!read.has(id))||dom.views[0];
+  const nextView=dom.views.find(id=>!isRead(id))||dom.views[0];
   const nextLab=domLabs.find(id=>!completedLabs.has(id))||domLabs[0];
   return '<div class="cka-domain-card"><div class="cka-domain-head"><strong>'+esc(dom.name)+'</strong><span class="pill">시험 비중 '+dom.weight+'%</span></div>'+
    '<div class="cka-domain-meta">도식 읽음 '+readDone+'/'+dom.views.length+' · CKA 실습 '+labDone+'/'+domLabs.length+' ('+pct+'%)</div>'+
@@ -72,7 +72,7 @@ function openDomainDashboard(){
    (nextLab?labButton(nextLab,'다음 실습 · '+nextLab):'')+'</div></div>';
  }).join('');
  modal('CKA 5대 시험 영역별 진도 (2025–2026)',
-  '<p class="source-note">공식 CNCF CKA 5대 시험 영역과 출제 비중(합계 100%)에 맞춰 58개 페이지와 28개 실습의 진행 상태를 집계합니다.</p>'+
+  '<p class="source-note">공식 CNCF CKA 5대 시험 영역과 출제 비중(합계 100%)에 맞춰 57개 본문와 28개 실습의 진행 상태를 집계합니다.</p>'+
   '<div class="cka-domain-list">'+cards+'</div>'+
   '<div class="related"><button type="button" class="primary" data-diag-guide>전 도메인 15문항 실전 모의 점검 시작 ↗</button></div>');
 }
@@ -219,7 +219,7 @@ function openLab(id){
  $('modal').close();
  if(ckaFilter==='local'&&ckaEnv[id]!=='1노드'){ckaFilter='all';document.querySelectorAll('.cka-filter button').forEach(b=>{const on=b.dataset.navFilter==='all';b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});}
  $('by-type').click();
- if(view.id!==id)go(id);
+ if(view.id!==id&&!(serverView(view.id)&&id==='DEP-01'))go(id);
  else if(selected)select(null,true);
  shell.classList.remove('hide-detail','maximized');
  if(innerWidth<=720)shell.classList.add('hide-side');
@@ -311,7 +311,6 @@ document.addEventListener('click',event=>{
  }
  const seqBtn=event.target.closest('button[data-seq-go]');
  if(seqBtn){
-  read.add(view.id);save('read',[...read]);
   go(seqBtn.dataset.seqGo);
   return;
  }
@@ -322,7 +321,7 @@ document.addEventListener('click',event=>{
 });
 const B={diagram:renderDiagram,detail:renderDetail,header:renderHeader,go,record,select,step:setStep,relation:relationKo,fit,parent,drill};
 
-const titleFor=id=>V[id]?.title||id;
+const titleFor=chapterTitle;
 const eName=k=>E[k]?.name||k;
 const rel=(v,i)=>R[v.id]?.[i];
 const types={Person:'사람',System:'시스템','External system':'외부 시스템',Infrastructure:'인프라',Container:'독립 실행 단위','Data store':'저장소',Executable:'실행 파일','Execution environment':'실행 환경','Component / function':'내부 기능',Component:'내부 기능','API object':'API 객체',Field:'데이터 필드',Namespace:'논리적 이름 공간',Namespaces:'논리적 이름 공간',Scope:'논리 범위',Phase:'Pod 단계','Container state':'컨테이너 상태',Identity:'API 신원',Host:'서버 / VM',Pod:'Pod 실행 단위','Virtual address':'가상 주소',Packet:'패킷',Header:'헤더',Frame:'프레임',Condition:'조건',Decision:'판단','Leader (example)':'리더 예시',Follower:'복제 멤버',Input:'입력','Filter fail':'후보 제외','Filter pass':'조건 통과','Old / New':'복제 수 변화','Fault domain':'장애 영역',Outcome:'결과',Configuration:'설정 방식'};
@@ -796,14 +795,15 @@ function faqPanel(id){
   '</dl></details>';
 }
 function seqPager(id){
- const idx=M.order.indexOf(id);if(idx<0)return '';
- const prev=idx>0?M.order[idx-1]:null,next=idx<M.order.length-1?M.order[idx+1]:null;
- return '<nav class="v3-pager" aria-label="자료실 이동"><div class="v3-pager-pos">자료실 · '+(idx+1)+' / '+M.order.length+' · '+esc(V[id].part)+' (단축키: [ 이전 / ] 다음)</div><div class="v3-pager-btns">'+
+ const idx=chapters.indexOf(chapterId(window.study?.anchor||id));if(idx<0)return '';
+ if(id.startsWith('ABS'))return '<nav class="v3-pager"><button data-seq-go="'+chapters[idx]+'">본문 시작 · '+esc(chapterTitle(chapters[idx]))+' →</button></nav>';
+ const prev=idx>0?chapters[idx-1]:null,next=idx<chapters.length-1?chapters[idx+1]:null;
+ return '<nav class="v3-pager" aria-label="학습 목차 이동"><div class="v3-pager-pos">학습 순서 · '+(idx+1)+' / '+chapters.length+' · '+esc(V[id].part)+' (단축키: [ 이전 / ] 다음)</div><div class="v3-pager-btns">'+
   (prev?'<button type="button" data-seq-go="'+prev+'">← 이전 · '+esc(titleFor(prev))+'</button>':'')+
-  (next?'<button type="button" class="primary" data-seq-go="'+next+'">다음 ('+(idx+2)+'/'+M.order.length+') · '+esc(titleFor(next))+' →</button>':'<button type="button" class="primary" data-diag-guide>'+M.order.length+'페이지 완주! CKA 전 도메인 15문항 모의 점검 ↗</button><button type="button" data-domain-dash>5대 시험 영역별 진도 확인 ↗</button>')+
+  (next?'<button type="button" class="primary" data-seq-go="'+next+'">다음 ('+(idx+2)+'/'+chapters.length+') · '+esc(titleFor(next))+' →</button>':'<button type="button" class="primary" data-diag-guide>'+chapters.length+'페이지 완주! CKA 전 도메인 15문항 모의 점검 ↗</button><button type="button" data-domain-dash>5대 시험 영역별 진도 확인 ↗</button>')+
   '</div></nav>';
 }
-function overview(v){let s=chapterSections(v),h='<p class="v3-explanation">'+esc(s.intro.trim()||v.summary)+'</p>';for(const [k,t] of Object.entries(s))if(k!=='intro')h+='<h3>'+esc(k)+'</h3>'+md(t);if(v.typ==='sequence')h+='<button type="button" class="primary" data-start-steps>1단계부터 단계별 동작 해설 보기 ('+v.steps.length+'단계) ▶</button>';if(v.id==='DEP-01'||v.id==='C1-01')h+='<button type="button" class="diag-inline-btn" data-prep-guide>비전공자 학습 로드맵 · CKA 시험 치트시트 ↗</button>';if(['AUX-04','AUX-27','DYN-08','DYN-12','DYN-15','DYN-16','DYN-20'].includes(v.id))h+='<button type="button" class="diag-inline-btn" data-diag-guide>트러블슈팅 진단 표 보기 ↗</button>';return h+docsKwBox(v.id)+conceptCheckBox(v.id)+faqPanel(v.id)+terms(v.chapter);}
+function overview(v){let s=chapterSections(v),h='<p class="v3-explanation">'+esc(v.id.startsWith('C3-')?v.summary:s.intro.trim()||v.summary)+'</p>';for(const [k,t] of Object.entries(s))if(k!=='intro')h+='<h3>'+esc(k)+'</h3>'+md(t);if(v.typ==='sequence')h+='<button type="button" class="primary" data-start-steps>1단계부터 단계별 동작 해설 보기 ('+v.steps.length+'단계) ▶</button>';if(v.id==='DEP-01'||v.id==='C1-01')h+='<button type="button" class="diag-inline-btn" data-prep-guide>비전공자 학습 로드맵 · CKA 시험 치트시트 ↗</button>';if(['AUX-04','AUX-27','DYN-08','DYN-12','DYN-15','DYN-16','DYN-20'].includes(v.id))h+='<button type="button" class="diag-inline-btn" data-diag-guide>트러블슈팅 진단 표 보기 ↗</button>';return h+docsKwBox(v.id)+conceptCheckBox(v.id)+faqPanel(v.id)+terms(v.chapter);}
 function sources(v){return '<details class="l2-guide"><summary>공식 참고 자료</summary>'+references(v)+'</details>';}
 function guide(v){return '<details class="l2-guide"><summary>전체 도식 해설 · '+v.id+'</summary>'+overview(v)+sources(v)+'</details>';}
 function relatedClean(ids){let a=[...new Set(ids.map(id=>M.archivedViews?.[id]||id))].filter(id=>V[id]&&id!==view.id);return a.length?'<h3>이어서 볼 구조</h3>'+related(a):'';}
@@ -812,7 +812,7 @@ const continuation={
  'C2-02':['C3-01','C3-02','C3-03','C3-05'],'C2-03':['C3-06','C3-07','DYN-06'],'C2-04':['AUX-09','C3-09','C3-08','C3-10','C3-13'],'C2-05':['AUX-07','C3-11','C3-12','DYN-12'],'C2-07':['C3-14','C3-15','DYN-17'],
  'C3-01':['DYN-03','AUX-01','AUX-08'],'C3-02':['AUX-11','DYN-16','DYN-20'],'C3-03':['AUX-03','DYN-04','C3-04'],'C3-04':['DYN-13'],'C3-05':['AUX-12','DYN-05'],'C3-06':['DYN-06','DYN-07','AUX-05','AUX-06'],'C3-07':['DYN-06','C2-03'],'C3-08':['AUX-04','DYN-09','DEP-13'],'C3-09':['DYN-11','AUX-10'],'C3-10':['DYN-08','AUX-09'],'C3-11':['AUX-07','DYN-12'],'C3-12':['DYN-12','AUX-07'],'C3-13':['DEP-13','DEP-17','DYN-10'],'C3-14':['DYN-17','C3-15'],'C3-15':['DYN-17'],'DYN-13':['C3-04','AUX-03','DYN-19'],'AUX-13':['DYN-13'],
 
- 'DEP-01':['DEP-02','C2-06'],'DEP-02':['DEP-03','C2-03'],'DEP-03':['C2-01','DEP-04'],'C1-01':['DEP-13','ABS-01','ABS-05','C2-01','DEP-09','DEP-01'],'C1-02':['DEP-13','DEP-14','DEP-15','DEP-16','DEP-17','DYN-10','C2-06','DEP-09'],'SL-01':['C1-01','C1-02','DEP-12','DEP-09'],'C2-06':['C1-02','DYN-10','DEP-09','DEP-11'],'C2-01':['C2-02','C2-03','C2-04','C2-05','C2-07','DEP-09'],'DYN-03':['DYN-04'],'DYN-04':['DYN-05','DYN-06'],'DYN-05':['DYN-06'],'DYN-06':['DYN-07'],'DYN-07':['DYN-09'],'DYN-08':['DYN-09','DYN-10'],'DYN-09':['DYN-11','DYN-10'],'DYN-10':['DEP-13','C1-02','C2-06','DYN-09'],'DYN-12':['AUX-07'],'DEP-09':['DEP-13','DEP-14','DEP-15','DEP-16','DEP-17','DYN-10','DEP-12'],'DEP-12':['DEP-13','DEP-14','DEP-15','DEP-16','DEP-17','DEP-09'],'DEP-13':['DEP-14','DEP-15','DEP-16','DEP-17','DYN-10','DEP-09'],'DEP-14':['DEP-13','DEP-15','DEP-16','DEP-17'],'DEP-15':['DEP-13','DEP-14','DEP-16','DEP-17'],'DEP-16':['DEP-13','DEP-14','DEP-15','DEP-17'],'DEP-17':['DEP-13','DEP-14','DEP-15','DEP-16']
+ 'DEP-01':['DEP-03','C2-06'],'DEP-02':['DEP-03','C2-03'],'DEP-03':['C2-01','DEP-04'],'C1-01':['DEP-13','ABS-01','ABS-05','C2-01','DEP-09','DEP-01'],'C1-02':['DEP-13','DEP-14','DEP-15','DEP-16','DEP-17','DYN-10','C2-06','DEP-09'],'SL-01':['C1-01','C1-02','DEP-12','DEP-09'],'C2-06':['C1-02','DYN-10','DEP-09','DEP-11'],'C2-01':['C2-02','C2-03','C2-04','C2-05','C2-07','DEP-09'],'DYN-03':['DYN-04'],'DYN-04':['DYN-05','DYN-06'],'DYN-05':['DYN-06'],'DYN-06':['DYN-07'],'DYN-07':['DYN-09'],'DYN-08':['DYN-09','DYN-10'],'DYN-09':['DYN-11','DYN-10'],'DYN-10':['DEP-13','C1-02','C2-06','DYN-09'],'DYN-12':['AUX-07'],'DEP-09':['DEP-13','DEP-14','DEP-15','DEP-16','DEP-17','DYN-10','DEP-12'],'DEP-12':['DEP-13','DEP-14','DEP-15','DEP-16','DEP-17','DEP-09'],'DEP-13':['DEP-14','DEP-15','DEP-16','DEP-17','DYN-10','DEP-09'],'DEP-14':['DEP-13','DEP-15','DEP-16','DEP-17'],'DEP-15':['DEP-13','DEP-14','DEP-16','DEP-17'],'DEP-16':['DEP-13','DEP-14','DEP-15','DEP-17'],'DEP-17':['DEP-13','DEP-14','DEP-15','DEP-16']
 };
 function deploymentKeys(label){
  let out=[];const items=[[/API Server/i,'api'],[/\betcd\b/i,'etcd'],[/Scheduler/i,'sched'],[/Controller Manager/i,'cm'],[/kubelet/i,'kl'],[/containerd/i,'ct'],[/kube-proxy/i,'proxy'],[/calico-node/i,'felix'],[/CoreDNS/i,'dns'],[/CSI controller/i,'csic'],[/CSI node/i,'csin'],[/gateway-system.*controller/i,'gwc'],[/gateway-system.*proxy/i,'gwd'],[/Nginx|\bWeb\b/i,'web'],[/Java API|shop:.*\bAPI\b/i,'app'],[/PostgreSQL|\bDB Pod\b|\bDB\*/i,'pg']];
@@ -835,7 +835,11 @@ const deployNotes={
  'gpu-system: device plugin*':['GPU 같은 특수 하드웨어를 노드의 확장 자원(nvidia.com/gpu)으로 kubelet에 등록하는 선택적 Device Plugin DaemonSet 예시입니다.','CKA 기본 시험 범위에서는 필수가 아니며, 노드별 하드웨어 연동도 DaemonSet 형태로 배포된다는 참고 예시로 이해하면 충분합니다.']
 };
 renderDetail=function(){
- if(view.topic){study.detail();return;}
+ if(window.study&&view.id==='SYS'){study.contextDetail();return;}
+ if(window.study&&serverView(view.id)&&!selected){
+  $('detail-content').innerHTML=serverLesson.detail()+labPanel('DEP-01')+docsKwBox(view.id)+relatedClean(['DEP-03','C2-03'])+sources({...view,refs:'R02 R49 R90 R96 R97 R05'})+seqPager(view.id);
+  return;
+ }
  let v=view,d=selected,h='',ids=[...(v.related||[]),...(continuation[v.id]||[])];
  if(!d){ids=[...ids,...Object.keys(M.atlas.meta).filter(id=>parentMap[id]===v.id)];
   if(v.id==='C3-13')ids.push('DYN-08','DYN-09');
@@ -844,7 +848,7 @@ renderDetail=function(){
   const nextCase={'AUX-04':'DYN-07','DYN-07':'AUX-27','AUX-27':'DYN-13','DYN-13':'AUX-04'}[v.id];
   if(nextCase)ids=ids.filter(i=>i!==nextCase);
   const heading=lesson?'핵심 원리':v.title;
-  const body=lesson?'<p class="v3-explanation">'+esc(v.summary)+'</p>'+(window.learning?.lesson(v)||'')+conceptCheckBox(v.id)+docsKwBox(v.id):(window.learning?.lesson(v)||'')+labPanel(v.id)+overview(v);
+  const body=lesson?'<p class="v3-explanation">'+esc(v.summary)+'</p>'+(window.learning?.lesson(v)||'')+conceptCheckBox(v.id)+docsKwBox(v.id):(window.learning?.lesson(v)||'')+labPanel(v.id)+(window.study?.extra(v.id)||'')+overview(v);
   h='<span class="pill">'+esc(v.id)+'</span><h2>'+esc(heading)+'</h2>'+(!lesson&&M.atlas.meta[v.id]?'<p class="study-question">'+esc(M.atlas.meta[v.id].question)+'</p>':'')+body+relatedClean(ids)+sources(v);}
  else if(d.type==='node'){
   let e=E[d.key];h='<span class="pill">'+esc(types[e.kind]||e.kind)+'</span><h2>'+esc(e.name)+'</h2>'+elementInfo(d.key)+linkList(v,d.key)+relatedClean([...(relViews[d.key]||[]),...C[d.key].related.filter(id=>id!==e.drill)])+guide(v);
@@ -894,9 +898,6 @@ function localizeGraph(){
   g.setAttribute('aria-label',r.labelKo+' · '+r.kind+' · '+eName(r.source)+' → '+eName(r.target));
  });
 }
-function localizeSequence(){
- const svg=world.querySelector('svg');svg.querySelectorAll('[data-step]').forEach(g=>{let r=rel(view,+g.dataset.step);if(!r)return;let ts=[...g.querySelectorAll('text')].filter(t=>!/^\d+$/.test(t.textContent.trim()));if(ts.length){let w=Math.max(90,...ts.map(t=>t.getComputedTextLength()));ts[0].textContent=r.labelKo;ts.slice(1).forEach(t=>t.textContent='');textFit(ts[0],w+30)}let c=palette[r.kindCode]||'#326ce5';g.querySelectorAll('path:not(.hit),line:not(.hit)').forEach(p=>p.setAttribute('stroke',c));g.setAttribute('aria-label',r.labelKo+' · '+r.kind);});
-}
 function deploymentSvg(v){
  // Explicit instance identity in the 8-node reference topology. No extra deployment view.
  const W=1320,H=920,blocks=[],out=['<svg xmlns="'+NS+'" viewBox="0 0 '+W+' '+H+'" class="v3-deployment"><rect width="100%" height="100%" fill="white"/><defs><marker id="dep-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="context-stroke"/></marker></defs>'];
@@ -933,28 +934,62 @@ function deploymentSvg(v){
  for(let i=0;i<5;i++)out.push(node(i+3,30+i*254,501,244,267));
  out.push('</svg>');return out.join('');
 }
+// Generate a lifeline for each real participant. Narrow canvases show the active exchange.
+function sequenceSvg(v,compact=false){
+ const actor=(i,x,y,width)=>'<g data-actor="'+i+'"><rect x="'+(x-width/2)+'" y="'+y+'" width="'+width+'" height="44" rx="5"/><text x="'+x+'" y="'+(y+28)+'">'+esc(v.participants[i])+'</text></g>';
+ const label=i=>esc(rel(v,i)?.labelKo||v.steps[i][2]);
+ if(compact){
+  const [a,b]=v.steps[step];
+  return '<svg class="sequence-lines compact-lines" xmlns="'+NS+'" viewBox="0 0 440 300">'+
+   actor(a,220,10,320)+'<g data-step="'+step+'"><path d="M220 55V239" class="message"/><polygon points="213,230 220,242 227,230"/>'+
+   '<rect x="16" y="105" width="408" height="83" rx="8"/><text x="220" y="134">'+(step+1)+' / '+v.steps.length+(a===b?' · 내부 처리':'')+'</text>'+
+   '<text x="220" y="165">'+label(step)+'</text></g>'+actor(b,220,242,320)+'</svg>';
+ }
+ const x=i=>100+184*i,w=x(v.participants.length-1)+100,h=66+v.steps.length*60;
+ let svg='<svg class="sequence-lines" xmlns="'+NS+'" viewBox="0 0 '+w+' '+h+'">';
+ v.participants.forEach((name,i)=>svg+='<path stroke-dasharray="5 5" d="M'+x(i)+' 50V'+(h-4)+'"/>'+actor(i,x(i),5,171));
+ v.steps.forEach(([a,b],i)=>{
+  const y=92+i*60,from=x(a),to=x(b),right=from<to,sign=right?1:-1;
+  const d=from===to?'M'+from+' '+(y-12)+'h50v17h-50':'M'+from+' '+y+'H'+to;
+  const tip=y+(from===to?5:0);
+  const pos=from===to?Math.min(w-120,from+55):(from+to)/2;
+  svg+='<g data-step="'+i+'"><path class="message" d="'+d+'"/><polygon points="'+(to-sign*9)+','+(tip-5)+' '+to+','+tip+' '+(to-sign*9)+','+(tip+5)+'"/>'+
+   '<text x="'+pos+'" y="'+(y-(from===to?19:9))+'">'+(i+1)+'. '+label(i)+'</text></g>';
+ });
+ return svg+'</svg>';
+}
+
 renderDiagram=function(){
+ if(view.typ==='sequence'){
+  view.svg=sequenceSvg(view);
+  view.compactSvg=sequenceSvg(view,true);
+  view.contextLayout=true;
+ }
  let old=view.svg,custom=view.id==='DEP-09';if(custom)view.svg=deploymentSvg(view);
  if(view.compactSvg && canvas.clientWidth<520)view.svg=view.compactSvg;
  try{B.diagram()}finally{view.svg=old}
- if(view.typ==='graph'&&!view.contextLayout)localizeGraph();else if(view.typ==='sequence'&&!view.contextLayout)localizeSequence();
+ if(view.typ==='graph'&&!view.contextLayout)localizeGraph();
  const svg=world.querySelector('svg');svg.querySelectorAll('[data-deploy]').forEach(g=>{let [i,j,k]=g.dataset.deploy.split(':'),row=view.layout[+i];g.setAttribute('aria-label',row[0]+' · '+(k?eName(k):+j<0?'노드':row[1][+j]));});
- // Keep the full graph available; don't shrink text below a practical starting scale on desktop.
- if(innerWidth>720&&pos.z<.86&&!view.contextLayout){pos.z=.86;pos.x=Math.max(12,(canvas.clientWidth-size.w*pos.z)/2);pos.y=Math.max(16,(canvas.clientHeight-size.h*pos.z)/2);transform();}
+ if(view.typ==='sequence'){
+  world.querySelectorAll('[data-actor] text').forEach(n=>textFit(n,size.w===440?300:161));
+  world.querySelectorAll('[data-step] text').forEach(n=>textFit(n,size.w===440?382:252));
+ }
+ // Detailed deployment views can pan across a wide cluster.
+ if(innerWidth>720&&pos.z<.86&&!view.contextLayout&&view.typ==='deployment'){pos.z=.86;pos.x=Math.max(12,(canvas.clientWidth-size.w*pos.z)/2);pos.y=Math.max(16,(canvas.clientHeight-size.h*pos.z)/2);transform();}
  $('legend').textContent=view.typ==='graph'?'실선: 동작·통신　점선: 관측·설정·논리·의존　선 선택: 상세 의미':view.typ==='sequence'?'번호 순서: 대표적인 인과관계 (실제는 비동기)':'노드와 내부 항목을 선택해 실행 위치 확인';
 };
 let navIndex=0,navMax=0;
 renderHeader=function(){
  B.header();const c=ancestors(view.id);
  $('crumb').innerHTML=c.filter(id=>id!==view.id).map(id=>'<button type="button" data-go="'+id+'">'+esc(titleFor(id))+'</button> › ').join('')+'<strong>'+esc(view.id==='ABS-00'?'쇼핑몰로 배우는 쿠버네티스':view.id)+'</strong>';
- const seqIdx=M.order.indexOf(view.id);
- $('scope').textContent=(seqIdx>=0?(seqIdx+1)+' / '+M.order.length+' · ':'')+({ABS:'개념 지도',C1:'전체 시스템',C2:'실행 프로그램',C3:'내부 기능',DEP:'실제 배치',DYN:'동작 흐름',AUX:'보조 개념',SL:'전체 인프라'})[view.id.split('-')[0]]+' · '+view.id;
+ const seqIdx=chapters.indexOf(chapterId(window.study?.anchor||view.id));
+ $('scope').textContent=(seqIdx>=0?(seqIdx+1)+' / '+chapters.length+' · ':'')+({ABS:'개념 지도',C1:'전체 시스템',C2:'실행 프로그램',C3:'내부 기능',DEP:'실제 배치',DYN:'동작 흐름',AUX:'보조 개념',SL:'전체 인프라'})[view.id.split('-')[0]]+' · '+view.id;
  $('subtitle').textContent='';$('subtitle').hidden=true;
  document.querySelector('.layerbar').hidden=false;$('layers').hidden=!view.id.startsWith('DEP');
- if(view.id.startsWith('DEP')){$('layers').innerHTML=[['DEP-01','일반 서버'],['DEP-02','컨테이너'],['DEP-03','1노드'],['DEP-09','8노드 HA'],['DEP-13','NodePort 진입']].map(([id,t])=>'<button type="button" data-go="'+id+'" '+(id===view.id?'aria-current="page"':'')+'>'+t+'</button>').join('');}
+ if(view.id.startsWith('DEP')){$('layers').innerHTML=[['DEP-01','서버 한 대'],['DEP-03','1노드'],['DEP-09','8노드 HA'],['DEP-13','NodePort 진입']].map(([id,t])=>'<button type="button" data-go="'+id+'" '+(id===view.id?'aria-current="page"':'')+'>'+t+'</button>').join('');}
  const mcta=$('mobile-read-cta');
- if(mcta){mcta.textContent='해설 읽기'+(seqIdx>=0?' ('+(seqIdx+1)+'/'+M.order.length+')':'')+' ↑';}
- if(view.topic)study.header();
+ if(mcta){mcta.textContent='해설 읽기'+(seqIdx>=0?' ('+(seqIdx+1)+'/'+chapters.length+')':'')+' ↑';}
+ if(window.study)study.header();
  syncHistoryButtons();
 };
 const stateRows={
@@ -982,6 +1017,7 @@ const stateRows={
 const stateStrip=document.createElement('div');stateStrip.id='v3-state';stateStrip.hidden=true;$('player').before(stateStrip);
 function renderState(){
  stateStrip.hidden=view.typ!=='sequence';if(view.typ!=='sequence')return;
+ if(size.w===440&&!world.querySelector('[data-step="'+step+'"]')){renderDiagram();applySelection();window.learning?.paint()}
  let row=stateRows[view.id]?.[step],r=rel(view,step);stateStrip.innerHTML='<b>현재 상태</b> <span>'+esc(row||r?.labelKo||'')+'</span>';
 }
 const baseSetStep=B.step;
@@ -999,7 +1035,7 @@ results=function(q){
  }
  for(const t of M.topics){
   if(t.name.toLowerCase().includes(s)||t.levels.some(row=>row.nodes.flat().join(' ').toLowerCase().includes(s))){
-   result.push({score:110,html:'<button class="result" data-go="learn-'+t.key+'-1"><b>'+esc(t.name)+'</b><small>학습 주제 · L1~L4</small></button>'});
+   result.push({score:110,html:'<button class="result" data-go="'+study.entry[t.key]+'"><b>'+esc(t.name)+'</b><small>학습 주제 · L1~L4</small></button>'});
   }
  }
  for(const [k,d] of termDefs){
@@ -1015,7 +1051,7 @@ results=function(q){
  result.sort((a,b)=>b.score-a.score);const shown=result.slice(0,60);$('results').innerHTML=shown.map(x=>x.html).join('')||'<p>일치하는 항목이 없습니다.</p>';const sc=$('search-count');if(sc)sc.textContent=shown.length?'검색 결과 '+shown.length+'건':'일치하는 검색 결과가 없습니다.';
 };
 function restoreHash(hash=location.hash){
- const [id,type,key,st]=hash.slice(1).split('/');if(!V[id])return null;let d=null,k='';try{k=decodeURIComponent(key||type||'')}catch{return {id}}
+ const [id,type,key,st]=hash.slice(1).split('/');if(!V[id]&&!window.study?.alias(id))return null;if(!V[id])return {id};let d=null,k='';try{k=decodeURIComponent(key||type||'')}catch{return {id}}
  const v=V[id];if(type==='node'&&v.nodes.includes(k))d={type,key:k};else if(type==='edge'&&v.edges?.[+k]&&String(+k)===k)d={type,key:k};else if(type==='step'&&v.steps?.[+k]&&String(+k)===k)d={type,key:k};else if(type==='actor'&&v.participants?.[+k])d={type,key:k};else if(type==='deploy'&&v.layout?.[+k.split(':')[0]]&&/^\d+:-?\d+(?::[\w-]+)?$/.test(k)){let [i,j,instance]=k.split(':');i=+i;j=+j;if((j===-1||v.layout[i][1][j])&&(!instance||E[instance]))d={type,key:k}}else if(type==='route'&&v.typ==='deployment'&&/^\d+$/.test(k))d={type,key:k};else if(v.nodes.includes(k))d={type:'node',key:k};
  const stepValue=d?.type==='step'?+d.key:Number(st||0);
  return {id,selected:d,step:Number.isFinite(stepValue)?stepValue:0};
@@ -1029,7 +1065,7 @@ function buildHash(){
  return '#'+view.id+(d?'/'+d.type+'/'+encodeURIComponent(d.key):'')+(view.typ==='sequence'&&d?.type!=='step'&&d?'/'+step:'');
 }
 function historySnapshot(){
- return {atlas:true,id:view.id,selected:selected?{...selected}:null,step,mapDomain:window.learning?.domain,scene:window.learning?.scene,trail:[...trail],tab,histIndex:cursor,navIndex};
+ return {atlas:true,id:view.id,selected:selected?{...selected}:null,step,course:window.study?.state(),mapDomain:window.learning?.domain,scene:window.learning?.scene,trail:[...trail],tab,histIndex:cursor,navIndex};
 }
 function updateDocTitle(){
  const selLabel=selected?.type==='node'?' · '+eName(selected.key):selected?.type==='step'?' · '+(step+1)+'단계':'';
@@ -1051,6 +1087,12 @@ function syncHash(push=false){
 record=function(){B.record();if(cursor>=0)Object.assign(hist[cursor],{step,tab,selected:selected?{...selected}:null});};
 back=function(delta){if(cursor+delta<0||cursor+delta>=hist.length)return;record();cursor+=delta;let h=hist[cursor];go(h.id,{history:true,trail:h.trail||[],pos:h.pos,selected:h.selected,step:h.step,tab:h.tab});};
 go=function(id,opts={}){
+ if(window.study){
+  if(!V[id]&&!study.alias(id))return;
+  id=study.resolve(id,opts);
+  document.body.classList.toggle('server-mode',serverView(id));
+  $('server-view').hidden=!serverView(id);
+ }
  if(!V[id])return;window.learning?.before(id,opts);
  canvas.hidden=false;
  B.go(id,{...opts,deferHash:true});
@@ -1064,7 +1106,7 @@ go=function(id,opts={}){
  else updateDocTitle();
  renderState();window.learning?.mount();if(opts.drill&&$('motion').getAttribute('aria-pressed')==='true'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)world.animate?.([{opacity:.25},{opacity:1}],{duration:220});
 };
-parent=function(){const id=parentMap[view.id];if(id)go(id,{parentRestore:true});};
+parent=function(){if(window.study?.up())return;const id=parentMap[view.id];if(id)go(id,{parentRestore:true});};
 select=function(d,show=true,opts={}){
  B.select(d,show,{...opts,deferHash:true});
  if(cursor>=0&&hist[cursor]?.id===view.id)hist[cursor].selected=selected?{...selected}:null;
@@ -1096,12 +1138,13 @@ if(sf){
  sf.replaceWith(db,rb);
 }
 const mctaBtn=document.createElement('button');mctaBtn.id='mobile-read-cta';mctaBtn.type='button';mctaBtn.className='mobile-read-cta';mctaBtn.textContent='해설 읽기 ↑';mctaBtn.onclick=()=>{shell.classList.remove('hide-detail','maximized');shell.classList.add('hide-side');syncPanelAria?.();$('detail-content').scrollTop=0;};canvas.append(mctaBtn);
-$('help').onclick=()=>modal('지도 사용법','<p>학습 주제를 선택하고 L1 큰 그림부터 L4 구현 과정까지 같은 사례를 따라가세요. 대괄호 키로 단계를 바꿀 수 있습니다. 자료실에는 기존 상세 도식이 있습니다.</p><p>휠·핀치로 확대, 드래그로 이동합니다. 항목이나 연결선을 선택하면 해설이 열립니다. + 표시 항목을 더블클릭하거나 연속 확대하면 내부 구조를 탐색합니다.</p><p>키보드 <code>[</code>(이전 페이지) · <code>]</code>(다음 페이지)로 58개 학습 순서를 책처럼 넘길 수 있습니다. 동작 도식은 재생 컨트롤이나 단계 클릭으로 확인합니다.</p>');
+$('help').onclick=()=>modal('지도 사용법','<p>학습 목차에서 순서대로 읽거나 주제별로 탐색하세요. L1 시스템, L2 컨테이너, L3 컴포넌트, L4 동작 상세로 구조를 살펴본 뒤 본문으로 돌아올 수 있습니다.</p><p>휠·핀치로 확대, 드래그로 이동합니다. 항목이나 연결선을 선택하면 해설이 열립니다. + 표시 항목을 더블클릭하거나 연속 확대하면 내부 구조를 탐색합니다.</p><p>키보드 <code>[</code>(이전 페이지) · <code>]</code>(다음 페이지)로 57개 학습 순서를 책처럼 넘길 수 있습니다. 동작 도식은 재생 컨트롤이나 단계 클릭으로 확인합니다.</p>');
 document.addEventListener('keydown',e=>{
  if($('modal').open||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||e.metaKey||e.ctrlKey)return;
- const idx=M.order.indexOf(view.id);if(idx<0)return;
- if(e.key==='['&&idx>0){e.preventDefault();go(M.order[idx-1]);}
- else if(e.key===']'&&idx<M.order.length-1){e.preventDefault();read.add(view.id);save('read',[...read]);go(M.order[idx+1]);}
+ const idx=chapters.indexOf(chapterId(window.study?.anchor||view.id));if(idx<0)return;
+ if(e.key===']'&&!$('course-next').disabled){e.preventDefault();$('course-next').click();return;}
+ if(e.key==='['&&idx>0){e.preventDefault();go(chapters[idx-1]);}
+
 });
 const initial=restoreHash(initialAtlasHash);
 if(initial){
@@ -1113,7 +1156,7 @@ function restoreFromBrowser(st){
  if(st?.atlas&&V[st.id]){
   if(Number.isInteger(st.navIndex)){navIndex=st.navIndex;if(navIndex>navMax)navMax=navIndex;}
   if(Number.isInteger(st.histIndex)&&hist[st.histIndex]?.id===st.id)cursor=st.histIndex;
-  if(st.id===view.id){
+  if(st.id===view.id&&(!st.course||JSON.stringify(st.course)===JSON.stringify(window.study?.state()))){
    tab=st.tab||'overview';
    if(view.typ==='sequence'){B.step(st.step||0,false);if(st.selected&&st.selected.type!=='step')selected=st.selected;else if(!st.selected&&!(st.step>0))selected=null;applySelection();renderDetail();renderState();updateDocTitle();}
    else{select(st.selected||null,Boolean(st.selected),{fromPopstate:true});if(!st.selected&&innerWidth<=720){shell.classList.add('hide-detail');syncPanelAria?.();}}
@@ -1121,7 +1164,7 @@ function restoreFromBrowser(st){
    return;
   }
   const savedPos=hist[cursor]?.id===st.id?hist[cursor].pos:undefined;
-  go(st.id,{history:true,mapDomain:st.mapDomain,scene:st.scene,fromPopstate:true,selected:st.selected||null,step:st.step||0,trail:st.trail||[],tab:st.tab||'overview',pos:savedPos});
+  go(st.id,{history:true,course:st.course,mapDomain:st.mapDomain,scene:st.scene,fromPopstate:true,selected:st.selected||null,step:st.step||0,trail:st.trail||[],tab:st.tab||'overview',pos:savedPos});
   syncHistoryButtons();
   return;
  }

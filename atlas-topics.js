@@ -1,151 +1,153 @@
-/* A lesson has one subject. Changing depth never consults navigation history. */
-const study=(()=>{
- const topics=M.topics, byRef=new Map(), labels=['큰 그림','원리','구성 요소','구현 과정'];
- const idFor=(t,l)=>'learn-'+t.key+'-'+l;
- const current=()=>view.topic||byRef.get(view.id==='C3-09'?'DYN-11':M.archivedViews?.[view.id]||view.id);
- const icons={
-  person:'M12 21v-2a7 7 0 0114 0v2M14 6a5 5 0 1010 0a5 5 0 10-10 0 M6 25h26v11H6z M14 31h10',
-  server:'M4 3h30v12H4zM4 22h30v12H4z M9 9h2m5 0h11M9 28h2m5 0h11',
-  file:'M7 2h16l8 8v25H7zM22 3v9h8M13 19h12m-12 7h8',
-  loop:'M5 17a14 14 0 0126-6l1 3m-9-1 9 1 1-9 M33 21A14 14 0 017 27l-1-3m9 1-9-1-1 9',
-  group:'M4 5h13v12H4zM22 5h12v12H22zM4 22h13v12H4zM22 22h12v12H22z',
-  box:'M19 2 35 10v17l-16 9-16-9V10zM3 10l16 9 16-9M19 19v17M11 6l16 9',
-  route:'M4 19h10q5 0 5-5V8h14m-6-6 6 6-6 6M14 19q5 0 5 5v6h14m-6-6 6 6-6 6',
-  disk:'M4 9c0-9 30-9 30 0s-30 9-30 0v20c0 9 30 9 30 0V9M4 19c0 9 30 9 30 0',
-  check:'M19 2 33 8v10c0 8-6 14-14 18C11 32 5 26 5 18V8zM12 18l5 5 9-10',
-  search:'M27 15a12 12 0 11-24 0 12 12 0 1124 0M24 24l11 11',
-  chart:'M4 3v31h31M11 27v-7m9 7V14m9 13V6'
+/* Curriculum position and architecture depth are independent. */
+window.study=(()=>{
+ const labels=['시스템','컨테이너','컴포넌트','동작 상세'];
+ const topics=M.topics;
+ const entry={platform:'DEP-01',control:'AUX-01',rollout:'AUX-03',runtime:'C2-03',schedule:'AUX-12',config:'AUX-17',dns:'DYN-08',service:'AUX-04',gateway:'AUX-19',network:'AUX-09',storage:'AUX-07',access:'C3-01',ha:'DEP-09',scale:'AUX-28',maintenance:'AUX-26',diagnosis:'AUX-27'};
+ const pinned={
+  'C3-01':'access','C3-02':'ha','C3-03':'control','C3-04':'rollout','C3-05':'schedule',
+  'C3-06':'runtime','C3-07':'runtime','C3-08':'service','C3-09':'network','C3-10':'dns',
+  'C3-11':'storage','C3-12':'storage','C3-13':'gateway','C3-14':'scale','C3-15':'scale',
+  'DYN-03':'access','DYN-10':'gateway','DYN-07':'service','DYN-04':'control','DYN-14':'control',
+  'C2-02':'control','C2-03':'runtime','C2-04':'service','C2-05':'storage','C2-07':'scale'
  };
- const symbols={
-  platform:'person loop server',control:'file loop box',rollout:'box group box',runtime:'box server chart',
-  schedule:'box search server',config:'file route box',dns:'box search file',service:'box route group',
-  gateway:'person route box',network:'server route server',storage:'box disk box',access:'person check file',
-  ha:'person server disk',scale:'chart loop group',maintenance:'server check server',diagnosis:'search file chart'
- };
- // Implementation traces name the actor, the observed state and its consequence.
- function timeline(t,row,compact){
-  const w=compact?440:740;
-  let svg='<svg xmlns="http://www.w3.org/2000/svg" class="topic-map trace" viewBox="0 0 '+w+' 452">';
-  row.nodes.forEach(([title,sub],i)=>{
-   const y=66+i*160, x=compact?165:180;
-   svg+='<g class="point p'+i+'" transform="translate(0 '+y+')" data-node="'+idFor(t,4)+'-'+i+'">'+
-    '<rect class="event" x="13" y="-58" width="'+(w-26)+'" height="116" rx="16"/>'+
-    '<circle cx="51" r="22"/><text x="51" y="8" class="primary">'+(i+1)+'</text>'+
-    '<text class="primary" x="'+x+'" y="-7">'+esc(title)+'</text>'+
-    '<text class="secondary" x="'+x+'" y="25">'+esc(sub)+'</text>';
-   const words=row.evidence[i].split(' ');
-   const mid=compact?Math.ceil(words.length/2):words.length;
-   const lines=[words.slice(0,mid).join(' '),words.slice(mid).join(' ')].filter(Boolean);
-   lines.forEach((line,j)=>svg+='<text class="observation" x="'+(compact?343:505)+'" y="'+(7+26*j-(lines.length-1)*13)+'">'+esc(line)+'</text>');
-   svg+='</g>';
-   if(i<2)svg+='<path class="guide" d="M51 '+(y+61)+'v34l-6-6m6 6 6-6"/><text class="action" x="'+x+'" y="'+(y+87)+'">'+esc(row.links[i])+'</text>';
-  });
-  return svg+'</svg>';
+ const topicFor=id=>topics.find(t=>t.key===pinned[id])||
+  topics.find(t=>t.refs.includes(M.archivedViews[id]||id))||topics[0];
+ const alias=id=>/^learn-([a-z]+)-([1-4])$/.exec(id);
+ const opening=id=>chapters.find(k=>V[k].part===V[id]?.part);
+ const edges=[['ops','k8s','배포와 운영을 요청한다'],['k8s','shop','앱을 배치하고 실행을 관리한다'],['k8s','reg','이미지를 가져온다']];
+ const entities=[
+  ['ops','운영자','사람','실행할 앱과 목표 수를 정한다'],
+  ['k8s','Kubernetes 플랫폼','소프트웨어 시스템','배치와 실행 상태를 관리한다'],
+  ['shop','쇼핑몰','업무 시스템','주문을 접수하고 저장한다'],
+  ['reg','이미지 저장소','외부 시스템','버전별 실행 이미지를 제공한다']
+ ];
+ function overview(narrow){
+  const points=narrow?[[220,67],[220,263],[220,466],[220,663]]:[[418,68],[418,267],[202,495],[634,495]];
+  const paths=narrow?['M220 125V202','M220 321V406','M67 263H26V663H64']:['M418 126V206','M370 325V375H202V434','M466 325V375H634V434'];
+  const text=narrow?[[220,169],[220,368],[24,458]]:[[418,171],[221,361],[631,361]];
+  return '<svg class="context-system" viewBox="0 0 '+(narrow?'440 733':'836 566')+'" xmlns="http://www.w3.org/2000/svg">'+
+   edges.map((e,i)=>{
+    const [x,y]=text[i];
+    const arrows=narrow?['213,195 220,206 227,195','213,399 220,410 227,399','58,656 69,663 58,670']:
+      ['411,199 418,210 425,199','195,427 202,438 209,427','627,427 634,438 641,427'];
+    return '<g data-edge="'+i+'"><path d="'+paths[i]+'" stroke="currentColor" stroke-width="2" fill="none"/><polygon points="'+arrows[i]+
+      '" fill="currentColor"/><text transform="translate('+x+' '+y+') rotate('+(narrow&&i===2?-90:0)+')" class="rel-label">'+esc(e[2])+'</text></g>';
+   }).join('')+entities.map(([key,name,type,description],i)=>{
+    const [x,y]=points[i];
+    return '<g transform="translate('+x+' '+y+')" class="ctx-'+i+'" data-node="'+key+'"><rect x="-151" y="-57" width="302" height="114" rx="'+(i===0?47:8)+'"/><text y="-29">'+type+'</text><text class="ctx-title" y="4">'+name+'</text><text y="35">'+description+'</text></g>';
+   }).join('')+'</svg>';
  }
- const components={
-  platform:'file loop server',control:'file group box',rollout:'file group box',runtime:'loop server box',
-  schedule:'file search server',config:'file file box',dns:'box server file',service:'route box file',
-  gateway:'route file group',network:'box route box',storage:'box file disk',access:'person file check',
-  ha:'route server disk',scale:'chart loop group',maintenance:'server check box',diagnosis:'box server file'
- };
- function diagram(t,l,compact,row=t.levels[l-1]){
-  const names=(l===3?components:symbols)[t.key].split(' ');
-  if(l===4)return timeline(t,row,compact);
-  const coord=i=>compact?[105,65+i*168]:[112+i*296,106];
-  const label=(x,y,s,cls)=>'<text class="'+cls+'" x="'+x+'" y="'+y+'">'+esc(s)+'</text>';
-  let svg='<svg xmlns="http://www.w3.org/2000/svg" class="topic-map" viewBox="0 0 '+(compact?'440 468':'816 258')+'">';
-  row.nodes.forEach(([title,sub],i)=>{
-   const [x,y]=coord(i), key=idFor(t,l)+'-'+i;
-   const dx=compact?150:0,dy=compact?-7:84;
-   svg+='<g data-node="'+key+'" transform="translate('+x+' '+y+')" class="point p'+i+'">'+
-    '<rect x="'+(compact?-70:-108)+'" y="-60" width="'+(compact?370:216)+'" height="'+(compact?120:210)+'" rx="24" fill="transparent"/>'+
-    (l===3?'<rect class="object" x="-54" y="-54" width="108" height="108" rx="19"/>':'<circle r="55"/>')+'<path class="glyph" d="'+icons[names[i]]+'" transform="scale(1.42) translate(-19 -19)"/>'+
-    label(dx,dy,title,'primary')+label(dx,dy+32,sub,'secondary')+'</g>';
-   if(i===2)return;
-   svg+='<g transform="translate('+x+' '+y+')"><path class="guide" d="'+(compact?'M0 61v45m-7-8 7 8 7-8':'M62 0h170m-10-8 10 8-10 8')+'"/>'+
-    label(compact?150:148,compact?91:-18,row.links[i],'action')+'</g>';
-  });
-  return svg+'</svg>';
+ V.SYS={id:'SYS',title:'Kubernetes와 쇼핑몰의 역할',part:V['DEP-01'].part,typ:'graph',
+  contextLayout:true,nodes:entities.map(x=>x[0]),edges,svg:overview(false),compactSvg:overview(true),
+  scope:'시스템 컨텍스트',refs:'R01 R02 R14',summary:'운영자는 실행할 앱을 지정하고, Kubernetes는 앱을 배치합니다. 고객의 주문은 쇼핑몰이 처리합니다.'};
+ const routes={api:'01',etcd:'02',cm:'03',sched:'05',kl:'06',ct:'07',proxy:'08',cni:'09',dns:'10',csic:'11',csin:'12',metrics:'14'};
+ for(const [k,n] of Object.entries(routes))if(E[k])M.nav[k]=E[k].drill='C3-'+n;
+ let state={anchor:'DEP-01',topic:'platform',path:['SYS',...M.paths.platform]};
+ const saved=new Map();
+ // Preserve the real form (including hidden output and hint panels) across depth changes.
+ const drafts=new Map();
+ function rememberLab(){
+  const panel=$('detail-content').querySelector('.cka-lab[open]');
+  if(panel)drafts.set(chapterId(view.id),{panel,offset:$('detail-content').scrollTop});
  }
- topics.forEach((t,i)=>{
-  t.index=i;
-  t.refs.forEach(id=>byRef.set(id,t));
-  t.levels.forEach((row,k)=>{
-   const level=k+1,id=idFor(t,level);
-   const nodes=row.nodes.map(([name,ko],j)=>{
-    const key=id+'-'+j;
-    // Only diagram labels, not additional glossary or search entries.
-    Object.defineProperty(E,key,{value:{name,ko,desc:row.summary}});
-    return key;
-   });
-   V[id]={id,topic:t,level,typ:'graph',contextLayout:true,nodes,edges:[],title:row.title,
-    summary:row.summary,scope:t.name,part:t.name,svg:diagram(t,level,false),compactSvg:diagram(t,level,true)};
-   if(k)parentMap[id]=idFor(t,k);
-  });
- });
- function compare(alternate){
-  const t=view.topic,row=alternate?t.contrast:t.levels[1];
-  view.svg=diagram(t,2,false,row);
-  view.compactSvg=diagram(t,2,true,row);
-  view.nodes.forEach((key,i)=>[E[key].name,E[key].ko]=row.nodes[i]);
-  $('subtitle').textContent=row.summary;
-  $('subtitle').setAttribute('aria-live','polite');
-  $('scenario-bar').querySelectorAll('button').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===+alternate)));
-  view.alternate=alternate;
-  renderDiagram();
-  if(selected)select(null,false,{replace:true});
-  else renderDetail();
+ function restoreLab(){
+  const draft=drafts.get(chapterId(view.id));
+  const panel=$('detail-content').querySelector('.cka-lab');
+  if(!draft||!panel)return;
+  const checkbox=draft.panel.querySelector('[data-cka-complete]');
+  if(checkbox)checkbox.checked=panel.querySelector('[data-cka-complete]').checked;
+  panel.replaceWith(draft.panel);
+  $('detail-content').scrollTop=draft.offset;
+  drafts.delete(chapterId(view.id));
  }
- function mount(){
-  if(view.level!==2)return;
-  $('scenario').hidden=false;
-  $('scenario-bar').innerHTML=['기본 상황',view.topic.contrast.label].map((label,i)=>
-   '<button type="button" data-compare="'+i+'" aria-pressed="'+(Boolean(i)===!!view.alternate)+'">'+esc(label)+'</button>').join('');
-  if(view.alternate)$('subtitle').textContent=view.topic.contrast.summary;
+ function resolve(id,opts){
+  if(opts.depth||opts.course||opts.drill||(serverView(view.id)&&serverView(id)))rememberLab();
+  if(view&&state.path.includes(view.id)&&!opts.replace)saved.set(state.topic+'/'+view.id,{step,selected,pos:{...pos}});
+  if(opts.course&&Array.isArray(opts.course.path)&&opts.course.path.every(k=>V[k])&&chapters.includes(opts.course.anchor)&&M.paths[opts.course.topic]){state=opts.course;return id}
+  if(opts.drill&&id.startsWith('C3-')&&view.id.startsWith('C2-')){
+   const target=topicFor(id);
+   state={...state,topic:target.key,path:['SYS',view.id,id,M.paths[target.key][2]]};
+   return id;
+  }
+  if(opts.depth){
+   const last=saved.get(state.topic+'/'+id);
+   if(last)Object.assign(opts,last);
+   return id;
+  }
+  const a=alias(id);
+  const t=a?topics.find(t=>t.key===a[1]):topicFor(id);
+  if(!t)return 'SYS';
+  const path=['SYS',...M.paths[t.key]];
+  if(a)id=path[+a[2]-1];
+  if(!V[id])return id;
+  if(id.startsWith('C2-'))path[1]=id;
+  if(id.startsWith('C3-'))path[2]=id;
+  if(id.startsWith('DYN-'))path[3]=id;
+  let anchor=chapterId(id);
+  if(!chapters.includes(anchor))anchor=opening(id)||t.refs.find(k=>chapters.includes(k))||'DEP-01';
+  if(a||id.startsWith('C3-')&&!chapters.includes(id))anchor=entry[t.key]||anchor;
+  state={anchor,topic:t.key,path,origin:id==='DEP-02'?id:anchor};
+  return id;
  }
- $('scenario-bar').addEventListener('click',e=>{
-  const b=e.target.closest('[data-compare]');
-  if(b)compare(Boolean(+b.dataset.compare));
- });
- function nav(){
-  const t=current();
-  const offset=$('nav').scrollTop;
-  $('nav').innerHTML=topics.map((item,i)=>{
-   const group=({0:'시스템 이해',2:'앱 운영',6:'연결과 데이터',10:'관리와 진단'})[i];
-   return (group?'<h3 class="topic-group">'+group+'</h3>':'')+
-    '<button class="topic-item '+(t===item?'active':'')+'" data-go="'+idFor(item,1)+'" '+(t===item?'aria-current="page"':'')+'><small>'+String(i+1).padStart(2,'0')+'</small>'+esc(item.name)+
-    (item.levels.every((_,j)=>read.has(idFor(item,j+1)))?' ✓':'')+'</button>';
-  }).join('');
-  $('nav').scrollTop=offset;
-  $('progress').textContent=topics.filter(item=>item.levels.every((_,j)=>read.has(idFor(item,j+1)))).length+' / '+topics.length;
+ function depth(n){
+  const focus=selected?.type==='node'?M.nav[selected.key]:null;
+  if(n===3&&view.id.startsWith('C2-')&&focus?.startsWith('C3-')){
+   go(focus,{drill:true});
+   return;
+  }
+  const id=state.path[n-1];
+  if(id!==view.id)go(id,{depth:true});
  }
  function header(){
-  const {topic:t,level:l,summary}=view;
-  $('crumb').textContent=t.name+'  /  '+labels[l-1];
-  $('scope').textContent=t.name+'  ·  L'+l+' '+labels[l-1];
-  $('stats').textContent='주제 '+(t.index+1)+' / '+topics.length;
-  $('subtitle').hidden=false;
-  $('subtitle').textContent=summary;
-  $('mobile-read-cta').textContent='더 읽기 ↑';
+  const idx=chapters.indexOf(state.anchor),level=state.path.indexOf(view.id)+1;
+  const host=serverView(view.id);
+  if(host)$('title').textContent=chapterTitle(view.id);
+
+  const kind=level?'L'+level+' '+labels[level-1]:host||view.typ==='deployment'?'배포도':view.id.startsWith('ABS')?'단원 도입':'보조 도식';
+  $('scope').textContent=V[state.anchor].part+'  /  '+kind;
+  $('crumb').textContent=view.id==='SYS'?'Kubernetes 플랫폼':chapterTitle(state.anchor);
+  $('stats').textContent=(idx+1)+' / '+chapters.length;
+  $('parent').disabled=level===1||(!level&&!parentMap[view.id]);
+  $('parent').title=level>1?V[state.path[level-2]].title:'상위 구조';
+  $('layers').hidden=host||!view.id.startsWith('DEP');
+  const start=(view.id==='SYS'&&state.anchor==='DEP-01')||view.id.startsWith('ABS');
+  for(const [key,i] of [['prev',idx-1],['next',idx+(start?0:1)]]){
+   const b=$('course-'+key); b.disabled=!chapters[i];
+   b.title=chapters[i]?chapterTitle(chapters[i]):'';
+   b.onclick=()=>go(start&&key==='next'&&state.origin?state.origin:chapters[i]);
+  }
+  $('course-next').textContent=start?'본문 시작':'다음 장';
+  $('readmark').hidden=chapterId(view.id)!==state.anchor;
  }
- function detail(){
-  const {topic:t,level:l}=view,row=view.alternate?t.contrast:t.levels[l-1],idx=selected?view.nodes.indexOf(selected.key):-1;
-  const next=l<4?t:topics[t.index+1];
-  const button=(id,label)=>'<button type="button" data-go="'+id+'">'+esc(label)+'</button>';
-  const focus=idx<0?'': '<div class="study-focus"><b>'+esc(row.nodes[idx].join(' · '))+'</b><p>'+
-   esc(row.evidence?.[idx]||((idx?row.nodes[idx-1][0]+' → ':'')+row.nodes[idx][0]+(idx<2?' → '+row.nodes[idx+1][0]:'')))+'</p></div>';
-  $('detail-content').innerHTML='<article class="topic-note">'+focus+
-   '<h2>'+['왜 필요할까?','원리 이해하기','구성 읽기','실제 동작 확인'][l-1]+'</h2><p>'+esc(row.detail||t.levels[1].detail)+'</p>'+
-   (next?'<div class="next-topic">'+button(idFor(next,l%4+1),(l<4?'L'+(l+1)+' · '+t.levels[l].title:'다음 주제 · '+next.name)+' →')+'</div>':'')+
-   '<details class="recall"><summary>'+esc(t.quiz)+'</summary><p>'+esc(t.answer)+'</p></details>'+
-   '<details class="topic-refs"><summary>관련 도식과 실습 · '+t.refs.length+'</summary>'+
-   t.refs.map(id=>button(id,V[id].title)+(ckaOrder.includes(id)?'<button class="lab-link" data-cka="'+id+'">실습 열기 ↗</button>':'')).join('')+'</details>'+
-   '<a href="'+t.doc+'" target="_blank" rel="noopener">Kubernetes 공식 문서 ↗</a></article>';
+ function mount(){
+  serverLesson.mount();restoreLab();
+  const ladder=$('zoom-ladder'),id=view.id;
+  document.body.classList.toggle('system-map',id==='SYS');
+  ladder.hidden=false;
+  ladder.innerHTML=state.path.map((target,i)=>'<button data-level="'+(i+1)+'" title="'+esc(V[target].title)+'" '+(target===id?'aria-current="step"':'')+'>L'+(i+1)+'<span> '+labels[i]+'</span></button>').join('');
+  if(chapterId(id)!==state.anchor&&!(id==='SYS'&&state.anchor==='DEP-01')&&!id.startsWith('ABS'))ladder.insertAdjacentHTML('beforeend','<button class="return-chapter" data-go="'+(state.origin||state.anchor)+'">본문 복귀</button>');
+  if(state.path.includes(id))ladder.insertAdjacentHTML('beforeend','<small>'+esc(topics.find(t=>t.key===state.topic).name)+'</small>');
+  document.body.classList.toggle('sequence-view',view.typ==='sequence');
+  if(id==='SYS')fit();
+  header();
  }
- document.addEventListener('keydown',e=>{
-  if(!view.topic||$('modal').open||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||e.ctrlKey||e.metaKey)return;
-  const n=view.level+(e.key==='['?-1:e.key===']'?1:0);
-  if(n!==view.level&&n>=1&&n<=4){e.preventDefault();go(idFor(view.topic,n))}
- });
- return {nav,mount,header,detail,current,idFor,labels,start:idFor(topics[0],1)};
+ function contextDetail(){
+  const item=selected?.type==='node'?entities.find(e=>e[0]===selected.key):null;
+  const rel=selected?.type==='edge'?edges[+selected.key]:null;
+  const notes={ops:'목표 수와 버전을 선언합니다. 실제로 실행할 노드의 선택은 스케줄러가 맡습니다.',k8s:'제어 평면에서 원하는 상태를 기록하고 워커 노드에서 앱을 실행합니다.',shop:'웹, 주문 API와 데이터베이스가 함께 주문을 처리합니다. 이 예에서는 모두 클러스터 안에 배치합니다.',reg:'노드의 런타임이 앱을 시작할 때 필요한 이미지를 가져옵니다. 고객의 주문은 이미지 저장소로 전달되지 않습니다.'};
+  $('detail-content').innerHTML='<h2>'+esc(item?.[1]||rel?.[2]||'시스템의 역할')+'</h2><p class="v3-explanation">'+esc(item?notes[item[0]]:rel?notes[rel[1]]:view.summary)+'</p>'+
+   '<div class="related"><button data-level="2">플랫폼 내부 보기</button><button data-go="'+(state.origin||state.anchor)+'">'+esc(chapterTitle(state.anchor))+' →</button></div>'+
+   '<h3>관찰할 질문</h3><p>주문 앱 세 개 중 하나가 사라지면 어떤 프로그램이 새 복제본을 만들까요?</p><div class="related"><button data-go="ABS-00">교체 상황 비교</button><button data-go="C1-01">고객의 주문 경로</button></div>'+references(view);
+ }
+ function nav(){
+  $('nav').innerHTML=topics.map((t,i)=>'<button class="topic-item '+(state.topic===t.key?'active':'')+'" data-go="'+entry[t.key]+'"><small>'+String(i+1).padStart(2,'0')+'</small>'+esc(t.name)+'</button>').join('');
+ }
+ function extra(id){
+  const t=topics.find(item=>entry[item.key]===id);
+  if(!t)return '';
+  return '<details class="l2-guide"><summary>조건 비교 · '+esc(t.name)+'</summary><h3>기본 상황</h3><p>'+esc(t.levels[1].summary)+'</p><h3>'+esc(t.contrast.label)+'</h3><p>'+esc(t.contrast.summary)+'</p><details><summary>'+esc(t.quiz)+'</summary><p>'+esc(t.answer)+'</p></details></details>';
+ }
+ return {extra,labels,resolve,alias,nav,header,mount,contextDetail,depth,entry,start:'SYS',state:()=>state,
+  up(){const n=state.path.indexOf(view.id);if(n>0)depth(n);return n>=0},
+  get anchor(){return state.anchor}};
 })();

@@ -56,12 +56,12 @@ with sync_playwright() as p:
     assert page.locator(".shell").is_visible()
     assert page.evaluate("view.id")=="ABS-00"
     page.locator("#detail-content [data-seq-go=DEP-01]").click()
-    assert "2 / 68" in page.locator("#detail-content .v3-pager-pos").inner_text()
-    page.locator("#detail-content [data-seq-go='DEP-02']").click()
+    assert "1 / 57" in page.locator("#detail-content .v3-pager-pos").inner_text()
+    page.locator("#container").click()
     assert page.evaluate("view.id")=="DEP-02"
-    page.locator("#detail-content [data-seq-go='DEP-01']").click()
+    page.locator("#direct").click()
     assert page.evaluate("view.id")=="DEP-01"
-    for selector,count in [("#by-type",28),("#by-part",16),("#by-level",68)]:
+    for selector,count in [("#by-type",28),("#by-part",57),("#by-level",16)]:
         page.locator(selector).click()
         assert page.locator("#nav .navitem, #nav .topic-item").count()==count
         assert page.locator("#nav [data-go=SL-01], #nav [data-go=AUX-13], #nav [data-go=C1-02], #nav [data-go=DEP-14], #nav [data-go=AUX-30], #nav [data-go=C3-02], #nav [data-go=C3-08], #nav [data-go=DEP-10]").count()==0
@@ -127,7 +127,7 @@ with sync_playwright() as p:
     page.locator("#detail-content [data-drill]").first.click()
     assert page.evaluate("view.id")=="C2-01"
     page.locator("#parent").click()
-    assert page.evaluate("view.id")=="ABS-02"
+    assert page.evaluate("view.id")=="SYS"
     page.evaluate("back(-1)")
     assert page.evaluate("view.id")=="C2-01"
     page.evaluate("go('DYN-05');setStep(2);go('C1-01');back(-1)")
@@ -249,7 +249,7 @@ with sync_playwright() as p:
         assert page.locator("#detail-content > .v3-contrast").count()==1
     page.evaluate("select({type:'node',key:'csic'})")
     page.locator("#detail-content [data-drill]").first.click()
-    assert page.evaluate("view.id")=="C2-05"
+    assert page.evaluate("view.id")=="C3-11"
     page.locator("#search-open").click()
     page.locator("#query").fill("칼리코")
     assert page.locator("#results [data-term-modal='Calico']").count()==1
@@ -354,7 +354,7 @@ with sync_playwright() as p:
     assert page.evaluate("selected && selected.type==='step' && selected.key==='0'")
     page.evaluate("go('DEP-01')")
     page.keyboard.press("]")
-    assert page.evaluate("view.id")=="DEP-02"
+    assert page.evaluate("view.id")=="DEP-03"
     page.keyboard.press("[")
     assert page.evaluate("view.id")=="DEP-01"
     # Verify new simulators on AUX-17, AUX-19, DYN-01
@@ -407,7 +407,7 @@ with sync_playwright() as p:
     assert hist_page.locator("#back").is_disabled() and hist_page.locator("#forward").is_disabled()
     assert "ABS-00" in hist_page.title()
     hist_page.locator("#detail-content [data-seq-go=DEP-01]").click()
-    hist_page.locator("#detail-content [data-seq-go='DEP-02']").click()
+    hist_page.locator("#container").click()
     assert hist_page.evaluate("view.id")=="DEP-02" and "DEP-02" in hist_page.title()
     hist_page.evaluate("go('C1-01')")
     hist_page.evaluate("select({type:'node',key:'k8s'})")

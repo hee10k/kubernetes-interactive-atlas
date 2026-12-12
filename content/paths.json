@@ -1,0 +1,18 @@
+{
+ "platform":["C2-01","C3-03","DYN-04"],
+ "control":["C2-02","C3-03","DYN-14"],
+ "rollout":["C2-02","C3-04","DYN-13"],
+ "runtime":["C2-03","C3-06","DYN-06"],
+ "schedule":["C2-02","C3-05","DYN-05"],
+ "config":["C2-03","C3-06","DYN-06"],
+ "dns":["C2-04","C3-10","DYN-08"],
+ "service":["C2-04","C3-08","DYN-09"],
+ "gateway":["C2-01","C3-13","DYN-10"],
+ "network":["C2-04","C3-09","DYN-11"],
+ "storage":["C2-05","C3-11","DYN-12"],
+ "access":["C2-02","C3-01","DYN-03"],
+ "ha":["C2-02","C3-02","DYN-16"],
+ "scale":["C2-07","C3-15","DYN-17"],
+ "maintenance":["C2-02","C3-03","DYN-18"],
+ "diagnosis":["C2-03","C3-06","DYN-15"]
+}

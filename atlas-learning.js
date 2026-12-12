@@ -1,21 +1,17 @@
 /* One navigation state for the classic map, ladder and scenario controls. */
 (() => {
 'use strict';
-const {meta,domains,maps,extra}=M.atlas;
+const {meta,maps,extra}=M.atlas;
 const rel=JSON.parse($('relationship-data').textContent).records;
 const memory=new Map(), scenes=new Map();
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let motion=!reduced.matches && readStore('motion',true);
 let domain=meta[view.id]?.domain??0;
 let timer,phase=0;
-const labels=study.labels;
+
 const tones=['#1d4ed8','#4f46e5','#b45309','#0f766e','#047857','#be123c','#6d28d9','#b91c1c'];
 const getScenes=id=>maps[id]?.scenes||extra[id]?.map(([name,keys,caption])=>({name,keys:keys.split(' '),caption}))||[];
 const goButton=(id,title)=>'<button type="button" data-go="'+id+'">'+esc(title||V[id].title)+' ↗</button>';
-const focusStrip=document.createElement('div');
-focusStrip.id='focus-strip';
-focusStrip.hidden=true;
-canvas.before(focusStrip);
 const review=()=>Object.keys(meta).find(id=>id!==view.id && readStore('review-'+id,false));
 
 function before(id,opts){
@@ -33,25 +29,15 @@ function before(id,opts){
   if(innerWidth<=720&&!opts.selected) shell.classList.add('hide-detail');
 }
 function mount(){
-  const id=view.id, info=meta[id], items=getScenes(id);
-  const ladder=$('zoom-ladder');
-  const topic=study.current();
-  ladder.hidden=!topic;
-  document.body.classList.toggle('studying',!!view.topic);
-  if(view.topic)fit();
+  const id=view.id, items=getScenes(id);
   document.body.classList.toggle('concept',!!maps[id]);
   document.documentElement.style.setProperty('--region',tones[domain]);
-  ladder.innerHTML=topic?labels.map((s,i)=>{
-    const target=study.idFor(topic,i+1);
-    return '<button type="button" data-level="'+(i+1)+'" aria-label="L'+(i+1)+' '+s+'" title="'+esc(V[target].title)+'" '+(view.level===i+1?'aria-current="step"':'')+'>L'+(i+1)+'<span> '+s+'</span></button>';
-  }).join(''):'';
-  if(topic&&!view.topic)ladder.insertAdjacentHTML('beforeend','<small>참고 · '+esc(topic.name)+'</small>');
-  if(parentMap[id])$('parent').title='상위 · '+V[parentMap[id]].title;
+  study.mount();
   $('scenario').hidden=!items.length;
   $('scenario-bar').innerHTML=items.map((item,i)=>'<button type="button" data-scene="'+i+'">'+esc(item.name)+'</button>').join('');
   if(id==='ABS-00')$('scenario-bar').insertAdjacentHTML('beforeend','<button id="replace-pod" type="button">교체 과정 ▶</button>');
   $('scene-text').textContent='';
-  if(view.topic)study.mount();
+
   $('crumb').scrollLeft=$('crumb').scrollWidth;
   if(maps[id]){
     $('legend').textContent='요소 선택 · 해설　/　두 번 선택 · 내부 지도';
@@ -105,11 +91,6 @@ function paint(){
   const id=view.id, map=maps[id], index=scenes.get(id)||0;
   const scene=getScenes(id)[index];
   const live=motion&&!document.hidden;
-  focusStrip.hidden=view.typ!=='sequence';
-  if(view.typ==='sequence'){
-    const [from,to]=view.steps[step];
-    focusStrip.innerHTML='<span>'+esc(view.participants[from])+'</span><b>→</b><span>'+esc(view.participants[to])+'</span>';
-  }
   $('motion').textContent=motion?'Ⅱ 모션':'▶ 모션';
   $('motion').setAttribute('aria-pressed',String(motion));
   $('motion').setAttribute('aria-label',motion?'모션 일시정지':'모션 켜기');
@@ -167,7 +148,7 @@ function paint(){
       if(changes[i])el.classList.add(/거부|없음|종료|실패|OOM/.test(value)?'blocked':'marked');
     });
   }
-  if(view.topic)return;
+  if(id==='SYS'||serverView(id))return;
   let candidate=null;
   if(view.typ==='graph'){
     world.querySelectorAll('[data-node]').forEach(el=>{
@@ -240,8 +221,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.scene!=null)changeScene(+b.dataset.scene);
   if(b.dataset.level){
     const level=+b.dataset.level;
-    if(level===view.level)return;
-    go(study.idFor(study.current(),level));
+    study.depth(level);
     $('zoom-ladder').querySelector('[aria-current]')?.focus();
   }
 });
@@ -259,10 +239,15 @@ for(const type of ['part','level','type']){
 }
 window.learning={before,mount,paint,lesson,get domain(){return domain},get scene(){return scenes.get(view.id)||0}};
 const initialTopic=initialAtlasHash.slice(1).split('/')[0];
-if(!V[initialTopic]||V[initialTopic].topic){
+if(!V[initialTopic]||initialTopic==='SYS'){
   hist=[];cursor=-1;
-  const key=initialAtlasHash.split('/')[2];
-  const id=V[initialTopic]?.topic?initialTopic:study.start;
-  go(id,{replace:true,selected:V[id].nodes.includes(key)?{type:'node',key}:null});
-}else{mount();renderNav();renderDetail();}
+  const restore=initialTopic==='SYS'?initialAtlasHash.split('/'):null;
+  const pick=restore?.[1]==='node'&&V.SYS.nodes.includes(restore[2])?{type:'node',key:restore[2]}:null;
+  go(study.alias(initialTopic)?initialTopic:study.start,{replace:true,course:initialCourse,selected:pick});
+}else{
+  const opts={course:initialCourse};
+  study.resolve(initialTopic,opts);
+  renderHeader();renderNav();mount();renderDetail();
+  try{history.replaceState({...history.state,course:study.state()},'',location.hash)}catch{}
+}
 })();
