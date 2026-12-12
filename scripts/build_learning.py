@@ -1,22 +1,51 @@
-"""Build the classic Atlas by default; opt in to the experimental comparison locally."""
-from pathlib import Path
-import json
+"""Build a standalone offline Atlas. Experimental renderer remains opt-in."""
 import argparse
-parser = argparse.ArgumentParser()
-parser.add_argument('--experimental', action='store_true', help='Include the experimental Atlas and GNB for local comparison')
-args = parser.parse_args()
-root=Path(__file__).resolve().parents[1]
-read=lambda name:(root/name).read_text(encoding="utf-8")
-def safe_json(name):
-    value=read(name)
-    json.loads(value)
-    return value.replace("<",r"\u003c")
-def script(name,path):
-    return '<script type="application/json" id="'+name+'">'+safe_json(path)+'</script>'
-html=read("template.html")
-for marker,value in [("/*STYLE*/",read("style.css")+"\n"+read("atlas-v3.css")+("\n"+read("atlas-experimental.css") if args.experimental else "")),("/*DATA*/",safe_json("data.json")),("/*APP*/",read("app.js"))]:
-    if html.count(marker)!=1: raise ValueError("invalid template marker: "+marker)
-    html=html.replace(marker,value,1)
-html=html.replace("</body>",script("cka-data","content/cka.json")+script("element-data","content/elements-v3.json")+script("relationship-data","content/relationships.json")+"<script>"+read("atlas-v3.js")+"</script>"+("<script>"+read("atlas-experimental.js")+"</script>" if args.experimental else "")+"</body>",1)
-(root/"index.html").write_text(html,encoding="utf-8")
-print("Generated Atlas classic + experimental index.html" if args.experimental else "Generated classic Atlas index.html")
+import json
+from pathlib import Path
+from render_abstraction_svgs import merge
+from validate_abstractions import validate, validate_result
+
+root = Path(__file__).resolve().parents[1]
+
+
+def read(name):
+    return (root / name).read_text(encoding='utf-8')
+
+
+def load(name):
+    return json.loads(read(name))
+
+
+def safe(value):
+    return json.dumps(value, ensure_ascii=False, separators=(',', ':')).replace('<',r'\u003c')
+
+
+def build(experimental=False):
+    model = load('data.json')
+    elements = load('content/elements-v3.json')
+    relations = load('content/relationships.json')
+    labs = load('content/cka.json')
+    spec = load('content/abstractions.json')
+    validate(model,spec,labs)
+    merge(model,elements['records'],relations['records'],spec)
+    validate_result(model)
+    styles = ['style.css','atlas-v3.css','atlas-learning.css']
+    scripts = ['atlas-v3.js','atlas-learning.js']
+    if experimental:
+        styles.append('atlas-experimental.css')
+        scripts.append('atlas-experimental.js')
+    html = read('template.html')
+    for marker,value in [('/*STYLE*/','\n'.join(map(read,styles))),('/*DATA*/',safe(model)),('/*APP*/',read('app.js'))]:
+        if html.count(marker)!=1:
+            raise ValueError(marker)
+        html=html.replace(marker,value,1)
+    items = {'cka-data':labs, 'element-data':elements, 'relationship-data':relations}
+    tail = ''.join(f'<script type="application/json" id="{k}">{safe(v)}</script>' for k,v in items.items())
+    tail += ''.join('<script>'+read(name)+'</script>' for name in scripts)
+    return html.replace('</body>',tail+'</body>',1)
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--experimental',action='store_true')
+    (root/'index.html').write_text(build(parser.parse_args().experimental),encoding='utf-8')

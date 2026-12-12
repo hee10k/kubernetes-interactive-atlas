@@ -1,9 +1,10 @@
 from pathlib import Path
+import os
 import json
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 with sync_playwright() as p:
-    browser=p.chromium.launch(headless=True)
+    browser=p.chromium.launch(headless=True,executable_path=os.environ.get("CHROMIUM"))
     page=browser.new_page(viewport={"width":1440,"height":960})
     errors=[]
     page.on("pageerror",lambda e:errors.append(str(e)))

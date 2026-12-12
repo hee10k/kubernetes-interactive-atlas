@@ -1,3 +1,55 @@
+# Kubernetes Interactive Atlas
+
+[학습 지도 열기](https://hee10k.github.io/kubernetes-interactive-atlas/) · [통합 명세와 68개 학습 질문](docs/kubernetes-atlas-integrated-spec.md)
+
+쇼핑몰의 주문 요청을 따라가며 쿠버네티스가 맡는 역할을 배우는 한국어 학습 지도입니다. 첫 장에서 **Pod 삭제**를 선택하고 목표 복제본과 실제 준비 수가 언제 달라지는지 관찰해 보세요. 도식은 교육용 모델이며 실제 클러스터에 접속하지 않습니다.
+
+## 어디서 시작할까요?
+
+| 학습 목적 | 추천 경로 |
+|---|---|
+| 처음 접하는 서버와 컨테이너 | [첫 지도](https://hee10k.github.io/kubernetes-interactive-atlas/#ABS-00) → 일반 서버 → 컨테이너 → 단일 노드 |
+| 배포와 복구 | [제어 원리](https://hee10k.github.io/kubernetes-interactive-atlas/#ABS-01) → 워크로드 → 배치 → 준비 검사 |
+| 주문 접속 장애 | [내부 호출](https://hee10k.github.io/kubernetes-interactive-atlas/#ABS-05) → AUX-04 → DYN-07 → AUX-27 → DYN-13 |
+| 실습 | 상단 CKA 실습에서 미완료 과제 재개. 개별 도식에서도 실행 환경, 과제, 성공 조건, 모의 연습과 해설 확인 |
+
+공개 도식은 68장입니다. 10개 개념 지도와 기존 58개 도식을 읽기 순서 또는 네 단계로 탐색합니다. 보관 도식 35장은 기존 링크로 열 수 있습니다. 17개 도식은 상황 비교를 지원합니다. 전체 열람 현황과 CKA 영역 진도(기존 58장·28개 실습)는 따로 계산합니다. 진도와 북마크는 현재 브라우저의 사이트 저장소를 사용합니다.
+
+- L1 전체 구성, L2 기능과 원리, L3 실제 구성, L4 동작과 관측을 전환하면 같은 주제에서 마지막으로 본 위치를 기억합니다. 상위는 지정 부모로, 뒤로는 직전 방문 화면으로 돌아갑니다.
+- 항목을 선택하면 해설이 열립니다. + 표시가 있는 항목을 더블클릭하거나 Shift+Enter로 더 깊이 이동합니다. Alt+↑는 상위, [와 ]는 학습 순서, /는 검색, 0은 화면 맞춤입니다. 캔버스에 포커스가 있으면 방향키로 이동할 수 있습니다.
+- 모션을 끄면 자동 재생을 멈추고 개별 단계를 선택할 수 있습니다. 기기의 동작 줄이기 설정을 존중합니다. 모바일에서는 해설 읽기를 선택해 패널을 엽니다.
+- 실습용 shop-api:80은 응답 확인을 위해 nginx를 사용합니다. 개념도의 쇼핑몰과 예시 주소는 다를 수 있습니다. 실제 명령은 별도 연습 환경에서 대상 컨텍스트, 네임스페이스, 필요한 플러그인과 권한을 확인한 뒤 사용하세요. 브라우저 모의 출력은 실제 실습 성공을 보증하지 않습니다.
+
+## 실행과 검증
+
+배포는 GitHub Pages의 main 루트입니다. 빌드는 Python 3.10 이상 표준 라이브러리만 사용합니다. 생성된 index.html은 오프라인에서 열 수 있습니다. 공식 문헌과 외부 패키지는 인터넷 연결이 필요합니다.
+
+```sh
+python scripts/build_learning.py
+python -m http.server 8000
+```
+
+[원본 도식](data.json), [개념 지도와 상황](content/abstractions.json), [실습](content/cka.json)을 수정한 뒤 다시 빌드하세요. index.html을 직접 수정하지 않습니다. 테스트에는 Playwright와 Chromium이 필요합니다. 설치된 Chromium을 쓰려면 CHROMIUM 환경변수를 지정하세요.
+
+```sh
+python -m pip install playwright==1.51.0
+python -m playwright install chromium
+python scripts/build_learning.py
+git diff --exit-code -- index.html
+python tests/test_abstractions.py
+python tests/test_learning_atlas.py
+python scripts/build_learning.py --experimental
+python tests/test_experimental_atlas.py
+python scripts/build_learning.py
+```
+
+실험판은 로컬 비교용입니다. 공개 기본 빌드에 실험 탭이 포함되지 않습니다. 브라우저 회귀 검사와 실제 Kubernetes 실습, 학습자 평가, 접근성 감사를 구분합니다.
+
+<details>
+<summary>이전 버전 기록과 원본 패키지 설명</summary>
+
+아래는 과거 버전 기록입니다. 현재 도식 수, 실행법, 빌드·배포 설정은 위 내용을 따릅니다.
+
 # Kubernetes Atlas — Learning Atlas v2
 
 쿠버네티스의 전체 구조, 내부 기능, 물리 배치와 동작을 지도처럼 탐색하는 학습 사이트입니다. 코드 수준 다이어그램은 포함하지 않습니다.
@@ -100,3 +152,5 @@ Default reference: public DNS → firewall DNAT → external L4 load balancer �
 ## Content consolidation
 
 74 primary diagrams (76 retained in data). SL-01 is consolidated into C1-01 (CI/CD, monitoring, storage and backup retained); AUX-13 is consolidated into DYN-13 (old/new replica example in the overview and existing state strip). The two original diagrams remain available by explicit hash URL; they are omitted from navigation and search. C1-01 uses the landscape layout; edge index 11 changed from IdP to CI, with IdP in C2-07. All 76 overview chapters and 220 element explanations were rewritten around role, mechanism and distinction. Selected diagnostic checks retained. The published build still excludes the experimental renderer. No independent line-by-line technical audit or live cluster test is implied.
+
+</details>

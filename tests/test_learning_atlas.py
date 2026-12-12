@@ -1,4 +1,5 @@
 from pathlib import Path
+import os
 import json
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
@@ -41,27 +42,28 @@ for v in m["views"]:
             assert (x["source"],x["target"],x["label"])==(src,dst,label)
             assert x["labelKo"] and x["kind"] and x["explanation"]
 with sync_playwright() as p:
-    browser=p.chromium.launch(headless=True)
+    browser=p.chromium.launch(headless=True,executable_path=os.environ.get("CHROMIUM"))
     page=browser.new_page(viewport={"width":1440,"height":960})
     errors=[]
     page.on("pageerror",lambda error:errors.append(str(error)))
     page.goto((root/"index.html").as_uri())
     page.wait_for_function("window.atlasV3 && window.atlasV3.version===3")
-    assert page.evaluate("window.atlasV3.coverage")==571
-    assert page.evaluate("window.atlasV3.elements")==293
+    assert page.evaluate("window.atlasV3.coverage")==629
+    assert page.evaluate("window.atlasV3.elements")==356
     assert not page.locator("#modal").evaluate("(e)=>e.open")
     assert page.locator(".atlas-gnb, #exp-atlas").count()==0
     assert page.evaluate("typeof window.atlasExperimental === 'undefined'")
     assert page.locator(".shell").is_visible()
-    assert page.evaluate("view.id")=="DEP-01"
-    assert "1 / 58" in page.locator("#detail-content .v3-pager-pos").inner_text()
+    assert page.evaluate("view.id")=="ABS-00"
+    page.locator("#detail-content [data-seq-go=DEP-01]").click()
+    assert "2 / 68" in page.locator("#detail-content .v3-pager-pos").inner_text()
     page.locator("#detail-content [data-seq-go='DEP-02']").click()
     assert page.evaluate("view.id")=="DEP-02"
     page.locator("#detail-content [data-seq-go='DEP-01']").click()
     assert page.evaluate("view.id")=="DEP-01"
     for selector in ["#by-type","#by-part"]:
         page.locator(selector).click()
-        assert page.locator("#nav .navitem").count()==58
+        assert page.locator("#nav .navitem").count()==68
         assert page.locator("#nav [data-go=SL-01], #nav [data-go=AUX-13], #nav [data-go=C1-02], #nav [data-go=DEP-14], #nav [data-go=AUX-30], #nav [data-go=C3-02], #nav [data-go=C3-08], #nav [data-go=DEP-10]").count()==0
     page.evaluate("go('C2-06')")
     page.locator("#detail-content [data-go=AUX-17]").click()
@@ -98,7 +100,7 @@ with sync_playwright() as p:
       }
       return counts;
     }""")
-    assert result["views"]==93 and result["edges"]==409 and result["steps"]==162 and result["instances"]>30,result
+    assert result["views"]==103 and result["edges"]==467 and result["steps"]==162 and result["instances"]>30,result
     for id in ["C1-01","C1-02","SL-01","C2-06"]:
         page.evaluate("id=>go(id)",id)
         assert page.locator("#world svg[data-context-layout]").count()==1
@@ -125,7 +127,9 @@ with sync_playwright() as p:
     page.locator("#detail-content [data-drill]").first.click()
     assert page.evaluate("view.id")=="C2-01"
     page.locator("#parent").click()
-    assert page.evaluate("view.id")=="C1-01" and page.evaluate("selected.key")=="k8s"
+    assert page.evaluate("view.id")=="ABS-02"
+    page.evaluate("back(-1)")
+    assert page.evaluate("view.id")=="C2-01"
     page.evaluate("go('DYN-05');setStep(2);go('C1-01');back(-1)")
     assert page.evaluate("step")==2
     page.evaluate("go('C1-01');select({type:'edge',key:'0'})")
@@ -203,7 +207,7 @@ with sync_playwright() as p:
     page.locator("[data-nav-filter='local']").click()
     assert page.locator("#nav .navitem").count()==22
     page.locator("[data-nav-filter='all']").click()
-    assert page.locator("#nav .navitem").count()==58
+    assert page.locator("#nav .navitem").count()==68
     page.evaluate("go('AUX-05')")
     assert "대기" in page.locator("#world [data-node=AUX-05_pend]").text_content()
     page.locator("#search-open").click()
@@ -323,8 +327,8 @@ with sync_playwright() as p:
     assert page.locator("#detail-content .v3-docs-kw").count()==1
     page.locator("[data-concept-check='AUX-08:1']").click()
     assert "정답입니다" in page.locator("#detail-content .v3-check .cka-quiz-why").inner_text()
-    # Verify ALL 58 active pages: initial overview visible (incl. all 19 DYN-*), 100% docsKeywords, 100% lab-or-check, 0 deploy fallbacks
-    all58 = page.evaluate("""() => {
+    # Verify ALL 68 active pages: initial overview visible (incl. all 19 DYN-*), 100% docsKeywords, 100% lab-or-check, 0 deploy fallbacks
+    all68 = page.evaluate("""() => {
       let issues = [];
       for (const vid of M.order) {
         go(vid);
@@ -342,7 +346,7 @@ with sync_playwright() as p:
       }
       return issues;
     }""")
-    assert not all58, all58
+    assert not all68, all68
     # Verify sequence step button + keyboard '[' / ']' sequential pager
     page.evaluate("go('DYN-15')")
     assert page.locator("#detail-content .v3-faq").is_visible()
@@ -401,7 +405,8 @@ with sync_playwright() as p:
     hist_page.goto((root/"index.html").as_uri())
     hist_page.wait_for_function("window.atlasV3 && window.atlasV3.version===3")
     assert hist_page.locator("#back").is_disabled() and hist_page.locator("#forward").is_disabled()
-    assert "DEP-01" in hist_page.title()
+    assert "ABS-00" in hist_page.title()
+    hist_page.locator("#detail-content [data-seq-go=DEP-01]").click()
     hist_page.locator("#detail-content [data-seq-go='DEP-02']").click()
     assert hist_page.evaluate("view.id")=="DEP-02" and "DEP-02" in hist_page.title()
     hist_page.evaluate("go('C1-01')")

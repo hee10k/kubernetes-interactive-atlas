@@ -2,6 +2,7 @@
 (function(){
 'use strict';
 const C=JSON.parse($('element-data').textContent).records;
+window.atlasLessonRecords=C;
 const R=JSON.parse($('relationship-data').textContent).records;
 const labs=JSON.parse($('cka-data').textContent);
 const labByView=Object.fromEntries(labs.map(lab=>[lab.view,lab]));
@@ -203,6 +204,7 @@ function labPanel(id){
   '<h3>시작 상태</h3><p>'+esc(lab.start)+'</p><h3>과제</h3><p>'+esc(lab.task)+'</p>'+
   '<h3>성공 조건</h3><p>'+esc(lab.success)+'</p>'+files+
   '<details><summary>실행 명령과 해설</summary>'+codeBlock(lab.commands)+'<p>'+esc(lab.answer)+'</p></details>'+
+  (lab.contrast?'<details class="practice-change"><summary>조건을 바꿔 보기 · '+esc(lab.contrast[0])+'</summary><p>'+esc(lab.contrast[1])+'</p>'+codeBlock(lab.contrast[2])+'</details>':'')+
   quizHtml(id,lab.quiz)+simHtml(id,lab.sim)+labTerms+
   '<p><a href="'+esc(lab.docs)+'" target="_blank" rel="noopener">실습 공식 문서 ↗</a></p>'+
   '<label class="cka-complete"><input type="checkbox" data-cka-complete="'+id+'" '+(completedLabs.has(id)?'checked':'')+'> 성공 조건을 직접 확인함</label>'+
@@ -272,6 +274,7 @@ document.addEventListener('click',event=>{
   const box=qbtn.closest('.cka-quiz');
   box.querySelectorAll('button[data-cka-quiz]').forEach((b,i)=>{b.classList.toggle('ok',i===quiz.answer);b.classList.toggle('no',i===+idx&&i!==quiz.answer);});
   const why=box.querySelector('.cka-quiz-why');
+  save('review-'+id,+idx!==quiz.answer);
   why.hidden=false;
   why.innerHTML='<b>'+(+idx===quiz.answer?'정답입니다. ':'오해하기 쉬운 부분입니다. ')+'</b>'+esc(quiz.why);
   return;
@@ -294,6 +297,7 @@ document.addEventListener('click',event=>{
   const box=ccbtn.closest('.v3-check');
   box.querySelectorAll('button[data-concept-check]').forEach((b,i)=>{b.classList.toggle('ok',i===ck.a);b.classList.toggle('no',i===+idx&&i!==ck.a);});
   const why=box.querySelector('.cka-quiz-why');
+  save('review-'+vid,+idx!==ck.a);
   why.hidden=false;
   why.innerHTML='<b>'+(+idx===ck.a?'정답입니다. ':'핵심을 다시 확인해 보세요. ')+'</b>'+esc(ck.why);
   return;
@@ -317,7 +321,7 @@ document.addEventListener('click',event=>{
  }
 });
 const B={diagram:renderDiagram,detail:renderDetail,header:renderHeader,go,record,select,step:setStep,relation:relationKo,fit,parent,drill};
-let drillStack=[];
+
 const titleFor=id=>V[id]?.title||id;
 const eName=k=>E[k]?.name||k;
 const rel=(v,i)=>R[v.id]?.[i];
@@ -773,10 +777,11 @@ const conceptChecks={
  'DYN-14':{q:'Deployment 소속 Pod를 kubectl delete pod로 지웠을 때 새로 뜨는 대체 Pod의 특징은?',c:['기존과 완전히 같은 Pod 이름과 같은 Pod IP로 되살아납니다.','새 해시 이름, 새 UID, 새 Pod IP를 가진 완전히 새로운 Pod가 생성됩니다.'],a:1,why:'Deployment Pod는 교체 가능한 무상태 객체이므로 삭제 시 새 UID·IP로 대체되며, 고정 이름 유지가 필요하면 StatefulSet을 씁니다.'},
  'DYN-19':{q:'CKA 시험장에서 테스트용 Pod를 30초 기다리지 않고 즉시 지울 때 쓰는 명령과 운영 주의점은?',c:['kubectl delete pod <이름> --force --grace-period=0으로 즉시 지울 수 있으나, 운영 앱에서는 preStop·정상 종료가 생략되어 연결이 끊길 수 있습니다.','--force를 쓰면 항상 preStop까지 모두 기다린 뒤 안전하게 종료됩니다.'],a:0,why:'시험장 시간 단축에는 유용하지만, 운영 서비스에서는 preStop과 terminationGracePeriodSeconds 유예 시간을 지켜야 무중단 종료가 보장됩니다.'}
 };
+for(const [id,lesson] of Object.entries(M.atlas.maps)) conceptChecks[id]=lesson.quiz;
 function docsKwBox(id){
- const kw=docsKeywords[id];if(!kw)return '';
+ const kw=docsKeywords[id]||M.atlas.maps[id]?.refs.split(' ').map(r=>M.references[r][0]).slice(0,2).join(' / ');if(!kw)return '';
  const site=id==='C2-07'?'kubernetes.io/docs · helm.sh/docs':id==='C3-13'?'gateway-api.sigs.k8s.io · kubernetes.io/docs':'kubernetes.io/docs';
- return '<div class="v3-docs-kw"><b>시험장 허용 공식 문서 검색어 ('+site+')</b><code>'+esc(kw)+'</code></div>';
+ return '<div class="v3-docs-kw"><b>공식 문서 검색어 ('+site+')</b><code>'+esc(kw)+'</code></div>';
 }
 function conceptCheckBox(id){
  const ck=conceptChecks[id];if(!ck)return '';
@@ -795,19 +800,19 @@ function seqPager(id){
  const prev=idx>0?M.order[idx-1]:null,next=idx<M.order.length-1?M.order[idx+1]:null;
  return '<nav class="v3-pager" aria-label="순차 학습 이동"><div class="v3-pager-pos">순차 학습 · '+(idx+1)+' / '+M.order.length+' · '+esc(V[id].part)+' (단축키: [ 이전 / ] 다음)</div><div class="v3-pager-btns">'+
   (prev?'<button type="button" data-seq-go="'+prev+'">← 이전 · '+esc(titleFor(prev))+'</button>':'')+
-  (next?'<button type="button" class="primary" data-seq-go="'+next+'">다음 ('+(idx+2)+'/'+M.order.length+') · '+esc(titleFor(next))+' →</button>':'<button type="button" class="primary" data-diag-guide>58페이지 완주! CKA 전 도메인 15문항 모의 점검 ↗</button><button type="button" data-domain-dash>5대 시험 영역별 진도 확인 ↗</button>')+
+  (next?'<button type="button" class="primary" data-seq-go="'+next+'">다음 ('+(idx+2)+'/'+M.order.length+') · '+esc(titleFor(next))+' →</button>':'<button type="button" class="primary" data-diag-guide>'+M.order.length+'페이지 완주! CKA 전 도메인 15문항 모의 점검 ↗</button><button type="button" data-domain-dash>5대 시험 영역별 진도 확인 ↗</button>')+
   '</div></nav>';
 }
 function overview(v){let s=chapterSections(v),h='<p class="v3-explanation">'+esc(s.intro.trim()||v.summary)+'</p>';for(const [k,t] of Object.entries(s))if(k!=='intro')h+='<h3>'+esc(k)+'</h3>'+md(t);if(v.typ==='sequence')h+='<button type="button" class="primary" data-start-steps>1단계부터 단계별 동작 해설 보기 ('+v.steps.length+'단계) ▶</button>';if(v.id==='DEP-01'||v.id==='C1-01')h+='<button type="button" class="diag-inline-btn" data-prep-guide>비전공자 학습 로드맵 · CKA 시험 치트시트 ↗</button>';if(['AUX-04','AUX-27','DYN-08','DYN-12','DYN-15','DYN-16','DYN-20'].includes(v.id))h+='<button type="button" class="diag-inline-btn" data-diag-guide>트러블슈팅 진단 표 보기 ↗</button>';return h+docsKwBox(v.id)+conceptCheckBox(v.id)+faqPanel(v.id)+terms(v.chapter);}
 function sources(v){return '<details class="l2-guide"><summary>공식 참고 자료</summary>'+references(v)+'</details>';}
 function guide(v){return '<details class="l2-guide"><summary>전체 도식 해설 · '+v.id+'</summary>'+overview(v)+sources(v)+'</details>';}
-function relatedClean(ids){let a=[...new Set(ids.map(id=>M.archivedViews?.[id]||id))].filter(id=>V[id]&&id!==view.id);return a.length?'<h3>이어서 볼 구조</h3>'+related(a.slice(0,8)):'';}
+function relatedClean(ids){let a=[...new Set(ids.map(id=>M.archivedViews?.[id]||id))].filter(id=>V[id]&&id!==view.id);return a.length?'<h3>이어서 볼 구조</h3>'+related(a):'';}
 const continuation={
  'AUX-04':['DYN-07','C2-04','DYN-09','DYN-08'],
  'C2-02':['C3-01','C3-02','C3-03','C3-05'],'C2-03':['C3-06','C3-07','DYN-06'],'C2-04':['AUX-09','C3-09','C3-08','C3-10','C3-13'],'C2-05':['AUX-07','C3-11','C3-12','DYN-12'],'C2-07':['C3-14','C3-15','DYN-17'],
  'C3-01':['DYN-03','AUX-01','AUX-08'],'C3-02':['AUX-11','DYN-16','DYN-20'],'C3-03':['AUX-03','DYN-04','C3-04'],'C3-04':['DYN-13'],'C3-05':['AUX-12','DYN-05'],'C3-06':['DYN-06','DYN-07','AUX-05','AUX-06'],'C3-07':['DYN-06','C2-03'],'C3-08':['AUX-04','DYN-09','DEP-13'],'C3-09':['DYN-11','AUX-10'],'C3-10':['DYN-08','AUX-09'],'C3-11':['AUX-07','DYN-12'],'C3-12':['DYN-12','AUX-07'],'C3-13':['DEP-13','DEP-17','DYN-10'],'C3-14':['DYN-17','C3-15'],'C3-15':['DYN-17'],'DYN-13':['C3-04','AUX-03','DYN-19'],'AUX-13':['DYN-13'],
 
- 'DEP-01':['DEP-02','C2-06'],'DEP-02':['DEP-03','C2-03'],'DEP-03':['C2-01','DEP-04'],'C1-01':['C1-02','C2-06','C2-01','DEP-12','DEP-09','DEP-01'],'C1-02':['DEP-13','DEP-14','DEP-15','DEP-16','DEP-17','DYN-10','C2-06','DEP-09'],'SL-01':['C1-01','C1-02','DEP-12','DEP-09'],'C2-06':['C1-02','DYN-10','DEP-09','DEP-11'],'C2-01':['C2-02','C2-03','C2-04','C2-05','C2-07','DEP-09'],'DYN-03':['DYN-04'],'DYN-04':['DYN-05','DYN-06'],'DYN-05':['DYN-06'],'DYN-06':['DYN-07'],'DYN-07':['DYN-09'],'DYN-08':['DYN-09','DYN-10'],'DYN-09':['DYN-11','DYN-10'],'DYN-10':['DEP-13','C1-02','C2-06','DYN-09'],'DYN-12':['AUX-07'],'DEP-09':['DEP-13','DEP-14','DEP-15','DEP-16','DEP-17','DYN-10','DEP-12'],'DEP-12':['DEP-13','DEP-14','DEP-15','DEP-16','DEP-17','DEP-09'],'DEP-13':['DEP-14','DEP-15','DEP-16','DEP-17','DYN-10','DEP-09'],'DEP-14':['DEP-13','DEP-15','DEP-16','DEP-17'],'DEP-15':['DEP-13','DEP-14','DEP-16','DEP-17'],'DEP-16':['DEP-13','DEP-14','DEP-15','DEP-17'],'DEP-17':['DEP-13','DEP-14','DEP-15','DEP-16']
+ 'DEP-01':['DEP-02','C2-06'],'DEP-02':['DEP-03','C2-03'],'DEP-03':['C2-01','DEP-04'],'C1-01':['DEP-13','ABS-01','ABS-05','C2-01','DEP-09','DEP-01'],'C1-02':['DEP-13','DEP-14','DEP-15','DEP-16','DEP-17','DYN-10','C2-06','DEP-09'],'SL-01':['C1-01','C1-02','DEP-12','DEP-09'],'C2-06':['C1-02','DYN-10','DEP-09','DEP-11'],'C2-01':['C2-02','C2-03','C2-04','C2-05','C2-07','DEP-09'],'DYN-03':['DYN-04'],'DYN-04':['DYN-05','DYN-06'],'DYN-05':['DYN-06'],'DYN-06':['DYN-07'],'DYN-07':['DYN-09'],'DYN-08':['DYN-09','DYN-10'],'DYN-09':['DYN-11','DYN-10'],'DYN-10':['DEP-13','C1-02','C2-06','DYN-09'],'DYN-12':['AUX-07'],'DEP-09':['DEP-13','DEP-14','DEP-15','DEP-16','DEP-17','DYN-10','DEP-12'],'DEP-12':['DEP-13','DEP-14','DEP-15','DEP-16','DEP-17','DEP-09'],'DEP-13':['DEP-14','DEP-15','DEP-16','DEP-17','DYN-10','DEP-09'],'DEP-14':['DEP-13','DEP-15','DEP-16','DEP-17'],'DEP-15':['DEP-13','DEP-14','DEP-16','DEP-17'],'DEP-16':['DEP-13','DEP-14','DEP-15','DEP-17'],'DEP-17':['DEP-13','DEP-14','DEP-15','DEP-16']
 };
 function deploymentKeys(label){
  let out=[];const items=[[/API Server/i,'api'],[/\betcd\b/i,'etcd'],[/Scheduler/i,'sched'],[/Controller Manager/i,'cm'],[/kubelet/i,'kl'],[/containerd/i,'ct'],[/kube-proxy/i,'proxy'],[/calico-node/i,'felix'],[/CoreDNS/i,'dns'],[/CSI controller/i,'csic'],[/CSI node/i,'csin'],[/gateway-system.*controller/i,'gwc'],[/gateway-system.*proxy/i,'gwd'],[/Nginx|\bWeb\b/i,'web'],[/Java API|shop:.*\bAPI\b/i,'app'],[/PostgreSQL|\bDB Pod\b|\bDB\*/i,'pg']];
@@ -831,7 +836,15 @@ const deployNotes={
 };
 renderDetail=function(){
  let v=view,d=selected,h='',ids=[...(v.related||[]),...(continuation[v.id]||[])];
- if(!d){h='<span class="pill">'+esc(v.id)+'</span><h2>'+esc(v.title)+'</h2>'+labPanel(v.id)+overview(v)+relatedClean(ids)+sources(v);}
+ if(!d){ids=[...ids,...Object.keys(M.atlas.meta).filter(id=>parentMap[id]===v.id)];
+  if(v.id==='C3-13')ids.push('DYN-08','DYN-09');
+  if(v.id==='ABS-02')ids.unshift('C2-01');
+  const lesson=M.atlas.maps[v.id];
+  const nextCase={'AUX-04':'DYN-07','DYN-07':'AUX-27','AUX-27':'DYN-13','DYN-13':'AUX-04'}[v.id];
+  if(nextCase)ids=ids.filter(i=>i!==nextCase);
+  const heading=lesson?'핵심 원리':v.title;
+  const body=lesson?'<p class="v3-explanation">'+esc(v.summary)+'</p>'+(window.learning?.lesson(v)||'')+conceptCheckBox(v.id)+docsKwBox(v.id):(window.learning?.lesson(v)||'')+labPanel(v.id)+overview(v);
+  h='<span class="pill">'+esc(v.id)+'</span><h2>'+esc(heading)+'</h2>'+(!lesson&&M.atlas.meta[v.id]?'<p class="study-question">'+esc(M.atlas.meta[v.id].question)+'</p>':'')+body+relatedClean(ids)+sources(v);}
  else if(d.type==='node'){
   let e=E[d.key];h='<span class="pill">'+esc(types[e.kind]||e.kind)+'</span><h2>'+esc(e.name)+'</h2>'+elementInfo(d.key)+linkList(v,d.key)+relatedClean([...(relViews[d.key]||[]),...C[d.key].related.filter(id=>id!==e.drill)])+guide(v);
  }else if(d.type==='edge'||d.type==='step'){
@@ -854,6 +867,7 @@ renderDetail=function(){
   let r=routes[+d.key];h='<span class="pill">실행 배치의 연결 경로</span><h2>'+esc(r.name)+'</h2><p>'+esc(r.text)+'</p>'+relatedClean(r.ids)+guide(v);
  }else h='<h2>인프라 연결</h2><p>'+esc(v.extra||v.summary)+'</p>'+guide(v);
  $('detail-content').innerHTML=h+(d?labPanel(v.id):'')+seqPager(v.id);
+ window.learning?.paint();
 };
 const NS='http://www.w3.org/2000/svg';
 function textFit(t,width){
@@ -920,6 +934,7 @@ function deploymentSvg(v){
 }
 renderDiagram=function(){
  let old=view.svg,custom=view.id==='DEP-09';if(custom)view.svg=deploymentSvg(view);
+ if(view.compactSvg && canvas.clientWidth<520)view.svg=view.compactSvg;
  try{B.diagram()}finally{view.svg=old}
  if(view.typ==='graph'&&!view.contextLayout)localizeGraph();else if(view.typ==='sequence'&&!view.contextLayout)localizeSequence();
  const svg=world.querySelector('svg');svg.querySelectorAll('[data-deploy]').forEach(g=>{let [i,j,k]=g.dataset.deploy.split(':'),row=view.layout[+i];g.setAttribute('aria-label',row[0]+' · '+(k?eName(k):+j<0?'노드':row[1][+j]));});
@@ -929,10 +944,10 @@ renderDiagram=function(){
 };
 let navIndex=0,navMax=0;
 renderHeader=function(){
- B.header();const c=trail.length?trail:ancestors(view.id);
- $('crumb').innerHTML=c.filter(id=>id!==view.id).map(id=>'<button type="button" data-go="'+id+'">'+esc(titleFor(id))+'</button> › ').join('')+'<strong>'+esc(view.title)+'</strong>';
+ B.header();const c=ancestors(view.id);
+ $('crumb').innerHTML=c.filter(id=>id!==view.id).map(id=>'<button type="button" data-go="'+id+'">'+esc(titleFor(id))+'</button> › ').join('')+'<strong>'+esc(view.id==='ABS-00'?'쇼핑몰로 배우는 쿠버네티스':view.id)+'</strong>';
  const seqIdx=M.order.indexOf(view.id);
- $('scope').textContent=(seqIdx>=0?(seqIdx+1)+' / '+M.order.length+' · ':'')+({C1:'전체 시스템',C2:'실행 프로그램',C3:'내부 기능',DEP:'실제 배치',DYN:'동작 흐름',AUX:'보조 개념',SL:'전체 인프라'})[view.id.split('-')[0]]+' · '+view.id;
+ $('scope').textContent=(seqIdx>=0?(seqIdx+1)+' / '+M.order.length+' · ':'')+({ABS:'개념 지도',C1:'전체 시스템',C2:'실행 프로그램',C3:'내부 기능',DEP:'실제 배치',DYN:'동작 흐름',AUX:'보조 개념',SL:'전체 인프라'})[view.id.split('-')[0]]+' · '+view.id;
  $('subtitle').textContent='';$('subtitle').hidden=true;
  document.querySelector('.layerbar').hidden=false;$('layers').hidden=!view.id.startsWith('DEP');
  if(view.id.startsWith('DEP')){$('layers').innerHTML=[['DEP-01','일반 서버'],['DEP-02','컨테이너'],['DEP-03','1노드'],['DEP-09','8노드 HA'],['DEP-13','NodePort 진입']].map(([id,t])=>'<button type="button" data-go="'+id+'" '+(id===view.id?'aria-current="page"':'')+'>'+t+'</button>').join('');}
@@ -1007,7 +1022,7 @@ function buildHash(){
  return '#'+view.id+(d?'/'+d.type+'/'+encodeURIComponent(d.key):'')+(view.typ==='sequence'&&d?.type!=='step'&&d?'/'+step:'');
 }
 function historySnapshot(){
- return {atlas:true,id:view.id,selected:selected?{...selected}:null,step,trail:[...trail],tab,histIndex:cursor,navIndex};
+ return {atlas:true,id:view.id,selected:selected?{...selected}:null,step,mapDomain:window.learning?.domain,scene:window.learning?.scene,trail:[...trail],tab,histIndex:cursor,navIndex};
 }
 function updateDocTitle(){
  const selLabel=selected?.type==='node'?' · '+eName(selected.key):selected?.type==='step'?' · '+(step+1)+'단계':'';
@@ -1029,7 +1044,7 @@ function syncHash(push=false){
 record=function(){B.record();if(cursor>=0)Object.assign(hist[cursor],{step,tab,selected:selected?{...selected}:null});};
 back=function(delta){if(cursor+delta<0||cursor+delta>=hist.length)return;record();cursor+=delta;let h=hist[cursor];go(h.id,{history:true,trail:h.trail||[],pos:h.pos,selected:h.selected,step:h.step,tab:h.tab});};
 go=function(id,opts={}){
- if(!V[id])return;if(opts.drill)drillStack.push({id:view.id,trail:[...trail],pos:{...pos},selected,step,tab});else if(!opts.history&&!opts.parentRestore)drillStack=[];
+ if(!V[id])return;window.learning?.before(id,opts);
  canvas.hidden=false;
  B.go(id,{...opts,deferHash:true});
  if(view.typ==='sequence'){
@@ -1040,9 +1055,9 @@ go=function(id,opts={}){
  renderDetail();
  if(!opts.fromPopstate)syncHash(!opts.history&&!opts.replace);
  else updateDocTitle();
- renderState();if(opts.drill&&!matchMedia('(prefers-reduced-motion: reduce)').matches)world.animate?.([{opacity:.25},{opacity:1}],{duration:220});
+ renderState();window.learning?.mount();if(opts.drill&&$('motion').getAttribute('aria-pressed')==='true'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)world.animate?.([{opacity:.25},{opacity:1}],{duration:220});
 };
-parent=function(){let p=drillStack.pop();if(p&&p.id===trail.at(-1)){go(p.id,{...p,parentRestore:true});return}B.parent()};
+parent=function(){const id=parentMap[view.id];if(id)go(id,{parentRestore:true});};
 select=function(d,show=true,opts={}){
  B.select(d,show,{...opts,deferHash:true});
  if(cursor>=0&&hist[cursor]?.id===view.id)hist[cursor].selected=selected?{...selected}:null;
@@ -1059,13 +1074,12 @@ setStep=function(n,show=true,opts={}){
 $('back').onclick=()=>{if(navIndex>0)history.back();else back(-1);};
 $('forward').onclick=()=>{if(navIndex<navMax)history.forward();else back(1);};
 $('parent').onclick=parent;
-$('play').onclick=function(){if(view.typ!=='sequence')return;if(playing){stop();return}if(step===view.steps.length-1)setStep(0);$('play').textContent='Ⅱ 일시정지';playing=setInterval(()=>{if(step>=view.steps.length-1){stop();return}setStep(step+1)},5000/Number($('speed').value))};
+$('play').onclick=function(){if(view.typ!=='sequence')return;if(playing){stop();return}if($('motion').getAttribute('aria-pressed')==='false')$('motion').click();if(step===view.steps.length-1)setStep(0);$('play').textContent='Ⅱ 일시정지';playing=setInterval(()=>{if(step>=view.steps.length-1){stop();return}setStep(step+1)},5000/Number($('speed').value))};
 $('speed').onchange=()=>{if(playing){stop();$('play').click()}};
 
 function goRelatedRelation(id,i){$('modal').close();if(V[id]?.typ==='sequence'){go(id,{step:i});shell.classList.remove('hide-detail','maximized');syncPanelAria?.();}else{go(id,{selected:{type:'edge',key:String(i)}});shell.classList.remove('hide-detail','maximized');syncPanelAria?.();}}
 document.addEventListener('click',e=>{let b=e.target.closest('button[data-l2-find-relation]');if(b){let [id,i]=b.dataset.l2FindRelation.split('|');goRelatedRelation(id,+i)}});
-$('sidebar').querySelector('.quick')?.remove();
-$('fault')?.remove();
+
 const sw=$('sidebar').querySelector('.switch');
 if(sw){const fl=document.createElement('div');fl.className='cka-filter';fl.setAttribute('role','group');fl.setAttribute('aria-label','목록 필터');fl.innerHTML='<button type="button" data-nav-filter="all" class="active" aria-pressed="true">전체</button><button type="button" data-nav-filter="cka" aria-pressed="false">CKA 실습</button><button type="button" data-nav-filter="local" aria-pressed="false">1노드만</button>';sw.after(fl);}
 const sf=$('sidebar').querySelector('.side-footer span');
@@ -1074,7 +1088,7 @@ if(sf){
  const rb=document.createElement('button');rb.id='cka-reset';rb.type='button';rb.title='CKA 실습 완료 기록 초기화';rb.textContent='실습 초기화';rb.onclick=()=>{completedLabs.clear();save('cka-completed',[]);renderNav();renderDetail();setStatus('CKA 실습 완료 기록을 초기화했습니다.');};
  sf.replaceWith(db,rb);
 }
-const mctaBtn=document.createElement('button');mctaBtn.id='mobile-read-cta';mctaBtn.type='button';mctaBtn.className='mobile-read-cta';mctaBtn.textContent='해설 읽기 (1/58) ↑';mctaBtn.onclick=()=>{shell.classList.remove('hide-detail','maximized');shell.classList.add('hide-side');syncPanelAria?.();$('detail-content').scrollTop=0;};canvas.append(mctaBtn);
+const mctaBtn=document.createElement('button');mctaBtn.id='mobile-read-cta';mctaBtn.type='button';mctaBtn.className='mobile-read-cta';mctaBtn.textContent='해설 읽기 ↑';mctaBtn.onclick=()=>{shell.classList.remove('hide-detail','maximized');shell.classList.add('hide-side');syncPanelAria?.();$('detail-content').scrollTop=0;};canvas.append(mctaBtn);
 $('help').onclick=()=>modal('지도 사용법','<p>휠·핀치로 확대, 드래그로 이동합니다. 항목이나 연결선을 선택하면 해설이 열립니다. + 표시 항목을 더블클릭하거나 연속 확대하면 내부 구조를 탐색합니다.</p><p>키보드 <code>[</code>(이전 페이지) · <code>]</code>(다음 페이지)로 58개 학습 순서를 책처럼 넘길 수 있습니다. 동작 도식은 재생 컨트롤이나 단계 클릭으로 확인합니다.</p>');
 document.addEventListener('keydown',e=>{
  if($('modal').open||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||e.metaKey||e.ctrlKey)return;
@@ -1100,12 +1114,12 @@ function restoreFromBrowser(st){
    return;
   }
   const savedPos=hist[cursor]?.id===st.id?hist[cursor].pos:undefined;
-  go(st.id,{history:true,fromPopstate:true,selected:st.selected||null,step:st.step||0,trail:st.trail||[],tab:st.tab||'overview',pos:savedPos});
+  go(st.id,{history:true,mapDomain:st.mapDomain,scene:st.scene,fromPopstate:true,selected:st.selected||null,step:st.step||0,trail:st.trail||[],tab:st.tab||'overview',pos:savedPos});
   syncHistoryButtons();
   return;
  }
  const h=restoreHash(location.hash);
- if(h){go(h.id,{history:true,fromPopstate:true,selected:h.selected,step:h.step});syncHistoryButtons();}
+ if(h){go(h.id,{history:true,fromPopstate:true,selected:h.selected,step:h.step});syncHistoryButtons();}else go(M.order[0],{replace:true});
 }
 window.addEventListener('popstate',e=>restoreFromBrowser(e.state));
 window.addEventListener('hashchange',()=>{
