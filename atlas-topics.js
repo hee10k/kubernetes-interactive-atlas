@@ -70,7 +70,7 @@ window.study=(()=>{
   let anchor=chapterId(id);
   if(!chapters.includes(anchor))anchor=opening(id)||t.refs.find(k=>chapters.includes(k))||'DEP-01';
   if(a||id.startsWith('C3-')&&!chapters.includes(id))anchor=entry[t.key]||anchor;
-  state={anchor,topic:t.key,path,origin:id==='DEP-02'?id:anchor};
+  state={anchor,topic:t.key,path,legacy:!!a,origin:id==='DEP-02'?id:anchor};
   return id;
  }
  function depth(n){
@@ -93,7 +93,7 @@ window.study=(()=>{
   $('stats').textContent=(idx+1)+' / '+chapters.length;
   $('parent').disabled=level===1||(!level&&!parentMap[view.id]);
   $('parent').title=level>1?V[state.path[level-2]].title:'상위 구조';
-  $('layers').hidden=host||!view.id.startsWith('DEP');
+  $('layers').hidden=true;
   const start=(view.id==='SYS'&&state.anchor==='DEP-01')||view.id.startsWith('ABS');
   for(const [key,i] of [['prev',idx-1],['next',idx+(start?0:1)]]){
    const b=$('course-'+key); b.disabled=!chapters[i];
@@ -104,16 +104,19 @@ window.study=(()=>{
   $('readmark').hidden=chapterId(view.id)!==state.anchor;
  }
  function mount(){
+  if(state.legacy)chapterScenes.close();
   serverLesson.mount();restoreLab();
   const ladder=$('zoom-ladder'),id=view.id;
   document.body.classList.toggle('system-map',id==='SYS');
   ladder.hidden=false;
+  ladder.setAttribute('aria-label','설명 단계');
   ladder.innerHTML=state.path.map((target,i)=>'<button data-level="'+(i+1)+'" title="'+esc(V[target].title)+'" '+(target===id?'aria-current="step"':'')+'>L'+(i+1)+'<span> '+labels[i]+'</span></button>').join('');
   if(chapterId(id)!==state.anchor&&!(id==='SYS'&&state.anchor==='DEP-01')&&!id.startsWith('ABS'))ladder.insertAdjacentHTML('beforeend','<button class="return-chapter" data-go="'+(state.origin||state.anchor)+'">본문 복귀</button>');
   if(state.path.includes(id))ladder.insertAdjacentHTML('beforeend','<small>'+esc(topics.find(t=>t.key===state.topic).name)+'</small>');
   document.body.classList.toggle('sequence-view',view.typ==='sequence');
   if(id==='SYS')fit();
   header();
+  if(!state.legacy&&!chapterScenes.mount()&&!id.startsWith('ABS'))ladder.hidden=true;
  }
  function contextDetail(){
   const item=selected?.type==='node'?entities.find(e=>e[0]===selected.key):null;

@@ -20,6 +20,7 @@ jobs:
       - run: python scripts/build_learning.py
       - run: git diff --exit-code -- index.html
       - run: python tests/test_abstractions.py
+      - run: python tests/test_chapter_scenes.py
       - run: python tests/test_learning_atlas.py
       - run: python scripts/build_learning.py --experimental
       - run: python tests/test_experimental_atlas.py

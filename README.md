@@ -6,6 +6,8 @@
 
 ## 학습 순서와 구조 탐색
 
+- [8부 통합 개편안](docs/2026-12-13-atlas-integrated-release.md)과 [장별 학습 데이터](content/chapters.json)에 57장의 질문과 180개 관찰 조건을 정리했습니다. 본문에서 구조 보기 또는 해당 장의 실험을 선택하세요. DEP-03에서는 서버 한 대와 비교한 뒤 원래 위치로 돌아올 수 있습니다.
+
 - 학습 목차의 이전 장·다음 장과 대괄호 키는 본문 순서를 따릅니다. 도입 질문 10개는 별도 진도 없이 볼 수 있습니다. 주제별 탭은 16개 바로가기입니다.
 - L1~L3는 C4 구조를 따릅니다. L2 컨테이너는 독립 실행 프로그램이나 데이터 저장소를 뜻합니다. L4는 동작을 추적하는 Atlas 확장입니다.
 - 예를 들어 [노드 배정](https://hee10k.github.io/kubernetes-interactive-atlas/#DYN-05)에서 L1은 플랫폼과 외부 관계, L2는 제어 평면 프로그램, L3는 스케줄러 내부, L4는 배정 시퀀스입니다. [내부 DNS](https://hee10k.github.io/kubernetes-interactive-atlas/#DYN-08)의 L3는 CoreDNS 내부입니다.
@@ -31,6 +33,7 @@ python -m playwright install chromium
 python scripts/build_learning.py
 git diff --exit-code -- index.html
 python tests/test_abstractions.py
+python tests/test_chapter_scenes.py
 python tests/test_learning_atlas.py
 python scripts/build_learning.py --experimental
 python tests/test_experimental_atlas.py

@@ -249,6 +249,8 @@ if(!V[initialTopic]||initialTopic==='SYS'){
   const opts={course:initialCourse};
   study.resolve(initialTopic,opts);
   renderHeader();renderNav();mount();renderDetail();
+  chapterScenes.restore(initialAtlasHash,initialChapterHome);
+  if(chapterScenes.hash)history.replaceState({...history.state,chapterPath:chapterScenes.hash},'',chapterScenes.hash);
   try{history.replaceState({...history.state,course:study.state()},'',location.hash)}catch{}
 }
 })();

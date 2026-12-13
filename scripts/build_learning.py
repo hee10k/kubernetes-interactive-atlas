@@ -54,8 +54,24 @@ def build(experimental=False):
         if (len(path) != 3 or not set(path) <= known or
                 not all(key.startswith(prefix) for key, prefix in zip(path, ('C2-', 'C3-', 'DYN-')))):
             raise ValueError(t['key'])
-    styles = ['style.css','atlas-v3.css','atlas-learning.css','course.css','engine/style.css']
-    scripts = ['engine/atlas-c4.js','atlas-v3.js','server.js','atlas-topics.js','atlas-learning.js']
+    chapters = model['chapters'] = load('content/chapters.json')
+    order = [k for k in model['order'] if not k.startswith('ABS-') and k != 'DEP-02']
+    if list(chapters) != order:
+        raise ValueError('Chapter scenes must match the course order')
+    for key, item in chapters.items():
+        if (item['visual'] not in ('comparison','progression')
+                or not (item.get('details') or item.get('insideNote'))
+                or item['inputDirection'] not in ('in','out')
+                or any(ref not in elements['records'] for ref in item.get('details', []))):
+            raise ValueError((key, 'chapter relation'))
+        for name, count in [('actor',2),('system',2),('caller',2),('peer',2),('parts',3),('fields',3)]:
+            if len(item[name]) != count or not all(item[name]):
+                raise ValueError((key, name))
+        if (not all(item[name] for name in ('unit','question','answer','experiment'))
+                or len(item['states']) < 2 or any(len(row)!=4 or not all(row) for row in item['states'])):
+            raise ValueError(key)
+    styles = ['style.css','atlas-v3.css','atlas-learning.css','course.css','engine/style.css','chapters.css']
+    scripts = ['engine/atlas-c4.js','atlas-v3.js','server.js','atlas-topics.js','chapters.js','atlas-learning.js']
     if experimental:
         styles.append('atlas-experimental.css')
         scripts.append('atlas-experimental.js')

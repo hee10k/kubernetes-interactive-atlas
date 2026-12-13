@@ -65,7 +65,9 @@ with sync_playwright() as p:
             go(id);
             const m=M.atlas.meta[id];
             const depth=study.state().path.indexOf(id);
-            if($('zoom-ladder').querySelectorAll('[data-level]').length!==4)issues.push(id+' level');
+            if(M.chapters[chapterId(id)]){
+              if(!$('zoom-ladder').querySelector('[data-open-scene="context"]')||!$('layers').hidden)issues.push(id+' chapter');
+            }else if($('zoom-ladder').querySelectorAll('[data-level]').length!==4)issues.push(id+' level');
             if(document.documentElement.scrollWidth>innerWidth+1||(serverView(id)?$('server-view'):canvas).clientHeight<90)issues.push(id+' overflow');
             for(const [child,info] of Object.entries(M.atlas.meta)){
               if(info.parent===id&&!$('detail-content').querySelector('[data-go="'+child+'"]'))issues.push(id+' missing child '+child);
@@ -110,16 +112,18 @@ with sync_playwright() as p:
     page.locator('.cka-sim select[data-sim-field="0"]').select_option('stringData (적용 시 자동 base64 변환)')
     page.locator('[data-cka-sim="AUX-17"]').click()
     output=page.inner_text('.cka-sim-out')
-    page.locator('#zoom-ladder [data-level="3"]').click()
-    page.locator('.return-chapter').click()
+    page.locator('#zoom-ladder [data-open-scene=context]').click()
+    page.locator('.ch-wrap nav [data-open-scene=inside]').click()
+    page.locator('.ch-heading button').click()
     assert page.locator('.cka-lab[open]').count()==1
     assert page.inner_text('.cka-sim-out')==output and output.strip()
     page.locator('#by-level').click()
     page.locator('#nav [data-go=DYN-08]').click()
-    page.locator('[data-level="4"]').click()
+    page.locator('#zoom-ladder [data-open-scene=experiment]').click()
     page.reload()
     assert page.evaluate('view.id')=='DYN-08'
-    page.locator('[data-level="1"]').click()
+    assert page.locator('.ch-matrix').is_visible() and 'NXDOMAIN' in page.inner_text('.ch-matrix')
+    page.locator('.ch-wrap nav [data-open-scene=context]').click()
     page.go_back()
     page.wait_for_function("view.id==='DYN-08'")
     page.evaluate("go('ABS-00')")
@@ -134,17 +138,19 @@ with sync_playwright() as p:
     page.locator('#replace-pod').click()
     assert '준비 3' in page.locator('#world').text_content()
     page.evaluate("go('DYN-09');setStep(3);zoom(1.3)")
-    page.locator('[data-level="2"]').click()
-    assert page.evaluate('view.id')=='C2-04'
-    page.locator('[data-level="4"]').click()
+    page.locator('#zoom-ladder [data-open-scene=context]').click()
+    page.locator('.ch-wrap nav [data-open-scene=runtime]').click()
+    assert page.evaluate('study.anchor')=='DYN-09'
+    page.locator('.ch-heading button').click()
     assert page.evaluate('view.id')=='DYN-09'
     assert page.evaluate('step')==3
     page.go_back()
     page.go_back()
-    page.wait_for_function("view.id==='DYN-09'")
+    page.wait_for_function("location.hash==='#DYN-09/scene/context/0'")
     assert page.evaluate('[view.id,step]')==['DYN-09',3]
     page.keyboard.press('Alt+ArrowUp')
-    assert page.evaluate('view.id')=='C3-08'
+    assert page.evaluate("view.id")=="DYN-09"
+    assert page.locator("#chapter-scene").is_hidden()
     page.evaluate("go('C1-01')")
     page.locator('#detail-content [data-go="DEP-13"]').first.click()
     page.locator('#detail-content [data-go="C3-13"]').first.click()

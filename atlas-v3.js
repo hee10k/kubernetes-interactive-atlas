@@ -980,9 +980,8 @@ renderHeader=function(){
  $('crumb').innerHTML=c.filter(id=>id!==view.id).map(id=>'<button type="button" data-go="'+id+'">'+esc(titleFor(id))+'</button> › ').join('')+'<strong>'+esc(view.id==='ABS-00'?'쇼핑몰로 배우는 쿠버네티스':view.id)+'</strong>';
  const seqIdx=chapters.indexOf(chapterId(window.study?.anchor||view.id));
  $('scope').textContent=(seqIdx>=0?(seqIdx+1)+' / '+chapters.length+' · ':'')+({ABS:'개념 지도',C1:'전체 시스템',C2:'실행 프로그램',C3:'내부 기능',DEP:'실제 배치',DYN:'동작 흐름',AUX:'보조 개념',SL:'전체 인프라'})[view.id.split('-')[0]]+' · '+view.id;
- $('subtitle').textContent='';$('subtitle').hidden=true;
- document.querySelector('.layerbar').hidden=false;$('layers').hidden=!view.id.startsWith('DEP');
- if(view.id.startsWith('DEP')){$('layers').innerHTML=[['DEP-01','서버 한 대'],['DEP-03','1노드'],['DEP-09','8노드 HA'],['DEP-13','NodePort 진입']].map(([id,t])=>'<button type="button" data-go="'+id+'" '+(id===view.id?'aria-current="page"':'')+'>'+t+'</button>').join('');}
+ $('subtitle').textContent=M.chapters[chapterId(view.id)]?.question||'';$('subtitle').hidden=!$('subtitle').textContent;
+ document.querySelector('.layerbar').hidden=false;$('layers').hidden=true;
  const mcta=$('mobile-read-cta');
  if(mcta){mcta.textContent='해설 읽기'+(seqIdx>=0?' ('+(seqIdx+1)+'/'+chapters.length+')':'')+' ↑';}
  if(window.study)study.header();
@@ -1056,11 +1055,12 @@ function syncHistoryButtons(){
  $('forward').disabled=!(navIndex<navMax||cursor<hist.length-1);
 }
 function buildHash(){
+ if(window.chapterScenes?.hash)return chapterScenes.hash;
  const d=selected;
  return '#'+view.id+(d?'/'+d.type+'/'+encodeURIComponent(d.key):'')+(view.typ==='sequence'&&d?.type!=='step'&&d?'/'+step:'');
 }
 function historySnapshot(){
- return {atlas:true,id:view.id,selected:selected?{...selected}:null,step,course:window.study?.state(),mapDomain:window.learning?.domain,scene:window.learning?.scene,trail:[...trail],tab,histIndex:cursor,navIndex};
+ return {atlas:true,chapterPath:window.chapterScenes?.hash,chapterHome:window.chapterScenes?.home,id:view.id,selected:selected?{...selected}:null,step,course:window.study?.state(),mapDomain:window.learning?.domain,scene:window.learning?.scene,trail:[...trail],tab,histIndex:cursor,navIndex};
 }
 function updateDocTitle(){
  const selLabel=selected?.type==='node'?' · '+eName(selected.key):selected?.type==='step'?' · '+(step+1)+'단계':'';
@@ -1084,6 +1084,7 @@ back=function(delta){if(cursor+delta<0||cursor+delta>=hist.length)return;record(
 go=function(id,opts={}){
  if(window.study){
   if(!V[id]&&!study.alias(id))return;
+  chapterScenes.close();
   id=study.resolve(id,opts);
   document.body.classList.toggle('server-mode',serverView(id));
   $('server-view').hidden=!serverView(id);
@@ -1101,7 +1102,7 @@ go=function(id,opts={}){
  else updateDocTitle();
  renderState();window.learning?.mount();if(opts.drill&&$('motion').getAttribute('aria-pressed')==='true'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)world.animate?.([{opacity:.25},{opacity:1}],{duration:220});
 };
-parent=function(){if(window.study?.up())return;const id=parentMap[view.id];if(id)go(id,{parentRestore:true});};
+parent=function(){if(window.chapterScenes?.up()||window.study?.up())return;const id=parentMap[view.id];if(id)go(id,{parentRestore:true});};
 select=function(d,show=true,opts={}){
  B.select(d,show,{...opts,deferHash:true});
  if(cursor>=0&&hist[cursor]?.id===view.id)hist[cursor].selected=selected?{...selected}:null;
@@ -1133,7 +1134,7 @@ if(sf){
  sf.replaceWith(db,rb);
 }
 const mctaBtn=document.createElement('button');mctaBtn.id='mobile-read-cta';mctaBtn.type='button';mctaBtn.className='mobile-read-cta';mctaBtn.textContent='해설 읽기 ↑';mctaBtn.onclick=()=>{shell.classList.remove('hide-detail','maximized');shell.classList.add('hide-side');syncPanelAria?.();$('detail-content').scrollTop=0;};canvas.append(mctaBtn);
-$('help').onclick=()=>modal('지도 사용법','<p>학습 목차에서 순서대로 읽거나 주제별로 탐색하세요. L1 시스템, L2 컨테이너, L3 컴포넌트, L4 동작 상세로 구조를 살펴본 뒤 본문으로 돌아올 수 있습니다.</p><p>휠·핀치로 확대, 드래그로 이동합니다. 항목이나 연결선을 선택하면 해설이 열립니다. + 표시 항목을 더블클릭하거나 연속 확대하면 내부 구조를 탐색합니다.</p><p>키보드 <code>[</code>(이전 페이지) · <code>]</code>(다음 페이지)로 57개 학습 순서를 책처럼 넘길 수 있습니다. 동작 도식은 재생 컨트롤이나 단계 클릭으로 확인합니다.</p>');
+$('help').onclick=()=>modal('지도 사용법','<p>학습 목차에서 순서대로 읽거나 주제별로 탐색하세요. 각 장에서 구조 보기를 열어 실행 주체와 내부 기능을 확인하고, 실험에서 조건을 바꾼 뒤 본문으로 돌아오세요.</p><p>휠·핀치로 확대, 드래그로 이동합니다. 항목이나 연결선을 선택하면 해설이 열립니다. + 표시 항목을 더블클릭하거나 연속 확대하면 내부 구조를 탐색합니다.</p><p>키보드 <code>[</code>(이전 페이지) · <code>]</code>(다음 페이지)로 57개 학습 순서를 책처럼 넘길 수 있습니다. 동작 도식은 재생 컨트롤이나 단계 클릭으로 확인합니다.</p>');
 document.addEventListener('keydown',e=>{
  if($('modal').open||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||e.metaKey||e.ctrlKey)return;
  const idx=chapters.indexOf(chapterId(window.study?.anchor||view.id));if(idx<0)return;
@@ -1148,6 +1149,12 @@ if(initial){
 }else {renderNav();renderHeader();renderDiagram();applySelection();renderDetail();syncHash(false);}
 renderState();
 function restoreFromBrowser(st){
+ const path=location.hash;
+ const same=path.split('/')[0]==='#'+view.id;
+ if(same&&(window.chapterScenes?.hash||path.includes('/scene/'))){
+  if(Number.isInteger(st?.navIndex))navIndex=st.navIndex;
+  chapterScenes.restore(path,st?.chapterHome);syncHistoryButtons();return;
+ }
  if(st?.atlas&&V[st.id]){
   if(Number.isInteger(st.navIndex)){navIndex=st.navIndex;if(navIndex>navMax)navMax=navIndex;}
   if(Number.isInteger(st.histIndex)&&hist[st.histIndex]?.id===st.id)cursor=st.histIndex;
@@ -1160,16 +1167,16 @@ function restoreFromBrowser(st){
   }
   const savedPos=hist[cursor]?.id===st.id?hist[cursor].pos:undefined;
   go(st.id,{history:true,course:st.course,mapDomain:st.mapDomain,scene:st.scene,fromPopstate:true,selected:st.selected||null,step:st.step||0,trail:st.trail||[],tab:st.tab||'overview',pos:savedPos});
-  syncHistoryButtons();
+  chapterScenes.restore(path,st.chapterHome);syncHistoryButtons();
   return;
  }
  const h=restoreHash(location.hash);
- if(h){go(h.id,{history:true,fromPopstate:true,selected:h.selected,step:h.step});syncHistoryButtons();}else go(study.start,{replace:true});
+ if(h){go(h.id,{history:true,fromPopstate:true,selected:h.selected,step:h.step});chapterScenes.restore(path);syncHistoryButtons();}else go(study.start,{replace:true});
 }
 window.addEventListener('popstate',e=>restoreFromBrowser(e.state));
 window.addEventListener('hashchange',()=>{
  const cur=buildHash();
  if(location.hash&&location.hash!==cur)restoreFromBrowser(history.state);
 });
-window.atlasV3={version:3,coverage:Object.values(R).reduce((n,x)=>n+x.length,0),elements:Object.keys(C).length};
+window.atlasV3={sceneHistory:syncHash,version:3,coverage:Object.values(R).reduce((n,x)=>n+x.length,0),elements:Object.keys(C).length};
 })();
