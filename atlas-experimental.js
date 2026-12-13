@@ -9,7 +9,7 @@ const text=(parent,x,y,str,size=40,fill='#20354d',weight=600,anchor='start')=>{l
 const html=(tag,props={},parent)=>{let n=document.createElement(tag);for(const [k,v] of Object.entries(props)){if(k==='text')n.textContent=v;else if(k==='class')n.className=v;else n.setAttribute(k,v);}if(parent)parent.append(n);return n;};
 const color={control:'#366bb7',runtime:'#117d75',network:'#117d75',storage:'#a16a25',app:'#177d75',external:'#687d94',logical:'#8259a8',fault:'#b64c46'};
 const fill={control:'#eaf1fc',runtime:'#e7f5f1',network:'#e7f5f1',storage:'#fff2df',app:'#e8f5ef',external:'#f1f4f8',logical:'#f2ebfa'};
-const short={k8s:'앱 배치·실행 상태 관리',shop:'상품 조회·주문 처리',user:'고객',ops:'배포·운영',api:'공통 상태 조회·변경',etcd:'관리 객체 상태 저장',cm:'목표 상태 조정',sched:'실행 노드 결정',kl:'노드의 Pod 실행 관리',ct:'이미지·컨테이너 관리',shim:'태스크 실행 보조',runc:'격리된 프로세스 시작',kernel:'호스트 실행·I/O',proxy:'Service 전달 규칙',cni:'Pod 네트워크 구성',felix:'경로·정책 규칙 설정',calctrl:'Calico 상태 조정',rules:'실제 커널 패킷 전달',dns:'서비스 이름 해석',prov:'볼륨 생성 요청',attach:'노드 볼륨 연결 요청',csic:'저장소 관리 RPC',csin:'노드 볼륨 사용 준비',registrar:'드라이버 소켓 등록',gwc:'프록시 설정 변환',gwd:'실제 HTTP/TLS 전달',metrics:'최근 사용량 제공',ccm:'클라우드 연동',obs:'로그·메트릭 수집',browser:'고객 단말',web:'정적 파일·API 전달',app:'주문 업무 처리',pg:'상품·주문 데이터',redis:'선택적 캐시',reg:'실행 이미지 공급',store:'실제 영속 저장소',extdns:'공개 이름 해석',extlb:'고객 연결 분산',apilb:'관리 연결 분산',idp:'외부 신원 검증',ci:'빌드·배포 자동화',monitor:'관측·경보',backup:'복구 사본',updns:'외부 이름 조회',extdb:'선택적 외부 DB',cloud:'외부 인프라 API',kubectl:'관리 CLI'};
+const short={k8s:'앱 배치·실행 상태 관리',lab:'HTTP 요청 처리 처리',user:'클라이언트',ops:'배포·운영',api:'공통 상태 조회·변경',etcd:'관리 객체 상태 저장',cm:'목표 상태 조정',sched:'실행 노드 결정',kl:'노드의 Pod 실행 관리',ct:'이미지·컨테이너 관리',shim:'태스크 실행 보조',runc:'격리된 프로세스 시작',kernel:'호스트 실행·I/O',proxy:'Service 전달 규칙',cni:'Pod 네트워크 구성',felix:'경로·정책 규칙 설정',calctrl:'Calico 상태 조정',rules:'실제 커널 패킷 전달',dns:'서비스 이름 해석',prov:'볼륨 생성 요청',attach:'노드 볼륨 연결 요청',csic:'저장소 관리 RPC',csin:'노드 볼륨 사용 준비',registrar:'드라이버 소켓 등록',gwc:'프록시 설정 변환',gwd:'실제 HTTP/TLS 전달',metrics:'최근 사용량 제공',ccm:'클라우드 연동',obs:'로그·메트릭 수집',browser:'클라이언트 단말',web:'정적 파일·API 전달',app:'요청 업무 처리',pg:'리소스·앱 데이터',redis:'선택적 캐시',reg:'실행 이미지 공급',store:'실제 영속 저장소',extdns:'공개 이름 해석',extlb:'클라이언트 연결 분산',apilb:'관리 연결 분산',idp:'외부 신원 검증',ci:'빌드·배포 자동화',monitor:'관측·경보',backup:'복구 사본',updns:'외부 이름 조회',extdb:'선택적 외부 DB',cloud:'외부 인프라 API',kubectl:'관리 CLI'};
 const names={api:'API Server',cm:'Controller Manager',sched:'Scheduler',kl:'kubelet',ct:'containerd',gwc:'Gateway Controller',gwd:'Gateway Proxy',csic:'CSI Controller',csin:'CSI Node',felix:'Calico Felix',calctrl:'Calico controllers',cni:'Calico CNI',rules:'Kernel datapath',kernel:'Linux kernel',prov:'Provisioner',attach:'Attacher',registrar:'CSI Registrar',metrics:'Metrics Server',proxy:'kube-proxy',app:'Java API',web:'Nginx',pg:'PostgreSQL'};
 const name=k=>names[k]||E[k]?.name||k;
 const baseShell=document.querySelector('.shell'),header=document.querySelector('header');
@@ -63,9 +63,9 @@ function edge(parent,id,from,to,kind,label,meta,visibleAt=0,bend=null){
  links.push({id,from,to,kind,label,meta,g,p});return g;
 }
 const sectionLogical=region('logical',{x:650,y:120,w:5000,h:2750},'Kubernetes · 논리 구조','관리 상태와 실제 실행을 연결하는 프로그램', 'control',.105);
-const sectionShop=region('shop-zone',{x:5770,y:120,w:1680,h:2750},'쇼핑몰 서비스','업무 처리와 데이터 저장', 'app',.105);
+const sectionShop=region('lab-zone',{x:5770,y:120,w:1680,h:2750},'웹 서비스','업무 처리와 데이터 저장', 'app',.105);
 const sectionPhysical=region('physical',{x:150,y:3100,w:7300,h:1900},'실제 배치 · 8노드','kubeadm · stacked etcd · Calico VXLAN · iptables', 'external',.09);
-boxes.system={x:0,y:0,w:WW,h:HH};anchor('k8s',boxes.logical);anchor('shop',boxes['shop-zone']);
+boxes.system={x:0,y:0,w:WW,h:HH};anchor('k8s',boxes.logical);anchor('lab',boxes['lab-zone']);
 const external=el('g',{},cardLayer);
 for(const [k,y] of [['ops',270],['reg',570],['apilb',870],['extdns',1170],['extlb',1470],['store',1770],['monitor',2070],['backup',2370]]){
  simple(external,k,k,{x:25,y,w:575,h:190},'external',.07);
@@ -132,7 +132,7 @@ function physicalNode(parent,label,ks,b,theme){
  const detailGroup=el('g',{},node);layer(detailGroup,.18);
  let col=theme==='control'?4:2,ww=(b.w-50-(col-1)*15)/col,hh=theme==='control'?175:116;
  for(const [i,k] of ks.entries()){
-  let loc=k==='rules'?'Linux 커널 데이터 경로':k==='kl'||k==='ct'?'호스트 프로세스':theme==='control'&&['api','etcd','sched','cm'].includes(k)?'kube-system · Static Pod':k==='felix'?'calico-system':k==='gwc'||k==='gwd'?'gateway-system':k==='csic'||k==='csin'?'storage-system':['web','app','pg'].includes(k)?'shop · Pod':'kube-system · Pod';
+  let loc=k==='rules'?'Linux 커널 데이터 경로':k==='kl'||k==='ct'?'호스트 프로세스':theme==='control'&&['api','etcd','sched','cm'].includes(k)?'kube-system · Static Pod':k==='felix'?'calico-system':k==='gwc'||k==='gwd'?'gateway-system':k==='csic'||k==='csin'?'storage-system':['web','app','pg'].includes(k)?'lab · Pod':'kube-system · Pod';
   let id=label+'/'+k,bb={x:b.x+25+(i%col)*(ww+15),y:b.y+82+Math.floor(i/col)*(hh+16),w:ww,h:hh};
   simple(detailGroup,id,k,bb,k==='pg'||k==='etcd'?'storage':theme,0,label+' · '+loc);
   physicalNodes[id]=k;
@@ -150,7 +150,7 @@ const phyRoutes=[
  ['management-c','physical-api-lb','CP-03/api','control','관리 API 연결 :6443','정상 API Server를 선택하는 예시입니다.',['C2-02','DYN-16']],
  ['raft-ab','CP-01/etcd','CP-02/etcd','storage','etcd 피어 통신 :2380','etcd 멤버 간 로그 복제 및 합의에 사용하는 피어 연결입니다.',['AUX-11','DYN-16']],
  ['raft-bc','CP-02/etcd','CP-03/etcd','storage','etcd 피어 통신 :2380','과반수가 필요하며 실제 리더는 동적으로 선출됩니다.',['AUX-11','DYN-16']],
- ['ingress','physical-service-lb','WK-04/gwd','network','고객 HTTPS :443','고객 연결은 예시의 Gateway Proxy에 전달됩니다. 관리 API 연결과 별개입니다.',['DYN-10']],
+ ['ingress','physical-service-lb','WK-04/gwd','network','클라이언트 HTTPS :443','클라이언트 연결은 예시의 Gateway Proxy에 전달됩니다. 관리 API 연결과 별개입니다.',['DYN-10']],
  ['gateway-web','WK-04/gwd','WK-02/web','network','Gateway → Web','Gateway의 HTTP 라우팅이 Web 백엔드로 연결되는 대표 경로입니다.',['DYN-10','C2-06']],
  ['web-api','WK-02/web','WK-03/app','network','Web → API Service','실제 Service VIP를 거쳐 선택된 API Pod로 연결되는 대표 경로입니다. 노드 간 패킷은 구성된 데이터 경로를 사용합니다.',['DYN-09','DYN-11']],
  ['api-db','WK-03/app','WK-05/pg','storage','SQL :5432','Java API가 PostgreSQL로 업무 SQL 연결을 맺는 예시입니다.',['C2-06']],
@@ -167,7 +167,7 @@ function clamp(z){return Math.max(.012,Math.min(6,z));}
 function draw(){
  world.setAttribute('transform','translate('+camera.x+' '+camera.y+') scale('+camera.z+')');
  const f=Math.min(1,Math.max(.3,canvas.clientWidth/900));for(const [g,lim] of layers)g.style.display=camera.z>=lim*f?'':'none';
- for(const q of overviewLabels){let big=camera.z<.15,sz=big?Math.min(q.b.w/6,Math.max(78,13/camera.z)):78;q.t.setAttribute('font-size',sz);q.t.setAttribute('y',q.b.y+Math.max(90,sz+22));q.t.textContent=big?({logical:'Kubernetes','shop-zone':'쇼핑몰',physical:'8노드 배치'}[q.id]||q.title):q.title;q.subtext.style.display=big?'none':'';}
+ for(const q of overviewLabels){let big=camera.z<.15,sz=big?Math.min(q.b.w/6,Math.max(78,13/camera.z)):78;q.t.setAttribute('font-size',sz);q.t.setAttribute('y',q.b.y+Math.max(90,sz+22));q.t.textContent=big?({logical:'Kubernetes','lab-zone':'웹 앱',physical:'8노드 배치'}[q.id]||q.title):q.title;q.subtext.style.display=big?'none':'';}
  $('exp-scale').textContent=Math.round(camera.z*100)+'%';updateMini();
 }
 function setCamera(next){camera={x:next.x,y:next.y,z:clamp(next.z)};draw();}
@@ -183,7 +183,7 @@ function fitRect(b,pad=35,animated=false){
 function focus(id,anim=true){let b=boxes[id]||anchors.get(id);if(b)fitRect(b,30,anim);}
 function zoomAt(x,y,f){cancelAnimationFrame(focusAnim);let z=clamp(camera.z*f),r=z/camera.z;setCamera({z,x:x-(x-camera.x)*r,y:y-(y-camera.y)*r});}
 const mini=el('svg',{viewBox:'0 0 '+WW+' '+HH,'aria-hidden':'true'},$('exp-minimap'));
-for(const id of ['logical','shop-zone','physical'])box(mini,boxes[id],{fill:'#dce8f4',stroke:'#8ea9c3',sw:20,rx:30});
+for(const id of ['logical','lab-zone','physical'])box(mini,boxes[id],{fill:'#dce8f4',stroke:'#8ea9c3',sw:20,rx:30});
 const viewportRect=el('rect',{fill:'#235fa420',stroke:'#235fa4','stroke-width':28},mini);
 function updateMini(){let {w,h}=bounds();viewportRect.setAttribute('x',-camera.x/camera.z);viewportRect.setAttribute('y',-camera.y/camera.z);viewportRect.setAttribute('width',w/camera.z);viewportRect.setAttribute('height',h/camera.z);}
 $('exp-minimap').addEventListener('click',e=>{let b=mini.getBoundingClientRect(),s=Math.min(b.width/WW,b.height/HH),wx=(e.clientX-b.left-(b.width-WW*s)/2)/s,wy=(e.clientY-b.top-(b.height-HH*s)/2)/s,{w,h}=bounds();setCamera({z:camera.z,x:w/2-wx*camera.z,y:h/2-wy*camera.z});});
@@ -218,7 +218,7 @@ function choose(p){
  else if(p.type==='inner'){let [vid,k]=p.id.split('|');elementDetail(k,null,null,vid);}
  else if(p.type==='relation'){let [vid,i]=p.id.split('|');relationDetail(vid,+i);}
  else if(p.type==='edge'){let l=links.find(l=>l.id===p.id);if(l?.meta?.vid)relationDetail(l.meta.vid,l.meta.i);else if(l){heading(l.label);para(l.from+' → '+l.to,'exp-route-label');para(l.meta.description,'exp-lead');showRelated(l.meta.related);}}
- else if(p.type==='region'){heading(p.id==='logical'?'Kubernetes · 논리 구조':p.id==='physical'?'8노드 실제 배치':p.id==='shop-zone'?'쇼핑몰 서비스':p.id);para(p.id==='logical'?'API Server, Controller, Scheduler, kubelet 등 논리적인 실행 단위를 확대합니다. 물리 인스턴스 수와는 별개입니다.':p.id==='physical'?'3개 Control Plane과 5개 Worker를 펼칩니다. 선택한 노드의 프로그램 인스턴스와 대표 관리·고객·저장 경로를 확인할 수 있습니다.':p.id==='shop-zone'?'브라우저에서 Nginx, Java API, PostgreSQL로 이어지는 업무 요청 경로입니다.':'서버 내부의 호스트 프로세스와 Pod를 구분해서 살펴봅니다.');let b=html('button',{text:'이 영역 확대',class:'exp-focus'},detail);b.onclick=()=>focus(p.id);showRelated([p.id==='logical'?'C2-01':p.id==='shop-zone'?'C2-06':'DEP-09']);}
+ else if(p.type==='region'){heading(p.id==='logical'?'Kubernetes · 논리 구조':p.id==='physical'?'8노드 실제 배치':p.id==='lab-zone'?'웹 서비스':p.id);para(p.id==='logical'?'API Server, Controller, Scheduler, kubelet 등 논리적인 실행 단위를 확대합니다. 물리 인스턴스 수와는 별개입니다.':p.id==='physical'?'3개 Control Plane과 5개 Worker를 펼칩니다. 선택한 노드의 프로그램 인스턴스와 대표 관리·클라이언트·저장 경로를 확인할 수 있습니다.':p.id==='lab-zone'?'브라우저에서 Nginx, Java API, PostgreSQL로 이어지는 업무 요청 경로입니다.':'서버 내부의 호스트 프로세스와 Pod를 구분해서 살펴봅니다.');let b=html('button',{text:'이 영역 확대',class:'exp-focus'},detail);b.onclick=()=>focus(p.id);showRelated([p.id==='logical'?'C2-01':p.id==='lab-zone'?'C2-06':'DEP-09']);}
 }
 function defaultDetail(){clearDetail();heading('통합 아키텍처');para('논리 구조는 프로그램의 책임과 통신을, 8노드 배치는 실제 실행 인스턴스를 보여줍니다. 두 관점은 같은 지도 좌표에 있으며 확대해도 다른 페이지로 교체되지 않습니다.','exp-lead');para('프로그램 안의 세부 도식은 더 확대하면 나타납니다. 실제 요청·패킷 흐름은 동작 시나리오를 선택해 확인하세요.');showRelated(['C1-01','C2-01','DEP-09']);}
 $('exp-close').onclick=()=>root.classList.remove('exp-inspector-open');$('exp-inspect-toggle').onclick=()=>root.classList.toggle('exp-inspector-open');
@@ -240,7 +240,7 @@ const scenarioState={
  'DYN-06':['Sandbox 준비','CNI 설정','Pod IP 준비','이미지 필요 여부','레이어 확보','실행 요청','프로세스 시작','태스크 상태','Pod 상태 보고'],
  'DYN-07':['준비 검사','검사 결과','Ready 조건','Service/Pod 관측','EndpointSlice 갱신','규칙 변경 관측','커널 규칙 반영'],
  'DYN-09':['Service 상태 관측','전달 규칙 설치','목적지 Service VIP','목적지 DNAT','백엔드 Pod 연결','응답','역변환'],
- 'DYN-10':["DNS: shop.example.test","A → 203.0.113.10","TCP/TLS → 공인 IP:443","DNAT → 10.10.1.10:443","LB → 10.10.20.14:30443","DNAT → 10.244.4.20:8443","TLS 종료 → Web Service","/api → API Service :8080","SQL 트랜잭션 :5432","DB 커밋 결과","HTTP 201","HTTP 응답","TLS 응답 패킷","NodePort 연결 응답","LB 응답","공인 IP:443 → 고객"],
+ 'DYN-10':["DNS: lab.example.test","A → 203.0.113.10","TCP/TLS → 공인 IP:443","DNAT → 10.10.1.10:443","LB → 10.10.20.14:30443","DNAT → 10.244.4.20:8443","TLS 종료 → Web Service","/api → API Service :8080","SQL 트랜잭션 :5432","DB 커밋 결과","HTTP 201","HTTP 응답","TLS 응답 패킷","NodePort 연결 응답","LB 응답","공인 IP:443 → 클라이언트"],
  'DYN-11':['내부 Pod IP','목적 노드 경로','VXLAN 외부 UDP/IP','터널 해제','목적 Pod 전달','역방향 응답'],
  'DYN-12':['PVC 요청','볼륨 생성','볼륨 식별자','PV/PVC 연결','필요 시 attach','노드 연결','연결 상태','배정 Pod 확인','선택적 staging','대상 경로 게시'],
  'DYN-16':['CP-A 장애','정상 API 연결','etcd 요청','필요 시 선출·복제','과반수 2/3','커밋 결과','리더 Lease','제어 재개']

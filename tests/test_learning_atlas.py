@@ -11,14 +11,14 @@ assert len(m["views"])==93 and len(e)==293 and set(e)==set(m["elements"])
 assert len(cka)==28 and all(l.get("quiz") and l.get("sim") for l in cka)
 cka_map={l["view"]:l for l in cka}
 assert "history cka-metrics" in cka_map["C2-07"]["commands"] and "history metrics-server" not in cka_map["C2-07"]["commands"]
-assert "requests:" in cka_map["DYN-03"]["files"]["shop.yaml"] and "cpu:" in cka_map["DYN-03"]["files"]["shop.yaml"]
+assert "requests:" in cka_map["DYN-03"]["files"]["lab.yaml"] and "cpu:" in cka_map["DYN-03"]["files"]["lab.yaml"]
 assert "seccompProfile" in cka_map["AUX-16"]["files"]["security-pod.yaml"] and "--target=app -- cat /work/msg.txt" not in cka_map["AUX-16"]["commands"]
 assert "kubernetes.list" in cka_map["AUX-26"]["commands"] and "kubeadm certs renew all" in cka_map["AUX-26"]["commands"]
 assert "autoscaling/v2" in cka_map["AUX-28"]["files"]["hpa-v2.yaml"] and "stabilizationWindowSeconds" in cka_map["AUX-28"]["files"]["hpa-v2.yaml"]
 assert "kubernetes.io/docs" in cka_map["AUX-29"]["docs"] and "crd-demo.yaml" in cka_map["AUX-29"]["files"]
 assert "ds.yaml" in cka_map["AUX-15"]["files"] and "nodeAffinity" in cka_map["AUX-20"]["files"]["sched-pod.yaml"]
 assert "gateway-tls-canary.yaml" in cka_map["C3-13"]["files"] and "policy-advanced.yaml" in cka_map["AUX-22"]["files"]
-assert "Customer → DNS → Web entry point" not in next(v for v in m["views"] if v["id"]=="DEP-01")["svg"]
+assert "Client → DNS → Web entry point" not in next(v for v in m["views"] if v["id"]=="DEP-01")["svg"]
 assert [m["order"].index(l["view"]) for l in cka] == sorted(m["order"].index(l["view"]) for l in cka)
 assert all(len(x["explanation"])>=45 for vid in m["order"] for x in r.get(vid, []))
 assert len(m["order"])==58 and len(m["archivedViews"])==35 and {"SL-01","AUX-13","C1-02","DEP-14","AUX-30","C3-02","C3-08","AUX-10","AUX-25","DEP-10"} <= set(m["archivedViews"])
@@ -55,8 +55,9 @@ with sync_playwright() as p:
     assert page.evaluate("typeof window.atlasExperimental === 'undefined'")
     assert page.locator(".shell").is_visible()
     assert page.evaluate("view.id")=="ABS-00"
-    page.locator("#detail-content [data-seq-go=DEP-01]").click()
-    assert "1 / 57" in page.locator("#detail-content .v3-pager-pos").inner_text()
+    page.locator("#detail-content [data-seq-go=C1-01]").click()
+    page.locator("#course-next").click()
+    assert "2 / 57" in page.locator("#detail-content .v3-pager-pos").inner_text()
     page.locator("#container").click()
     assert page.evaluate("view.id")=="DEP-02"
     page.locator("#direct").click()
@@ -73,6 +74,7 @@ with sync_playwright() as p:
     page.evaluate("go('C3-02')")
     assert page.locator("#world [data-node=C3-02_snap], #world [data-node=C3-02_backup]").count()==2
     page.evaluate("go('C1-01')")
+    page.locator("#detail-content details").first.locator("summary").first.click()
     assert page.locator("#detail-content").inner_text().count("동작과 관계")==1
     assert page.locator("#detail-content").inner_text().count("핵심 구분")==1
     assert page.locator("#world [data-node=ci], #world [data-node=backup]").count()==2
@@ -127,8 +129,10 @@ with sync_playwright() as p:
     page.locator("#detail-content [data-drill]").first.click()
     assert page.evaluate("view.id")=="C2-01"
     page.locator("#parent").click()
-    assert page.evaluate("view.id")=="SYS"
-    page.evaluate("back(-1)")
+    assert page.evaluate("view.id")=="C2-01"
+    assert page.locator('#zoom-ladder [aria-current]').get_attribute('data-open-scene')=='context'
+    page.locator('#zoom-ladder [data-open-scene=runtime]').click()
+    assert page.locator('#chapter-scene').is_hidden()
     assert page.evaluate("view.id")=="C2-01"
     page.evaluate("go('DYN-05');setStep(2);go('C1-01');back(-1)")
     assert page.evaluate("step")==2
@@ -150,7 +154,7 @@ with sync_playwright() as p:
     mobile.goto((root/"index.html").as_uri())
     mobile.wait_for_function("window.atlasV3")
     assert not mobile.locator("#modal").evaluate("(e)=>e.open")
-    assert mobile.locator("#canvas").is_visible()
+    assert mobile.locator("#platform-map").is_visible()
     mobile.evaluate("go('C1-01');select({type:'node',key:'k8s'})")
     assert mobile.locator("#details").is_visible()
     assert mobile.locator("#details").bounding_box()["height"]<500
@@ -165,7 +169,7 @@ with sync_playwright() as p:
     assert page.evaluate("view.id")=="DYN-03"
     assert page.evaluate("selected===null")
     assert page.locator(".cka-lab[open]").is_visible()
-    page.locator(".cka-lab summary").filter(has_text="shop.yaml").click()
+    page.locator(".cka-lab summary").filter(has_text="lab.yaml").click()
     assert "kind: Deployment" in page.locator(".cka-lab pre:visible").first.inner_text()
     page.locator(".cka-lab .cka-copy:visible").first.click()
     assert "복사됨" in page.locator(".cka-lab .cka-copy:visible").first.inner_text()
@@ -185,7 +189,7 @@ with sync_playwright() as p:
     assert "정답입니다" in page.locator(".cka-quiz-why").inner_text()
     page.locator("[data-cka-sim='AUX-04']").click()
     assert "Connection refused" in page.locator(".cka-sim-out").inner_text()
-    page.locator(".cka-sim select[data-sim-field='0']").select_option("shop-api")
+    page.locator(".cka-sim select[data-sim-field='0']").select_option("web")
     page.locator(".cka-sim select[data-sim-field='1']").select_option("80")
     page.locator("[data-cka-sim='AUX-04']").click()
     assert "200 OK" in page.locator(".cka-sim-out").inner_text()
@@ -234,6 +238,8 @@ with sync_playwright() as p:
     page.locator("#cka-reset").click()
     assert page.locator("#nav .cka-done").count()==0
     page.evaluate("go('C1-01')")
+    page.locator("[data-network-map]").click()
+    page.locator("#detail-content details").first.locator("summary").first.click()
     assert page.locator("#detail-content .v3-faq dt").count()==2
     assert "DNAT" in page.locator("#detail-content .v3-terms").text_content()
     page.locator("#detail-content .v3-faq summary").click()
@@ -270,6 +276,7 @@ with sync_playwright() as p:
             page.evaluate("k=>select({type:'node',key:k})",k)
             assert page.locator("#detail-content > .v3-contrast").count()==1
     page.evaluate("go('C1-01')")
+    page.locator("#detail-content details").first.locator("summary").first.click()
     page.locator("#detail-content [data-prep-guide]").click()
     assert "kubectl config use-context" in page.locator("#modal-body").inner_text()
     assert "--dry-run=client -o yaml" in page.locator("#modal-body").inner_text()
@@ -313,10 +320,10 @@ with sync_playwright() as p:
     assert "uid=1000" in page.locator(".cka-sim-out").inner_text()
     page.evaluate("go('AUX-26')")
     page.locator(".cka-lab > summary").click()
-    page.locator(".cka-sim select[data-sim-field='0']").select_option("kubeadm upgrade plan && kubeadm upgrade apply v1.32.0")
+    page.locator(".cka-sim select[data-sim-field='0']").select_option("kubeadm upgrade plan && kubeadm upgrade apply v1.37.0")
     page.locator(".cka-sim select[data-sim-field='1']").select_option("systemctl daemon-reload && systemctl restart kubelet (후 CP에서 uncordon)")
     page.locator("[data-cka-sim='AUX-26']").click()
-    assert "v1.32.0" in page.locator(".cka-sim-out").inner_text()
+    assert "v1.37.0" in page.locator(".cka-sim-out").inner_text()
     page.evaluate("go('DYN-18')")
     page.locator(".cka-lab > summary").click()
     page.locator(".cka-sim select[data-sim-field='0']").select_option("kubectl drain wk-01 --ignore-daemonsets --delete-emptydir-data")
@@ -378,13 +385,13 @@ with sync_playwright() as p:
     assert "Ready" in page.locator(".cka-sim-out").inner_text()
     # Verify all 8 newly added simulators (28/28 labs complete)
     for vid, opt0, opt1, expected_txt in [
-        ("DYN-03", "kubectl replace --force -f web-pod.yaml", "kubectl rollout status deploy/shop-api", "rolled out"),
-        ("DYN-13", "kubectl rollout undo deploy/shop-api --to-revision=1", "kubernetes.io/change-cause 어노테이션 기록", "rolled back"),
+        ("DYN-03", "kubectl replace --force -f web-pod.yaml", "kubectl rollout status deploy/web", "rolled out"),
+        ("DYN-13", "kubectl rollout undo deploy/web --to-revision=1", "kubernetes.io/change-cause 어노테이션 기록", "rolled back"),
         ("DYN-12", "PVC를 마운트할 Pod가 노드에 배정될 때까지 의도적으로 대기하는 정상 상태", "노드 OS 마운트·권한·CSI Node Plugin 단계 (describe pod 이벤트·CSI node 로그 점검)", "자동 Bound"),
         ("DYN-02", "sudo kubeadm token create --print-join-command", "TCP 6443 (kube-apiserver)", "kubeadm join 성공"),
         ("C2-07", "helm -n kube-system rollback cka-metrics 1", "kubectl apply -k overlay", "Rollback was a success"),
         ("AUX-28", "spec.template.spec.containers[].resources.requests.cpu", "spec.behavior.scaleDown.stabilizationWindowSeconds: 60", "24%/50%"),
-        ("AUX-29", "담당 Operator 컨트롤러 Deployment·Pod 상태와 로그 (kubectl -n cnpg-system logs)", "kubectl api-resources --api-group=shop.example.io", "Operator Pod 복구"),
+        ("AUX-29", "담당 Operator 컨트롤러 Deployment·Pod 상태와 로그 (kubectl -n cnpg-system logs)", "kubectl api-resources --api-group=lab.example.io", "Operator Pod 복구"),
         ("AUX-24", "해당 PVC를 마운트 중인 Pod를 먼저 찾아 삭제해 정상 해제 유도", 'kubectl patch cm stuck-cm --type=merge -p \'{"metadata":{"finalizers":null}}\'', "정상 해제 완료"),
     ]:
         page.evaluate("id=>go(id)", vid)
@@ -406,7 +413,8 @@ with sync_playwright() as p:
     hist_page.wait_for_function("window.atlasV3 && window.atlasV3.version===3")
     assert hist_page.locator("#back").is_disabled() and hist_page.locator("#forward").is_disabled()
     assert "ABS-00" in hist_page.title()
-    hist_page.locator("#detail-content [data-seq-go=DEP-01]").click()
+    hist_page.locator("#detail-content [data-seq-go=C1-01]").click()
+    hist_page.locator("#course-next").click()
     hist_page.locator("#container").click()
     assert hist_page.evaluate("view.id")=="DEP-02" and "DEP-02" in hist_page.title()
     hist_page.evaluate("go('C1-01')")
@@ -455,6 +463,7 @@ with sync_playwright() as p:
     page.locator("#modal-close").click()
     assert page.evaluate("document.activeElement && document.activeElement.id")=="diag-open"
     page.evaluate("go('C1-01')")
+    page.locator("[data-network-map]").click()
     page.locator("#world [data-node='k8s']").focus()
     page.keyboard.press("Space")
     assert page.evaluate("selected && selected.key==='k8s'")

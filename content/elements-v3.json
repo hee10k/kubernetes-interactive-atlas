@@ -2,14 +2,14 @@
   "version": 3,
   "records": {
     "user": {
-      "summary": "상품을 조회하고 주문하는 서비스 이용자",
-      "explanation": "고객은 자신의 PC나 휴대폰에서 브라우저를 실행해 상품 조회·주문 요청을 보냅니다. DNS 조회, TLS 연결, HTTP 요청은 서로 다른 네트워크 동작입니다. 고객 신원과 클러스터 관리자 신원은 별개입니다.",
+      "summary": "HTTP 요청을 전송하는 클라이언트",
+      "explanation": "클라이언트는 자신의 PC나 휴대폰에서 브라우저를 실행해 HTTP 요청 처리 요청을 보냅니다. DNS 조회, TLS 연결, HTTP 요청은 서로 다른 네트워크 동작입니다. 클라이언트 신원과 클러스터 관리자 신원은 별개입니다.",
       "location": null,
       "detail": [
-        "상품을 조회하고 주문하는 서비스 이용자",
+        "HTTP 요청을 전송하는 클라이언트",
         "선언 객체·요청 및 실행 상태",
         "클러스터 상태 반영 및 진단 근거",
-        "고객 브라우저는 클러스터 바깥의 일반 단말이며, 고객 로그인 계정과 클러스터 관리자(kubectl) 권한은 완전히 별개입니다."
+        "클라이언트 브라우저는 클러스터 바깥의 일반 단말이며, 클라이언트 로그인 계정과 클러스터 관리자(kubectl) 권한은 완전히 별개입니다."
       ],
       "related": [
         "C1-01",
@@ -19,7 +19,7 @@
     },
     "ops": {
       "summary": "배포·조회·장애 대응을 수행하는 운영자",
-      "explanation": "운영자는 kubeconfig에 지정된 관리 API에 인증하여 Deployment 등의 목표 상태를 등록하고 이벤트·로그·상태를 확인합니다. 배포 권한은 RBAC으로 제한하며 고객의 업무 서비스 권한과 분리합니다.",
+      "explanation": "운영자는 kubeconfig에 지정된 관리 API에 인증하여 Deployment 등의 목표 상태를 등록하고 이벤트·로그·상태를 확인합니다. 배포 권한은 RBAC으로 제한하며 클라이언트의 업무 서비스 권한과 분리합니다.",
       "location": null,
       "detail": [
         "배포·조회·장애 대응을 수행하는 운영자",
@@ -33,15 +33,15 @@
         "DEP-12"
       ]
     },
-    "shop": {
-      "summary": "Kubernetes에 배포된 상품 조회·주문 업무 시스템",
-      "explanation": "상품 조회와 주문을 제공하는 업무 시스템입니다. 기준 환경의 Nginx·Java API·PostgreSQL은 shop Namespace의 Pod로 배포되며 브라우저는 고객 단말에 있습니다. Kubernetes는 실행을 관리하고 실제 업무 판단과 저장은 이 프로그램들이 수행합니다.",
-      "location": "Kubernetes 내부 · shop Namespace (논리적 소속)",
+    "lab": {
+      "summary": "Kubernetes에 배포된 HTTP 요청 처리 업무 시스템",
+      "explanation": "리소스 조회와 요청을 제공하는 업무 시스템입니다. 기준 환경의 Nginx·Java API·PostgreSQL은 lab Namespace의 Pod로 배포되며 브라우저는 클라이언트 단말에 있습니다. Kubernetes는 실행을 관리하고 실제 업무 판단과 저장은 이 프로그램들이 수행합니다.",
+      "location": "Kubernetes 내부 · lab Namespace (논리적 소속)",
       "detail": [
-        "Kubernetes에 배포된 상품 조회·주문 업무 시스템",
+        "Kubernetes에 배포된 HTTP 요청 처리 업무 시스템",
         "선언 객체·요청 및 실행 상태",
         "클러스터 상태 반영 및 진단 근거",
-        "쇼핑몰 Pod들은 쿠버네티스 위에서 실행되는 업무 앱이며, 클러스터를 관리하는 kube-system 컴포넌트와 Namespace 및 역할이 분리되어 있습니다."
+        "웹 앱 Pod들은 쿠버네티스 위에서 실행되는 업무 앱이며, 클러스터를 관리하는 kube-system 컴포넌트와 Namespace 및 역할이 분리되어 있습니다."
       ],
       "related": [
         "C1-01",
@@ -54,11 +54,11 @@
       ]
     },
     "k8s": {
-      "summary": "선언된 목표 상태에 따라 쇼핑몰의 컨테이너를 배치·복제·복구하는 실행 플랫폼",
+      "summary": "선언된 목표 상태에 따라 웹 앱의 컨테이너를 배치·복제·복구하는 실행 플랫폼",
       "explanation": "여러 서버를 하나의 관리 대상으로 묶어 컨테이너화한 워크로드를 배치하고 목표 상태를 유지하는 오케스트레이션 플랫폼입니다. API 객체에 선언된 상태를 Control Plane이 조정하고 각 노드의 kubelet·런타임이 실제 실행합니다. DB 복제, 외부 공인 IP, 업무 로직까지 자동으로 제공하는 것은 아닙니다.",
       "location": "Kubernetes 클러스터 (Control Plane 및 Worker)",
       "detail": [
-        "선언된 목표 상태에 따라 쇼핑몰의 컨테이너를 배치·복제·복구하는 실행 플랫폼",
+        "선언된 목표 상태에 따라 웹 앱의 컨테이너를 배치·복제·복구하는 실행 플랫폼",
         "선언 객체·요청 및 실행 상태",
         "클러스터 상태 반영 및 진단 근거",
         "쿠버네티스는 컨테이너의 배치·복구·네트워크 연결을 자동화하지만, 업무 DB 데이터 복제나 애플리케이션 코드 오류 자체를 대신 고쳐 주지는 않습니다."
@@ -87,13 +87,13 @@
     },
     "extdns": {
       "summary": "클러스터 밖에서 공개 도메인 이름을 서비스 진입 주소로 해석",
-      "explanation": "공개 도메인의 DNS 레코드를 제공하는 외부 인프라입니다. 고객의 resolver가 shop.example.test를 조회하면 기준 A 레코드 203.0.113.10을 얻습니다. 이 주소는 외부 방화벽 진입점이며 DNS는 이후 HTTPS 요청을 중계하지 않습니다. 클라우드에서는 LB 이름으로 Alias/CNAME을 연결할 수 있습니다.",
+      "explanation": "공개 도메인의 DNS 레코드를 제공하는 외부 인프라입니다. 클라이언트의 resolver가 lab.example.test를 조회하면 기준 A 레코드 203.0.113.10을 얻습니다. 이 주소는 외부 방화벽 진입점이며 DNS는 이후 HTTPS 요청을 중계하지 않습니다. 클라우드에서는 LB 이름으로 Alias/CNAME을 연결할 수 있습니다.",
       "location": "클러스터 외부 · 공개 DNS 인프라",
       "detail": [
         "클러스터 밖에서 공개 도메인 이름을 서비스 진입 주소로 해석",
         "선언 객체·요청 및 실행 상태",
         "클러스터 상태 반영 및 진단 근거",
-        "외부 공개 DNS는 인터넷에서 도메인(shop.example.test)을 공인 IP로 바꾸고, 클러스터 안의 Service 이름(shop-api)은 내부 CoreDNS가 별도로 해석합니다."
+        "외부 공개 DNS는 인터넷에서 도메인(lab.example.test)을 공인 IP로 바꾸고, 클러스터 안의 Service 이름(web)은 내부 CoreDNS가 별도로 해석합니다."
       ],
       "related": [
         "C1-01",
@@ -107,12 +107,12 @@
       ]
     },
     "extlb": {
-      "summary": "외부 고객의 TCP 연결을 받아 정상 Worker 노드의 NodePort로 고르게 분산하는 L4 로드밸런서",
+      "summary": "외부 클라이언트의 TCP 연결을 받아 정상 Worker 노드의 NodePort로 고르게 분산하는 L4 로드밸런서",
       "explanation": "네트워크 4계층(TCP/UDP IP와 포트) 수준에서 들어온 연결을 여러 백엔드 서버에 나눠 주는 외부 장비(또는 클라우드 NLB)입니다. 외부 방화벽에서 DNAT되어 들어온 10.10.1.10:443 연결을 정상 워커 노드의 NodePort(예: 10.10.20.14:30443)로 전달합니다. 예를 들어 노드 1대가 내려가도 헬스체크로 제외하고 살아 있는 노드로 연결을 넘깁니다.",
-      "location": "클러스터 외부 · 고객 서비스 LB (기준 예시)",
+      "location": "클러스터 외부 · 클라이언트 서비스 LB (기준 예시)",
       "detail": [
         "클러스터 외부에서 여러 노드로의 TCP 4계층 트래픽 분산",
-        "방화벽을 통과한 고객 HTTPS(TCP 443) 연결",
+        "방화벽을 통과한 클라이언트 HTTPS(TCP 443) 연결",
         "정상 Worker 노드의 NodePort로 패킷 전달",
         "L4 로드밸런서는 IP와 포트만 보므로 URL 경로(/api vs /) 분기나 TLS 복호화는 뒤쪽의 L7 Gateway Proxy(또는 Ingress)가 담당합니다."
       ],
@@ -131,7 +131,7 @@
         "다중 Control Plane API Server(6443)에 대한 단일 고가용성 접점 제공",
         "운영자(kubectl), CI/CD, 각 노드 kubelet의 6443 HTTPS 관리 요청",
         "정상 응답하는 Control Plane 노드의 kube-apiserver로 TCP 전달",
-        "관리 전용 API LB(6443)는 외부 고객이 쇼핑몰에 접속하는 서비스 LB(443)와 보안상 완전히 분리해 운영합니다."
+        "관리 전용 API LB(6443)는 외부 클라이언트가 웹 앱에 접속하는 서비스 LB(443)와 보안상 완전히 분리해 운영합니다."
       ],
       "related": [
         "C1-01",
@@ -160,7 +160,7 @@
         "코드 빌드·검증·이미지 발행 및 배포 자동화",
         "선언 객체·요청 및 실행 상태",
         "클러스터 상태 반영 및 진단 근거",
-        "CI는 이미지를 빌드해 Registry에 올리고 CD는 API Server(6443)에 YAML을 적용할 뿐, 고객 서비스 LB(443) 경로를 사용하지 않습니다."
+        "CI는 이미지를 빌드해 Registry에 올리고 CD는 API Server(6443)에 YAML을 적용할 뿐, 클라이언트 서비스 LB(443) 경로를 사용하지 않습니다."
       ],
       "related": [
         "C1-01"
@@ -224,14 +224,14 @@
       ]
     },
     "browser": {
-      "summary": "고객 PC·휴대폰에서 실행되는 웹 브라우저",
+      "summary": "클라이언트 PC·휴대폰에서 실행되는 웹 브라우저",
       "explanation": "사용자 단말의 웹 프로그램입니다. DNS로 주소를 알아낸 뒤 TCP/TLS 연결과 HTTP 요청을 수행하고 받은 HTML·CSS·JavaScript를 해석합니다. 브라우저는 이 기준 환경의 Kubernetes Pod가 아닙니다.",
-      "location": "클러스터 외부 · 고객 단말",
+      "location": "클러스터 외부 · 클라이언트 단말",
       "detail": [
-        "고객 PC·휴대폰에서 실행되는 웹 브라우저",
+        "클라이언트 PC·휴대폰에서 실행되는 웹 브라우저",
         "선언 객체·요청 및 실행 상태",
         "클러스터 상태 반영 및 진단 근거",
-        "고객 브라우저는 DNS 조회(이름→IP), TLS 암호화 연결, HTTP 요청 전송 세 단계를 순차적으로 수행합니다."
+        "클라이언트 브라우저는 DNS 조회(이름→IP), TLS 암호화 연결, HTTP 요청 전송 세 단계를 순차적으로 수행합니다."
       ],
       "related": [
         "C2-06",
@@ -245,13 +245,13 @@
     },
     "web": {
       "summary": "브라우저에 정적 웹 화면을 내려주고 /api 요청은 내부 Java API Service로 넘기는 웹 서버 Pod",
-      "explanation": "쇼핑몰 예시에서 고객이 가장 먼저 만나는 프런트엔드 컨테이너(Nginx)입니다. HTML·CSS·JS 정적 파일을 응답하고, 상품 조회나 주문 같은 /api 요청은 클러스터 내부 Service 이름(shop-api)으로 역방향 프록시 전달합니다. 예를 들어 Nginx 설정에서 /api 프록시 대상 포트가 API Service 포트와 어긋나면 502 Bad Gateway 오류가 발생합니다.",
-      "location": "Kubernetes 내부 · shop Namespace · WK-01·02 (예시)",
+      "explanation": "웹 앱 예시에서 클라이언트가 가장 먼저 만나는 프런트엔드 컨테이너(Nginx)입니다. HTML·CSS·JS 정적 파일을 응답하고, 리소스 조회나 요청 같은 /api 요청은 클러스터 내부 Service 이름(web)으로 역방향 프록시 전달합니다. 예를 들어 Nginx 설정에서 /api 프록시 대상 포트가 API Service 포트와 어긋나면 502 Bad Gateway 오류가 발생합니다.",
+      "location": "Kubernetes 내부 · lab Namespace · WK-01·02 (예시)",
       "detail": [
         "정적 웹 자원 서빙 및 /api 요청의 내부 API Service 중계",
-        "Gateway Proxy를 거쳐 들어온 고객 HTTP 요청",
-        "웹 화면 응답 또는 내부 shop-api Service로의 API 호출 전달",
-        "Gateway Proxy가 클러스터 입구에서 도메인·TLS를 처리한다면, Nginx Web Pod는 쇼핑몰 앱 자체의 화면 제공과 내부 API 연동을 맡습니다."
+        "Gateway Proxy를 거쳐 들어온 클라이언트 HTTP 요청",
+        "웹 화면 응답 또는 내부 web Service로의 API 호출 전달",
+        "Gateway Proxy가 클러스터 입구에서 도메인·TLS를 처리한다면, Nginx Web Pod는 웹 앱 앱 자체의 화면 제공과 내부 API 연동을 맡습니다."
       ],
       "related": [
         "C1-02",
@@ -262,14 +262,14 @@
       ]
     },
     "app": {
-      "summary": "상품 조회와 주문 처리 로직을 실행하며 내부 DB Service에 SQL을 보내는 백엔드 API Pod",
-      "explanation": "쇼핑몰 예시에서 실제 비즈니스 로직(재고 확인·주문 저장)을 수행하는 Java API 애플리케이션 컨테이너입니다. Web Pod나 Gateway로부터 /api HTTP 요청을 받아 처리하고, 데이터 저장이 필요하면 PostgreSQL Service 이름과 Secret의 비밀번호를 사용해 SQL 연결을 맺습니다. 예를 들어 앱이 127.0.0.1에만 listen하거나 Readiness Probe 경로가 틀리면 Service 트래픽을 받지 못합니다.",
-      "location": "Kubernetes 내부 · shop Namespace · WK-02·03·04 (예시)",
+      "summary": "리소스 조회와 요청 처리 로직을 실행하며 내부 DB Service에 SQL을 보내는 백엔드 API Pod",
+      "explanation": "웹 앱 예시에서 실제 비즈니스 로직(재고 확인·데이터 저장)을 수행하는 Java API 애플리케이션 컨테이너입니다. Web Pod나 Gateway로부터 /api HTTP 요청을 받아 처리하고, 데이터 저장이 필요하면 PostgreSQL Service 이름과 Secret의 비밀번호를 사용해 SQL 연결을 맺습니다. 예를 들어 앱이 127.0.0.1에만 listen하거나 Readiness Probe 경로가 틀리면 Service 트래픽을 받지 못합니다.",
+      "location": "Kubernetes 내부 · lab Namespace · WK-02·03·04 (예시)",
       "detail": [
-        "쇼핑몰 업무 로직 실행 및 데이터베이스 트랜잭션 처리",
+        "웹 앱 업무 로직 실행 및 데이터베이스 트랜잭션 처리",
         "HTTP /api 요청, ConfigMap 설정값, Secret DB 자격 증명",
         "PostgreSQL SQL 기록 및 JSON HTTP 응답 반환",
-        "Stateless 앱 Pod는 언제든 삭제 후 새 IP로 재생성될 수 있으므로, 영구 저장할 주문 데이터는 Pod 내부 파일이 아니라 DB와 영속 볼륨에 둡니다."
+        "Stateless 앱 Pod는 언제든 삭제 후 새 IP로 재생성될 수 있으므로, 영구 저장할 앱 데이터는 Pod 내부 파일이 아니라 DB와 영속 볼륨에 둡니다."
       ],
       "related": [
         "C1-02",
@@ -279,14 +279,14 @@
       ]
     },
     "pg": {
-      "summary": "영속 볼륨(PVC)에 상품과 주문 데이터를 저장하는 클러스터 내부 데이터베이스 Pod",
-      "explanation": "쇼핑몰 예시에서 상품 목록과 주문 내역을 보관하는 PostgreSQL 데이터베이스 컨테이너입니다. Pod가 재시작되어도 데이터가 사라지지 않도록 PVC를 통해 마운트된 외부 영속 볼륨(/var/lib/postgresql/data)에 데이터 파일을 읽고 씁니다. 예를 들어 CKA 시험에서 DB처럼 고정 이름과 개별 디스크가 필요한 앱은 일반 Deployment 대신 StatefulSet으로 운영합니다.",
-      "location": "Kubernetes 내부 · shop Namespace · WK-05 (예시)",
+      "summary": "영속 볼륨(PVC)에 리소스과 앱 데이터를 저장하는 클러스터 내부 데이터베이스 Pod",
+      "explanation": "웹 앱 예시에서 리소스 목록과 레코드를 보관하는 PostgreSQL 데이터베이스 컨테이너입니다. Pod가 재시작되어도 데이터가 사라지지 않도록 PVC를 통해 마운트된 외부 영속 볼륨(/var/lib/postgresql/data)에 데이터 파일을 읽고 씁니다. 예를 들어 CKA 시험에서 DB처럼 고정 이름과 개별 디스크가 필요한 앱은 일반 Deployment 대신 StatefulSet으로 운영합니다.",
+      "location": "Kubernetes 내부 · lab Namespace · WK-05 (예시)",
       "detail": [
-        "업무 데이터(상품·주문)의 트랜잭션 처리 및 영속 볼륨 기록",
+        "업무 데이터(리소스·요청)의 트랜잭션 처리 및 영속 볼륨 기록",
         "Java API Pod의 TCP 5432 SQL 요청과 마운트된 PVC 경로",
         "Storage backend 디스크에 영속 데이터 커밋",
-        "업무용 PostgreSQL은 쇼핑몰 데이터를 저장하는 앱 Pod이며, 쿠버네티스 자체 설정을 저장하는 제어 계층의 etcd와는 완전히 별개입니다."
+        "업무용 PostgreSQL은 웹 앱 데이터를 저장하는 앱 Pod이며, 쿠버네티스 자체 설정을 저장하는 제어 계층의 etcd와는 완전히 별개입니다."
       ],
       "related": [
         "C1-02",
@@ -298,7 +298,7 @@
     "redis": {
       "summary": "선택적 캐시; 이 예제에서 업무 데이터의 원본은 아님",
       "explanation": "Redis는 메모리 기반 데이터 구조 저장소로 이 예시에서는 조회 결과를 캐시하는 선택 구성입니다. 캐시 미스 시 원본 PostgreSQL을 조회하고 만료·무효화 전략으로 일관성을 관리합니다. 모든 Redis 구성이 단순 캐시인 것은 아니며 여기서는 업무 원본 DB와 구분합니다.",
-      "location": "shop Namespace · 선택 구성",
+      "location": "lab Namespace · 선택 구성",
       "detail": null,
       "related": [
         "C2-06"
@@ -312,7 +312,7 @@
         "모든 상태 변경의 단일 검증·기록 창구 유지",
         "kubectl 및 클러스터 컴포넌트의 HTTPS REST 요청",
         "검증 통과 객체를 etcd에 저장하고 Watch로 변경 전파",
-        "API Server는 데이터 검증과 저장만 맡을 뿐 직접 컨테이너를 띄우지 않으며, 잠시 멈추어도 이미 실행 중인 앱으로의 고객 접속은 유지됩니다."
+        "API Server는 데이터 검증과 저장만 맡을 뿐 직접 컨테이너를 띄우지 않으며, 잠시 멈추어도 이미 실행 중인 앱으로의 클라이언트 접속은 유지됩니다."
       ],
       "related": [
         "C2-01",
@@ -343,7 +343,7 @@
         "클러스터 목표 상태와 메타데이터의 일관된 영속 보관",
         "kube-apiserver가 보내는 gRPC 읽기·쓰기 요청",
         "Raft 과반수 합의를 거쳐 디스크에 영속 커밋",
-        "etcd는 쿠버네티스 설정 데이터만 저장하며, 쇼핑몰 상품·주문 데이터처럼 앱이 쓰는 업무 DB(PostgreSQL 등)와는 완전히 별개입니다."
+        "etcd는 쿠버네티스 설정 데이터만 저장하며, 웹 앱 리소스·앱 데이터처럼 앱이 쓰는 업무 DB(PostgreSQL 등)와는 완전히 별개입니다."
       ],
       "related": [
         "C2-01",
@@ -476,7 +476,7 @@
         "Service VIP·NodePort 트래픽의 백엔드 Pod 연결 규칙 유지",
         "API Server의 Service·EndpointSlice 변경 알림",
         "노드 Linux 커널의 iptables/nftables DNAT 규칙 갱신",
-        "실제 고객·앱 패킷은 kube-proxy 프로세스를 통과하지 않고 Linux 커널이 직접 변환·전달하므로, kube-proxy Pod가 잠시 재시작되어도 기존 통신은 바로 끊기지 않습니다."
+        "실제 클라이언트·앱 패킷은 kube-proxy 프로세스를 통과하지 않고 Linux 커널이 직접 변환·전달하므로, kube-proxy Pod가 잠시 재시작되어도 기존 통신은 바로 끊기지 않습니다."
       ],
       "related": [
         "C2-01",
@@ -508,7 +508,7 @@
         "노드별 Pod 라우팅 경로와 NetworkPolicy 적용",
         "API Server의 Pod 위치·네트워크 정책 상태",
         "호스트 Linux 커널 라우팅 테이블·iptables 갱신",
-        "Calico는 CNI 네트워크 플러그인 제품 전체 이름이고 Felix는 그중 각 노드에서 커널 규칙을 관리하는 에이전트이며, 실제 고객 패킷은 Felix를 거치지 않고 커널이 직접 전달합니다."
+        "Calico는 CNI 네트워크 플러그인 제품 전체 이름이고 Felix는 그중 각 노드에서 커널 규칙을 관리하는 에이전트이며, 실제 클라이언트 패킷은 Felix를 거치지 않고 커널이 직접 전달합니다."
       ],
       "related": [
         "C2-01",
@@ -532,7 +532,7 @@
     },
     "rules": {
       "summary": "kube-proxy와 CNI가 써넣은 규칙대로 실제 패킷을 변환·차단·전달하는 Linux 커널 네트워크 엔진",
-      "explanation": "실제 고객과 앱의 네트워크 패킷이 초고속으로 흘러가는 Linux 커널 내부 경로(가상 랜선 veth, 라우팅 테이블, netfilter/iptables, conntrack, VXLAN)를 통칭합니다. kube-proxy가 설치한 DNAT 규칙으로 Service VIP를 Pod IP로 바꾸고, Calico Felix가 설치한 필터 규칙으로 NetworkPolicy 허용·차단을 집행합니다. 예를 들어 conntrack 테이블이 이미 맺어진 연결의 변환 기록을 기억하기 때문에 응답 패킷이 정확히 원래 요청 Pod로 되돌아갑니다.",
+      "explanation": "실제 클라이언트과 앱의 네트워크 패킷이 초고속으로 흘러가는 Linux 커널 내부 경로(가상 랜선 veth, 라우팅 테이블, netfilter/iptables, conntrack, VXLAN)를 통칭합니다. kube-proxy가 설치한 DNAT 규칙으로 Service VIP를 Pod IP로 바꾸고, Calico Felix가 설치한 필터 규칙으로 NetworkPolicy 허용·차단을 집행합니다. 예를 들어 conntrack 테이블이 이미 맺어진 연결의 변환 기록을 기억하기 때문에 응답 패킷이 정확히 원래 요청 Pod로 되돌아갑니다.",
       "location": "각 Linux 노드의 커널",
       "detail": [
         "Pod 간 패킷 라우팅, Service DNAT 변환, NetworkPolicy 필터링의 실제 집행",
@@ -546,8 +546,8 @@
       ]
     },
     "dns": {
-      "summary": "클러스터 안에서 shop-api 같은 Service 이름을 가상 IP(ClusterIP)로 알려주는 내부 DNS 서버",
-      "explanation": "Pod IP는 재시작할 때마다 바뀌므로 앱이 IP 대신 이름(예: shop-api.cka-shop.svc.cluster.local)으로 통신할 수 있게 해 주는 클러스터 내부 DNS 서버(kube-system Deployment)입니다. API Server의 Service와 EndpointSlice를 감시해 내부 이름 질의에 ClusterIP(Headless Service면 개별 Pod IP)를 응답하고, google.com 같은 외부 도메인은 상위 DNS로 넘깁니다. 예를 들어 nslookup shop-api가 실패하면 Pod의 /etc/resolv.conf와 kube-system의 CoreDNS Pod 상태를 확인합니다.",
+      "summary": "클러스터 안에서 web 같은 Service 이름을 가상 IP(ClusterIP)로 알려주는 내부 DNS 서버",
+      "explanation": "Pod IP는 재시작할 때마다 바뀌므로 앱이 IP 대신 이름(예: web.lab.svc.cluster.local)으로 통신할 수 있게 해 주는 클러스터 내부 DNS 서버(kube-system Deployment)입니다. API Server의 Service와 EndpointSlice를 감시해 내부 이름 질의에 ClusterIP(Headless Service면 개별 Pod IP)를 응답하고, google.com 같은 외부 도메인은 상위 DNS로 넘깁니다. 예를 들어 nslookup web가 실패하면 Pod의 /etc/resolv.conf와 kube-system의 CoreDNS Pod 상태를 확인합니다.",
       "location": "시스템 Pod",
       "detail": [
         "클러스터 내부 Service·Pod 도메인 이름 해석 및 외부 DNS 전달",
@@ -570,7 +570,7 @@
         "클러스터 외부 도메인의 IP 주소 해석 대행",
         "CoreDNS가 forward 규칙으로 넘긴 외부 도메인 질의",
         "외부 서비스 IP와 캐시 유효 시간(TTL) 반환",
-        "클러스터 내부 Service 이름(shop-api.cka-shop.svc.cluster.local)은 상위 DNS로 나가지 않고 CoreDNS가 직접 응답합니다."
+        "클러스터 내부 Service 이름(web.lab.svc.cluster.local)은 상위 DNS로 나가지 않고 CoreDNS가 직접 응답합니다."
       ],
       "related": [
         "C2-04",
@@ -659,13 +659,13 @@
     },
     "gwc": {
       "summary": "kube-apiserver에 등록된 Gateway·HTTPRoute 규칙을 감시해 실제 Gateway Proxy 설정으로 번역하는 제어기",
-      "explanation": "운영자가 프록시 서버 설정 파일을 수동으로 고치는 대신 kubectl로 제출한 Gateway·HTTPRoute YAML을 읽어 실제 프록시 설정으로 바꿔 주는 관리 프로그램입니다. kube-apiserver와 연결되는 이유는 사용자가 등록한 도메인·경로 분기 규칙, TLS 인증서(Secret), 백엔드 Pod 주소(EndpointSlice)가 모두 API Server에 저장되어 있어 이를 실시간 감시(Watch)해야 하기 때문입니다. 예를 들어 /api 경로를 shop-api Service로 보내는 HTTPRoute를 적용하면, 이 컨트롤러가 변경을 읽어 Gateway Proxy(Envoy/Nginx)의 라우팅 설정을 즉시 갱신합니다.",
+      "explanation": "운영자가 프록시 서버 설정 파일을 수동으로 고치는 대신 kubectl로 제출한 Gateway·HTTPRoute YAML을 읽어 실제 프록시 설정으로 바꿔 주는 관리 프로그램입니다. kube-apiserver와 연결되는 이유는 사용자가 등록한 도메인·경로 분기 규칙, TLS 인증서(Secret), 백엔드 Pod 주소(EndpointSlice)가 모두 API Server에 저장되어 있어 이를 실시간 감시(Watch)해야 하기 때문입니다. 예를 들어 /api 경로를 web Service로 보내는 HTTPRoute를 적용하면, 이 컨트롤러가 변경을 읽어 Gateway Proxy(Envoy/Nginx)의 라우팅 설정을 즉시 갱신합니다.",
       "location": "gateway-system · Controller Pod (예시)",
       "detail": [
         "선언형 Gateway·HTTPRoute YAML을 프록시 실행 설정으로 자동 반영",
         "kube-apiserver의 Gateway·HTTPRoute·Secret·EndpointSlice 관측",
         "Gateway Proxy에 최신 TLS·라우팅 테이블 적용 및 상태(Programmed) 기록",
-        "Gateway Controller가 kube-apiserver에 붙는 것은 설정을 읽기 위한 관리 경로일 뿐이며, 외부 고객의 실제 HTTP 요청은 Gateway Controller나 kube-apiserver를 전혀 거치지 않고 Gateway Proxy로 바로 들어갑니다."
+        "Gateway Controller가 kube-apiserver에 붙는 것은 설정을 읽기 위한 관리 경로일 뿐이며, 외부 클라이언트의 실제 HTTP 요청은 Gateway Controller나 kube-apiserver를 전혀 거치지 않고 Gateway Proxy로 바로 들어갑니다."
       ],
       "related": [
         "C2-01"
@@ -673,11 +673,11 @@
     },
     "gwd": {
       "summary": "클러스터 입구에서 HTTPS 암호화를 풀고 도메인·URL 경로별로 내부 Service에 요청을 갈라주는 L7 프록시",
-      "explanation": "일반 Service(NodePort·LoadBalancer)와 외부 L4 LB는 IP와 포트 번호(TCP 4계층)만 보므로, 공인 IP 하나로 들어온 웹 요청을 도메인(shop.example.com vs admin.example.com)이나 URL 경로(/api vs /)별로 다른 앱에 나눠 주지 못합니다. 이 외부 HTTP/HTTPS(7계층) 도메인·경로 분기와 TLS 인증서 복호화가 필요할 때 클러스터 입구에 Gateway Proxy(또는 Ingress 프록시인 Envoy·Nginx Pod)를 둡니다. 예를 들어 고객이 https://shop.example.test/api로 접속하면 Gateway Proxy가 TLS를 풀고 /api 경로를 보고 내부 shop-api Service로 요청을 넘깁니다.",
+      "explanation": "일반 Service(NodePort·LoadBalancer)와 외부 L4 LB는 IP와 포트 번호(TCP 4계층)만 보므로, 공인 IP 하나로 들어온 웹 요청을 도메인(lab.example.com vs admin.example.com)이나 URL 경로(/api vs /)별로 다른 앱에 나눠 주지 못합니다. 이 외부 HTTP/HTTPS(7계층) 도메인·경로 분기와 TLS 인증서 복호화가 필요할 때 클러스터 입구에 Gateway Proxy(또는 Ingress 프록시인 Envoy·Nginx Pod)를 둡니다. 예를 들어 클라이언트가 https://lab.example.test/api로 접속하면 Gateway Proxy가 TLS를 풀고 /api 경로를 보고 내부 web Service로 요청을 넘깁니다.",
       "location": "Kubernetes 내부 · gateway-system · WK-04 (예시)",
       "detail": [
         "외부 HTTP/HTTPS 트래픽의 TLS 종료 및 도메인·URL 경로별 분기",
-        "외부 고객의 HTTPS 요청과 Gateway Controller가 내려준 라우팅 설정",
+        "외부 클라이언트의 HTTPS 요청과 Gateway Controller가 내려준 라우팅 설정",
         "요청 호스트·경로에 맞는 내부 Service 백엔드 Pod로 HTTP 전달",
         "클러스터 내부 Pod끼리(예: Web Pod → API Pod → DB Pod) 통신할 때는 Gateway가 필요 없으며 내부 Service 이름(CoreDNS + ClusterIP)으로 직접 호출합니다."
       ],
@@ -725,7 +725,7 @@
     },
     "cloud": {
       "summary": "클라우드 리소스의 생명주기 관리 API",
-      "explanation": "클라우드 제공자의 관리 API는 인스턴스, 네트워크, LB 등의 리소스 생성·조회·변경을 제공합니다. 권한 있는 Controller가 호출해 선언 상태를 실제 인프라에 반영합니다. 관리 API 호출은 고객 데이터 연결과 별개입니다.",
+      "explanation": "클라우드 제공자의 관리 API는 인스턴스, 네트워크, LB 등의 리소스 생성·조회·변경을 제공합니다. 권한 있는 Controller가 호출해 선언 상태를 실제 인프라에 반영합니다. 관리 API 호출은 클라이언트 데이터 연결과 별개입니다.",
       "location": "클라우드 제공자의 관리 접점",
       "detail": [
         "클라우드 리소스의 생명주기 관리 API",
@@ -870,7 +870,7 @@
     },
     "C3-02_wal": {
       "summary": "Raft 로그 및 관련 상태를 디스크에 기록",
-      "explanation": "WAL(Write-Ahead Log)은 Raft 로그 항목과 hard state 등 복구에 필요한 정보를 디스크에 기록합니다. 장애 후 로그를 재생하여 합의 상태를 복구하는 기반입니다. 고객 DB의 업무 트랜잭션 로그와는 다른 저장소입니다.",
+      "explanation": "WAL(Write-Ahead Log)은 Raft 로그 항목과 hard state 등 복구에 필요한 정보를 디스크에 기록합니다. 장애 후 로그를 재생하여 합의 상태를 복구하는 기반입니다. 클라이언트 DB의 업무 트랜잭션 로그와는 다른 저장소입니다.",
       "location": "etcd 내부 기능 · 별도 Pod 아님",
       "detail": null,
       "related": [
@@ -1302,7 +1302,7 @@
     },
     "C3-12_grpc": {
       "summary": "CSI Node 서비스 RPC 접점",
-      "explanation": "CSI Node endpoint는 kubelet이 등록된 Unix socket 등을 통해 호출하는 Node service의 접점입니다. 볼륨 사용 준비·게시·해제·지원 정보 요청을 처리합니다. 고객 앱의 DB 읽기·쓰기 RPC 접점은 아닙니다.",
+      "explanation": "CSI Node endpoint는 kubelet이 등록된 Unix socket 등을 통해 호출하는 Node service의 접점입니다. 볼륨 사용 준비·게시·해제·지원 정보 요청을 처리합니다. 클라이언트 앱의 DB 읽기·쓰기 RPC 접점은 아닙니다.",
       "location": "CSI Node 드라이버 내부 기능 · 별도 Pod 아님",
       "detail": null,
       "related": [
@@ -1338,7 +1338,7 @@
     },
     "C3-13_watch": {
       "summary": "Gateway 및 Route 리소스의 상태 관측",
-      "explanation": "Gateway Controller의 observer는 GatewayClass·Gateway·HTTPRoute와 Service 등 관련 참조 대상 변경을 관측합니다. 캐시와 이벤트를 사용하여 설정 재조정을 유발합니다. 객체 상태를 읽는 제어 경로와 실제 고객 HTTP 경로는 분리됩니다.",
+      "explanation": "Gateway Controller의 observer는 GatewayClass·Gateway·HTTPRoute와 Service 등 관련 참조 대상 변경을 관측합니다. 캐시와 이벤트를 사용하여 설정 재조정을 유발합니다. 객체 상태를 읽는 제어 경로와 실제 클라이언트 HTTP 경로는 분리됩니다.",
       "location": "Gateway Controller 내부 기능 · 별도 Pod 아님",
       "detail": [
         "Gateway 및 Route 리소스의 상태 관측",
@@ -1613,12 +1613,12 @@
         "AUX-02"
       ]
     },
-    "AUX-02_shopns": {
-      "summary": "쇼핑몰의 Deployment·Service·PVC 등이 속하는 Namespace",
-      "explanation": "shop은 이 학습 환경의 업무 리소스를 묶는 Namespace입니다. Deployment·Service·PVC·Secret 등의 이름·권한 범위를 분리합니다. 서로 다른 Worker의 Pod가 같은 Namespace에 속할 수 있으며 네트워크 격리는 별도 정책입니다.",
+    "AUX-02_labns": {
+      "summary": "웹 앱의 Deployment·Service·PVC 등이 속하는 Namespace",
+      "explanation": "lab은 이 학습 환경의 업무 리소스를 묶는 Namespace입니다. Deployment·Service·PVC·Secret 등의 이름·권한 범위를 분리합니다. 서로 다른 Worker의 Pod가 같은 Namespace에 속할 수 있으며 네트워크 격리는 별도 정책입니다.",
       "location": null,
       "detail": [
-        "쇼핑몰의 Deployment·Service·PVC 등이 속하는 Namespace",
+        "웹 앱의 Deployment·Service·PVC 등이 속하는 Namespace",
         "선언 객체·요청 및 실행 상태",
         "클러스터 상태 반영 및 진단 근거",
         "kubectl get pods는 기본 Namespace만 보여 주므로 다른 Namespace를 보려면 -n <이름> 또는 전체 조회 -A 옵션을 붙여야 합니다."
@@ -1657,7 +1657,7 @@
     },
     "AUX-03_d": {
       "summary": "API Pod 3개를 목표로 선언하는 Deployment",
-      "explanation": "shop-api Deployment는 Java API의 Pod 템플릿과 목표 replicas=3을 선언하는 객체입니다. Deployment Controller가 템플릿에 맞는 ReplicaSet을 관리합니다. 목표 3개와 Ready 3개는 별도 상태입니다.",
+      "explanation": "web Deployment는 Java API의 Pod 템플릿과 목표 replicas=3을 선언하는 객체입니다. Deployment Controller가 템플릿에 맞는 ReplicaSet을 관리합니다. 목표 3개와 Ready 3개는 별도 상태입니다.",
       "location": null,
       "detail": [
         "API Pod 3개를 목표로 선언하는 Deployment",
@@ -1741,7 +1741,7 @@
     },
     "AUX-04_sel": {
       "summary": "Pod 라벨과 일치 여부를 판단하는 조건",
-      "explanation": "Selector는 Service가 같은 Namespace의 어떤 Pod 라벨을 대상으로 하는지 지정하는 필드입니다. 예시 app: shop-api와 일치하는 Pod를 선택하지만 상태 조건은 별도입니다. 소유 관계나 실제 패킷 전달 장치는 아닙니다.",
+      "explanation": "Selector는 Service가 같은 Namespace의 어떤 Pod 라벨을 대상으로 하는지 지정하는 필드입니다. 예시 app: web와 일치하는 Pod를 선택하지만 상태 조건은 별도입니다. 소유 관계나 실제 패킷 전달 장치는 아닙니다.",
       "location": null,
       "detail": [
         "Pod 라벨과 일치 여부를 판단하는 조건",
@@ -2007,7 +2007,7 @@
     },
     "AUX-08_sa": {
       "summary": "Namespace 내 워크로드의 API 신원",
-      "explanation": "ServiceAccount api-sa는 shop Namespace의 워크로드용 API 신원입니다. 해당 토큰을 사용하는 요청은 ServiceAccount 신원으로 인증되고 RBAC 등으로 인가됩니다. 계정 생성만으로 관리자 권한을 얻지는 않습니다.",
+      "explanation": "ServiceAccount api-sa는 lab Namespace의 워크로드용 API 신원입니다. 해당 토큰을 사용하는 요청은 ServiceAccount 신원으로 인증되고 RBAC 등으로 인가됩니다. 계정 생성만으로 관리자 권한을 얻지는 않습니다.",
       "location": null,
       "detail": [
         "Namespace 내 워크로드의 API 신원",
@@ -2399,7 +2399,7 @@
     },
     "AUX-14_edge": {
       "summary": "DNS·LB·Gateway의 서비스 진입 가용성",
-      "explanation": "Service entry는 공개 DNS, 방화벽, 외부 LB, NodePort/Gateway 등 고객이 내부 업무 프로그램에 도달하는 경로입니다. 단일 접점 장애는 클러스터와 DB가 정상이어도 고객 연결을 막을 수 있습니다.",
+      "explanation": "Service entry는 공개 DNS, 방화벽, 외부 LB, NodePort/Gateway 등 클라이언트가 내부 업무 프로그램에 도달하는 경로입니다. 단일 접점 장애는 클러스터와 DB가 정상이어도 클라이언트 연결을 막을 수 있습니다.",
       "location": null,
       "detail": null,
       "related": [
@@ -2408,7 +2408,7 @@
     },
     "AUX-14_db": {
       "summary": "DB의 데이터 일관성·복제·복구 가능성",
-      "explanation": "Database 장애 영역은 DB 프로세스, 데이터 복제, 장애 전환 및 복구 조건입니다. 기준 PostgreSQL은 단일 인스턴스이므로 Web/API 복제나 CP HA만으로 주문 데이터의 가용성을 보장하지 않습니다.",
+      "explanation": "Database 장애 영역은 DB 프로세스, 데이터 복제, 장애 전환 및 복구 조건입니다. 기준 PostgreSQL은 단일 인스턴스이므로 Web/API 복제나 CP HA만으로 앱 데이터의 가용성을 보장하지 않습니다.",
       "location": null,
       "detail": null,
       "related": [
@@ -2425,8 +2425,8 @@
       ]
     },
     "AUX-14_svc": {
-      "summary": "고객 주문이 모든 의존 경로에서 성공하는 최종 서비스 가용성",
-      "explanation": "고객 서비스 성공은 외부 접속, 정상 업무 Pod, API와 DB 연결, 트랜잭션 및 응답까지 이어지는 결과입니다. 단순 Pod 개수나 Control Plane의 건강만으로 판단하지 않고 실제 업무 성공률과 복구 조건을 검증합니다.",
+      "summary": "클라이언트 요청이 모든 의존 경로에서 성공하는 최종 서비스 가용성",
+      "explanation": "클라이언트 서비스 성공은 외부 접속, 정상 업무 Pod, API와 DB 연결, 트랜잭션 및 응답까지 이어지는 결과입니다. 단순 Pod 개수나 Control Plane의 건강만으로 판단하지 않고 실제 업무 성공률과 복구 조건을 검증합니다.",
       "location": null,
       "detail": null,
       "related": [
@@ -2435,7 +2435,7 @@
     },
     "edgefw": {
       "summary": "허용된 포트만 통과시키고 공인 IP를 내부 사설 IP로 변환(DNAT)하는 입구 방화벽",
-      "explanation": "인터넷에 공개된 공인 IP는 입구 하나만 열어 두고 실제 내부 장비는 사설 IP 대역에 숨겨 보호하는 경계 장비입니다. 허용된 포트 패킷이 들어오면 헤더의 목적지 주소를 내부 주소로 덮어쓰고(DNAT), 상태 테이블에 변환 기록을 남겨 응답 패킷이 나갈 때 출발지를 다시 공인 IP로 되돌립니다. 예를 들어 고객이 203.0.113.10:443으로 접속하면 방화벽이 목적지를 사설 L4 LB인 10.10.1.10:443으로 바꿔 내부로 넘깁니다.",
+      "explanation": "인터넷에 공개된 공인 IP는 입구 하나만 열어 두고 실제 내부 장비는 사설 IP 대역에 숨겨 보호하는 경계 장비입니다. 허용된 포트 패킷이 들어오면 헤더의 목적지 주소를 내부 주소로 덮어쓰고(DNAT), 상태 테이블에 변환 기록을 남겨 응답 패킷이 나갈 때 출발지를 다시 공인 IP로 되돌립니다. 예를 들어 클라이언트가 203.0.113.10:443으로 접속하면 방화벽이 목적지를 사설 L4 LB인 10.10.1.10:443으로 바꿔 내부로 넘깁니다.",
       "location": "클러스터 외부 · 네트워크 진입 구간 (예시)",
       "detail": [
         "공인 IP 노출 최소화 및 비인가 접근 차단",
@@ -2536,7 +2536,7 @@
     },
     "mlbctrl": {
       "summary": "LoadBalancer Service에 VIP 할당",
-      "explanation": "MetalLB Controller는 LoadBalancer Service와 IPAddressPool을 읽고 사용 가능한 VIP를 할당해 Service 상태에 반영합니다. 주소 관리 제어 프로그램이며 공인 IP 발급, ARP/BGP 광고, 실제 고객 패킷 전달은 다른 책임입니다.",
+      "explanation": "MetalLB Controller는 LoadBalancer Service와 IPAddressPool을 읽고 사용 가능한 VIP를 할당해 Service 상태에 반영합니다. 주소 관리 제어 프로그램이며 공인 IP 발급, ARP/BGP 광고, 실제 클라이언트 패킷 전달은 다른 책임입니다.",
       "location": "metallb-system · Controller Pod",
       "detail": null,
       "related": [
@@ -2546,7 +2546,7 @@
     },
     "mlbspeaker": {
       "summary": "L2 ARP/NDP 또는 BGP 경로 광고",
-      "explanation": "MetalLB Speaker는 노드에서 VIP의 외부 도달성을 광고합니다. L2는 VIP마다 선출된 적격 노드 하나가 ARP/NDP에 응답하고 BGP는 여러 적격 노드가 경로를 광고할 수 있습니다. WK-04는 예시 광고 노드이며 고객 데이터는 커널이 처리합니다.",
+      "explanation": "MetalLB Speaker는 노드에서 VIP의 외부 도달성을 광고합니다. L2는 VIP마다 선출된 적격 노드 하나가 ARP/NDP에 응답하고 BGP는 여러 적격 노드가 경로를 광고할 수 있습니다. WK-04는 예시 광고 노드이며 클라이언트 데이터는 커널이 처리합니다.",
       "location": "metallb-system · 노드별 Speaker DaemonSet",
       "detail": null,
       "related": [
@@ -2556,7 +2556,7 @@
     },
     "mlbspeaker2": {
       "summary": "L2 대체 광고 또는 BGP 추가 next hop",
-      "explanation": "WK-03 Speaker는 L2에서 적격 대체 광고 후보이며 BGP에서는 조건에 따라 추가 next hop을 광고할 수 있습니다. 실제 광고는 Service 정책·노드 상태·설정에 의존합니다. Speaker가 원격 Gateway로 고객 트래픽을 직접 프록시하는 것은 아닙니다.",
+      "explanation": "WK-03 Speaker는 L2에서 적격 대체 광고 후보이며 BGP에서는 조건에 따라 추가 next hop을 광고할 수 있습니다. 실제 광고는 Service 정책·노드 상태·설정에 의존합니다. Speaker가 원격 Gateway로 클라이언트 트래픽을 직접 프록시하는 것은 아닙니다.",
       "location": "metallb-system · WK-03의 Speaker",
       "detail": null,
       "related": [
@@ -2603,7 +2603,7 @@
     },
     "cloudctrl": {
       "summary": "Service·Ingress 등을 읽어 클라우드 LB 구성",
-      "explanation": "클라우드 LB Controller는 지원되는 Service·Ingress 등의 API 상태를 관측해 공급자 관리 API에 LB·listener·대상 그룹·헬스 체크 구성을 요청합니다. 공급자별 구현과 권한이 필요하며 Controller Pod는 고객 패킷을 직접 처리하는 외부 LB가 아닙니다.",
+      "explanation": "클라우드 LB Controller는 지원되는 Service·Ingress 등의 API 상태를 관측해 공급자 관리 API에 LB·listener·대상 그룹·헬스 체크 구성을 요청합니다. 공급자별 구현과 권한이 필요하며 Controller Pod는 클라이언트 패킷을 직접 처리하는 외부 LB가 아닙니다.",
       "location": "클라우드 연동 제어 프로그램 · 구현에 따라 관리형",
       "detail": null,
       "related": [
@@ -2677,7 +2677,7 @@
     },
     "cloudpolicy": {
       "summary": "VPC 보안 그룹·방화벽 및 라우팅",
-      "explanation": "클라우드의 보안 그룹·방화벽 규칙·라우팅은 LB와 대상 노드/Pod의 접근 조건을 결정합니다. 제품별 정책 위치와 기본 동작이 다르며 모두 별도 물리 방화벽 장비를 통과한다는 뜻은 아닙니다. 관리 API의 공개·접근 범위는 고객 접점과 별도로 제한합니다.",
+      "explanation": "클라우드의 보안 그룹·방화벽 규칙·라우팅은 LB와 대상 노드/Pod의 접근 조건을 결정합니다. 제품별 정책 위치와 기본 동작이 다르며 모두 별도 물리 방화벽 장비를 통과한다는 뜻은 아닙니다. 관리 API의 공개·접근 범위는 클라이언트 접점과 별도로 제한합니다.",
       "location": "클라우드 네트워크 설정",
       "detail": null,
       "related": [
@@ -3167,7 +3167,7 @@
     },
     "AUX-22_n3": {
       "summary": "허용할 출발지",
-      "explanation": "출발지 역할을 하는 Java API Pod의 라벨(app=shop-api)은 DB의 Ingress 허용 규칙에 쓰이며, 만약 API Pod 자체에 Egress 정책이 걸려 있다면 DB 포트(5432)와 CoreDNS(UDP/TCP 53) 아웃바운드를 모두 열어야 합니다.",
+      "explanation": "출발지 역할을 하는 Java API Pod의 라벨(app=web)은 DB의 Ingress 허용 규칙에 쓰이며, 만약 API Pod 자체에 Egress 정책이 걸려 있다면 DB 포트(5432)와 CoreDNS(UDP/TCP 53) 아웃바운드를 모두 열어야 합니다.",
       "location": null,
       "detail": [
         "허용할 출발지",

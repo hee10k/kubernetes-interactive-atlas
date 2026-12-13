@@ -49,21 +49,21 @@ function lesson(v){
   const map=maps[v.id], missed=review();
   let html='';
   if(v.id==='DYN-04'||v.id==='DYN-06')html+='<p class="callout">Pod 객체가 만들어진 뒤 스케줄러가 노드를 정하면 kubelet이 실행을 시작합니다. '+goButton('DYN-05','노드 선택 먼저 보기')+'</p>';
-  if(v.id==='DYN-03')html+='<p class="callout">실습용 shop-api:80은 nginx로 응답만 확인합니다. 개념도의 api:8080과 달리 실제 주문과 DB 쓰기는 포함하지 않습니다.</p>';
+  if(v.id==='DYN-03')html+='<p class="callout">실습용 web:80은 nginx로 응답만 확인합니다. 개념도의 api:8080과 달리 실제 요청과 DB 쓰기는 포함하지 않습니다.</p>';
   if(map){
     html+='<h3>그림에서 확인하기</h3><div class="map-index">'+map.nodes.map((n,i)=>
       '<button data-inspect="'+i+'"><b>'+esc(n.name)+'</b> <span>'+esc(n.sub)+'</span></button>').join('')+'</div>';
   }
   const exercise={
-    'AUX-04':['풀이 예시','서비스 이름이 조회되지만 대상 주소가 없습니다. selector는 app=shop-typo, Pod label은 app=shop-api입니다.','둘의 값을 일치시킨 뒤 대상 주소를 확인하고, 같은 Pod에서 같은 이름과 포트로 다시 요청합니다.','DYN-07'],
+    'AUX-04':['풀이 예시','서비스 이름이 조회되지만 대상 주소가 없습니다. selector는 app=lab-typo, Pod label은 app=web입니다.','둘의 값을 일치시킨 뒤 대상 주소를 확인하고, 같은 Pod에서 같은 이름과 포트로 다시 요청합니다.','DYN-07'],
     'DYN-07':['단서로 풀기','주소가 보이고 Pod는 Running이지만 READY 0/1입니다. 어떤 검사와 조건을 먼저 볼까요?','준비 검사 이벤트와 EndpointSlice의 ready를 대조합니다. 일반적인 설정에서는 주소가 남아도 새 연결을 받지 못할 수 있습니다.','AUX-27'],
     'AUX-27':['혼자 풀기','같은 호출자에서 준비된 Pod의 80번은 응답합니다. Service로만 실패하면 다음에 비교할 두 값은 무엇일까요?','Service의 targetPort와 실제 앱의 수신 포트를 비교합니다. 일치하면 전달 규칙과 정책을 조사하고 같은 요청으로 복구를 확인합니다.','DYN-13'],
-    'DYN-13':['다른 상황에 적용','주문 요청이 성공하면 새 버전 배포도 끝난 것일까요?','기존 버전이 응답할 수 있습니다. 새 ReplicaSet의 준비 수, 현재 리비전, 롤아웃 상태를 확인합니다.','AUX-04']
+    'DYN-13':['다른 상황에 적용','HTTP 요청이 성공하면 새 버전 배포도 끝난 것일까요?','기존 버전이 응답할 수 있습니다. 새 ReplicaSet의 준비 수, 현재 리비전, 롤아웃 상태를 확인합니다.','AUX-04']
   }[v.id];
   if(exercise){
     const [kind,q,answer,next]=exercise;
     const solution=kind==='풀이 예시'?'<p>'+answer+'</p>':'<details><summary>판단 근거 보기</summary><p>'+answer+'</p></details>';
-    html+='<section class="practice-case"><h3>'+kind+' · 주문 API</h3><p>'+q+'</p>'+solution+goButton(next,'다음 사례')+'</section>';
+    html+='<section class="practice-case"><h3>'+kind+' · 백엔드 API</h3><p>'+q+'</p>'+solution+goButton(next,'다음 사례')+'</section>';
   }
   if(!map&&v.typ==='graph'){
     html+='<details class="l2-guide"><summary>구성 요소별 해설 · '+v.nodes.length+'개</summary><div class="map-index">'+v.nodes.map((k,i)=>'<button data-inspect="'+i+'">'+esc(E[k].name)+'</button>').join('')+'</div></details>';
@@ -160,23 +160,23 @@ function paint(){
       const active=selected?selected.type==='edge'?+selected.key===i:[a,b].includes(selected.key):!scene||focus.has(a)&&focus.has(b);
       if(!active){el.classList.add('quiet');return;}
       if(id==='ABS-05'&&((index===2&&i===3)||(index===3&&i>=3))){el.classList.add('blocked');return;}
-      if(!candidate&&(!map||el.classList.contains('transfer')||selected))candidate=el;
+      if(!candidate&&(selected||scene||el.classList.contains('transfer')))candidate=el;
     });
-    if(live&&!candidate)world.querySelector('.marked,.station:not(.quiet),[data-node]:not(.dim)')?.classList.add('pulse');
+    if(live&&!candidate)world.querySelector('.marked,.station:not(.quiet),[data-node].selected')?.classList.add('pulse');
   }else if(view.typ==='sequence'){
     candidate=world.querySelector('[data-step="'+step+'"]');
   }else{
     world.querySelectorAll('[data-deploy]').forEach(el=>{
       if(scene&&index&&!selected)el.classList.add(focus.has(el.dataset.deploy.split(':')[0])?'blocked':'quiet');
     });
-    if(live)world.querySelector('.selected,.blocked,[data-deploy]')?.classList.add('pulse');
+    if(live)world.querySelector('.selected,.blocked')?.classList.add('pulse');
   }
   if(live)transport(candidate);
 }
 function toggle(on){
   motion=on;
   if(!on){stop();clearTimeout(timer)}
-  paint();
+  paint();chapterScenes.motionChanged();
 }
 function changeScene(i){
   clearTimeout(timer);phase=0;
@@ -196,7 +196,7 @@ $('motion').onclick=()=>{toggle(!motion);save('motion',motion)};
 reduced.addEventListener('change',e=>{if(e.matches)toggle(false)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();clearTimeout(timer)}paint()});
 document.addEventListener('keydown',e=>{
-  if($('modal').open)return;
+  if(document.querySelector('dialog[open]'))return;
   if(e.altKey&&e.key==='ArrowUp'){e.preventDefault();parent();return;}
   if(e.target!==canvas)return;
   const dir={ArrowUp:[0,48],ArrowDown:[0,-48],ArrowLeft:[48,0],ArrowRight:[-48,0]}[e.key];

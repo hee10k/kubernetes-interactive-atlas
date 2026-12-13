@@ -17,37 +17,40 @@ with sync_playwright() as p:
             page.evaluate("document.body.classList.add('dark')")
         page.evaluate("zoom(1.25)")
         start=page.evaluate('[study.anchor,pos.z,$("progress").innerText]')
-        page.locator('#zoom-ladder [data-open-scene=compare]').click()
+        page.locator('#lesson-tools [data-open-scene=compare]').click()
         page.locator('[data-case="1"]').click()
         assert 'api:8080' in page.inner_text('#chapter-scene')
         page.locator('.ch-heading button').click()
         page.wait_for_timeout(100)
         assert page.evaluate('[study.anchor,pos.z,$("progress").innerText]')==start
         page.locator('#course-next').click()
-        assert page.evaluate('view.id')=='C1-01'
+        assert page.evaluate('view.id')=='C2-01'
         result=page.evaluate("""()=>{
           let seen=0, cases=0;
           for(const id of chapters){
             go(id);
             const p=$('chapter-scene'), c=M.chapters[id], next=$('course-next').title;
             const check=(stage)=>{
-              if(study.anchor!==id||view.id!==id||p.hidden||p.clientHeight<100||
+              const native=stage===c.primary || (stage==='experiment'&&c.primary==='sequence');
+              if(study.anchor!==id||view.id!==id||p.hidden!==native||(!native&&p.clientHeight<100)||
                  $('course-next').title!==next||p.scrollWidth>p.clientWidth+1||
                  document.documentElement.scrollWidth>innerWidth+1)throw Error(id+' '+stage);
             };
             $('zoom-ladder').querySelector('[data-open-scene=context]').click();
             check('context');
-            if(!p.innerText.includes(c.system[0]))throw Error(id+' system');
+            if(!(p.hidden?$('platform-map'):p).innerText.includes('Kubernetes'))throw Error(id+' system');
             for(const stage of ['runtime','inside','experiment']){
-              p.querySelector('nav [data-open-scene='+stage+']').click();
+              document.querySelector('#zoom-ladder [data-open-scene='+stage+']').click();
               check(stage);
-              if(stage==='inside'&&c.parts.some(x=>!p.textContent.includes(x)))throw Error(id+' parts');
+              if(stage==='inside'&&!p.hidden&&c.parts.some(x=>!p.textContent.includes(x)))throw Error(id+' parts');
             }
+            if(c.primary==='sequence')$('lesson-tools').querySelector('[data-lab-view]').click();
             if(p.querySelector('[data-cycle=play]'))throw Error(id+' reduced motion');
             c.states.forEach((row,i)=>{
               p.querySelector('[data-case="'+i+'"]').click();
-              const values=[...p.querySelectorAll('.ch-values strong')].map(s=>s.textContent);
+              const values=[...p.querySelectorAll('.causal>div:last-child b')].map(s=>s.textContent);
               if(JSON.stringify(values)!==JSON.stringify(row.slice(1)))throw Error(id+' case '+i);
+              if(id==='C2-01'&&!p.querySelector('.replicas').innerText.includes(['Pod C','손실','Pod D'][i]))throw Error('replica transition '+i);
               check(i);cases++;
             });
             p.querySelector('.ch-heading button').click();
@@ -61,7 +64,7 @@ with sync_playwright() as p:
         page.goto(url+'#AUX-22/scene/experiment/1')
         page.reload()
         assert page.locator('[data-case="1"]').get_attribute('aria-pressed')=='true'
-        assert '차단' in page.text_content('.ch-values')
+        assert '차단' in page.inner_text('.causal>div:last-child')
         page.locator('.ch-heading button').click()
         assert page.evaluate('study.anchor')=='AUX-22'
         page.close()

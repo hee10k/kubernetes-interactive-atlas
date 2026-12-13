@@ -28,7 +28,7 @@ POSITIONS = [
  [(1,1),(0,0),(1,0),(2,0),(0,2),(2,2)]
 ]
 HEADINGS = [
- ('고객과 쇼핑몰','클러스터 안의 워커'),('목표 상태 · 제어 평면','실행 상태 · 노드'),
+ ('클라이언트과 웹 앱','클러스터 안의 워커'),('목표 상태 · 제어 평면','실행 상태 · 노드'),
  ('제어와 운영','진단과 데이터'),('버전 관리','실행 중인 복제본'),
  ('선언과 배치 조건','실행 결과'),('이름 조회','요청을 받을 대상'),
  ('앱과 저장 공간 요청','연결된 저장소'),('API 요청 검사','저장과 실행'),
@@ -96,8 +96,8 @@ def render(vid, lesson, narrow=False):
             label(588,109,'목표 수 ≠ 준비 수 ?','worker-label')
             for j in range(3):
                 label(124+232*j,489,f'WORKER  0{j+1}','worker-label')
-            label(124,245,'SHOP  /  01','worker-label')
-            label(124,271,'쇼핑몰 클러스터','zone-label')
+            label(124,245,'LAB  /  01','worker-label')
+            label(124,271,'웹 앱 클러스터','zone-label')
     for i,(a,b,verb) in enumerate(lesson['edges']):
         shift=12 if idx==1 and (a,b)==(1,2) else -12 if idx==1 and (a,b)==(2,1) else 0
         d=route(pts[a],pts[b],shift)

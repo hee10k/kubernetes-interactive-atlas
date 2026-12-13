@@ -11,21 +11,21 @@ let read=new Set(readStore('read',[])), marks=new Set(readStore('marks',[])), mo
 // The two execution modes share a chapter but keep independent URLs and stars.
 const serverView=id=>id==='DEP-01'||id==='DEP-02';
 const chapterId=id=>serverView(id)?'DEP-01':id;
-const chapters=M.order.filter(id=>!id.startsWith('ABS-')&&id!=='DEP-02');
+const chapters=Object.keys(M.course);
 const isRead=id=>read.has(chapterId(id))||(serverView(id)&&read.has('DEP-02'));
 function setRead(id,value){
  if(value)read.add(chapterId(id));
  else{read.delete(chapterId(id));if(serverView(id))read.delete('DEP-02')}
  save('read',[...read]);
 }
-const chapterTitle=id=>serverView(id)?'서버 한 대에서 쇼핑몰 실행하기':V[id]?.title||id;
+const chapterTitle=id=>serverView(id)?M.course['DEP-01'].title:V[id]?.title||id;
 function syncPanelAria(){const mob=innerWidth<=720,max=shell.classList.contains('maximized'),sideOpen=!max&&!shell.classList.contains('hide-side'),detOpen=!max&&!shell.classList.contains('hide-detail');$('menu')?.setAttribute('aria-expanded',String(sideOpen));$('detail-toggle')?.setAttribute('aria-expanded',String(detOpen));$('maximize')?.setAttribute('aria-pressed',String(max));const scrim=$('mobile-scrim');if(scrim)scrim.hidden=!(mob&&sideOpen);}
 const attrs=['node','edge','step','actor','deploy','route']; const selector=attrs.map(a=>'[data-'+a+']').join(',');
 const categories={'C1':'C1 · 서비스와 실행 환경','SL':'전체 인프라','C2':'C2 · 실행 프로그램','C3':'C3 · 내부 컴포넌트','DEP':'배치 · Deployment','DYN':'동작 · Dynamic','AUX':'보조 개념'};
 const kkind={'Person':'사용자','System':'소프트웨어 시스템','External system':'외부 시스템','Container':'독립 실행 프로그램','Data store':'데이터 저장소','Infrastructure':'인프라','Component / function':'내부 기능','Executable':'실행 파일','Execution environment':'실행 환경','API object':'API 객체','Field':'객체 필드','Namespace':'논리적 범위'};
 const parentMap={'DEP-13':'C1-02','DEP-14':'DEP-13','DEP-15':'DEP-13','DEP-16':'DEP-13','DEP-17':'DEP-13','DEP-12':'C1-01','SL-01':'C1-01','C1-02':'C1-01','AUX-13':'DYN-13','C2-01':'C1-01','C2-06':'C1-02','C2-02':'C2-01','C2-03':'C2-01','C2-04':'C2-01','C2-05':'C2-01','C2-07':'C2-01','C3-01':'C2-02','C3-02':'C2-02','C3-03':'C2-02','C3-04':'C3-03','C3-05':'C2-02','C3-06':'C2-03','C3-07':'C2-03','C3-08':'C2-04','C3-09':'C2-04','C3-10':'C2-04','C3-11':'C2-05','C3-12':'C2-05','C3-13':'C2-04','C3-14':'C2-07','C3-15':'C3-03'};
 for (const [id,meta] of Object.entries(M.atlas.meta)) parentMap[id]=meta.parent;
-const relViews={nodeport:['DEP-13','DYN-10'],edgefw:['DEP-12','DEP-13','DEP-14','DEP-15'],extdns:['DEP-13','DEP-14','DEP-15','DEP-16','DEP-17'],extlb:['DEP-13','DYN-10'],lbsvc:['DEP-14','DEP-15','DEP-16'],cloudctrl:['DEP-16','DEP-17'],mlbctrl:['DEP-14','DEP-15'],mlbspeaker:['DEP-14','DEP-15'],mlbspeaker2:['DEP-14','DEP-15'],api:['DYN-03','DEP-09'],etcd:['AUX-11','DYN-16','DYN-20'],cm:['DYN-04','DYN-14','DYN-15'],sched:['DYN-05','AUX-12'],kl:['DYN-06','DYN-07','DYN-19'],ct:['DYN-06'],proxy:['DYN-09','AUX-04'],cni:['DYN-11','AUX-10'],dns:['DYN-08'],gwc:['DYN-10'],gwd:['DYN-10','C3-13'],csic:['DYN-12','AUX-07'],csin:['DYN-12','AUX-07'],metrics:['DYN-17','C3-15'],k8s:['DEP-09','C2-02','C2-03','C2-04','C2-05'],shop:['C2-06','DYN-10','DEP-09'],web:['DYN-10','DYN-09'],pg:['C2-05','DEP-11'], 'C3-03_dep':['DYN-13','AUX-03'],'C3-03_rs':['DYN-14','AUX-03'],'C3-05_filter':['AUX-12','DYN-05']};
+const relViews={nodeport:['DEP-13','DYN-10'],edgefw:['DEP-12','DEP-13','DEP-14','DEP-15'],extdns:['DEP-13','DEP-14','DEP-15','DEP-16','DEP-17'],extlb:['DEP-13','DYN-10'],lbsvc:['DEP-14','DEP-15','DEP-16'],cloudctrl:['DEP-16','DEP-17'],mlbctrl:['DEP-14','DEP-15'],mlbspeaker:['DEP-14','DEP-15'],mlbspeaker2:['DEP-14','DEP-15'],api:['DYN-03','DEP-09'],etcd:['AUX-11','DYN-16','DYN-20'],cm:['DYN-04','DYN-14','DYN-15'],sched:['DYN-05','AUX-12'],kl:['DYN-06','DYN-07','DYN-19'],ct:['DYN-06'],proxy:['DYN-09','AUX-04'],cni:['DYN-11','AUX-10'],dns:['DYN-08'],gwc:['DYN-10'],gwd:['DYN-10','C3-13'],csic:['DYN-12','AUX-07'],csin:['DYN-12','AUX-07'],metrics:['DYN-17','C3-15'],k8s:['DEP-09','C2-02','C2-03','C2-04','C2-05'],lab:['C2-06','DYN-10','DEP-09'],web:['DYN-10','DYN-09'],pg:['C2-05','DEP-11'], 'C3-03_dep':['DYN-13','AUX-03'],'C3-03_rs':['DYN-14','AUX-03'],'C3-05_filter':['AUX-12','DYN-05']};
 function setStatus(s){$('status').textContent=s;}
 function related(ids){return '<div class="related">'+[...new Set(ids.map(id=>M.archivedViews?.[id]||id))].filter(id=>V[id]&&id!==view.id).map(id=>`<button type="button" data-go="${id}">${id} · ${esc(V[id].title)}</button>`).join('')+'</div>'}
 function inline(s){return esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1 ↗</a>')}
@@ -37,9 +37,9 @@ function tabs(){return '<div class="section-tabs" role="tablist">'+[['overview',
 function matchingViews(k){return M.views.filter(v=>!M.archivedViews?.[v.id]&&v.nodes.includes(k)).map(v=>v.id)}
 // Explain the type and direction of a selected relationship; preserve the exact source label.
 const exactKo={
-'Manages workloads [HTTPS]':'운영자는 HTTPS로 API Server에 객체 생성·조회·변경을 요청합니다. 고객의 주문 경로와는 별개입니다.',
-'Browses / orders [HTTPS]':'고객은 쇼핑몰의 HTTPS 인터페이스를 통해 상품을 조회하고 주문합니다.',
-'Orchestrates workload lifecycle':'쿠버네티스는 쇼핑몰 실행 환경의 배치와 복제·복구를 관리합니다. 주문 업무 자체를 처리하지 않습니다.',
+'Manages workloads [HTTPS]':'운영자는 HTTPS로 API Server에 객체 생성·조회·변경을 요청합니다. 클라이언트의 요청 경로와는 별개입니다.',
+'Sends requests [HTTPS]':'클라이언트는 웹 앱의 HTTPS 인터페이스를 통해 리소스를 조회하고 변경합니다.',
+'Orchestrates workload lifecycle':'쿠버네티스는 웹 앱 실행 환경의 배치와 복제·복구를 관리합니다. 요청 업무 자체를 처리하지 않습니다.',
 'Pulls OCI images [HTTPS]':'노드 런타임이 Registry에서 필요한 OCI 이미지의 manifest와 레이어를 가져옵니다.',
 'Read / write [gRPC TLS]':'API Server의 저장 계층이 TLS로 보호된 etcd gRPC API를 사용해 클러스터 객체 상태를 읽거나 기록합니다.',
 'List/watch; update [HTTPS]':'Controller Manager는 API 객체를 관측하고 목표 상태와 차이가 있으면 관련 객체를 갱신합니다.',
@@ -73,11 +73,11 @@ const exactKo={
 'CreateVolume':'동적 공급자가 CSI Controller에 요구 용량과 접근 조건에 맞는 볼륨 생성을 요청합니다.',
 'Scrape CPU / memory metrics':'Metrics Server가 kubelet에서 최근 CPU와 메모리 자원 사용량을 수집합니다.',
 'Store recent samples':'수집한 최근 메트릭을 Metrics API 제공을 위해 메모리에 저장합니다.',
-'Resolve shop.example.test':'브라우저가 쇼핑몰 도메인 이름에 대응하는 IP 주소를 DNS에 질의합니다.',
+'Resolve lab.example.test':'브라우저가 웹 앱 도메인 이름에 대응하는 IP 주소를 DNS에 질의합니다.',
 'Return service VIP':'DNS가 외부 서비스 진입점의 가상 IP를 반환합니다. 다음 HTTPS 연결은 별도의 요청입니다.',
 'DNS query :53':'웹 Pod가 서비스 이름을 해석하기 위해 DNS 포트 53으로 질의를 보냅니다.',
 'Watch Service / EndpointSlice':'kube-proxy가 Service 및 EndpointSlice 변경을 API로 관측하여 전달 규칙 갱신에 사용합니다.',
-'Program iptables rules':'kube-proxy가 Service IP와 포트에 대응하는 커널 netfilter 규칙을 갱신합니다. 실제 고객 패킷은 보통 kube-proxy 프로세스를 거치지 않습니다.',
+'Program iptables rules':'kube-proxy가 Service IP와 포트에 대응하는 커널 netfilter 규칙을 갱신합니다. 실제 클라이언트 패킷은 보통 kube-proxy 프로세스를 거치지 않습니다.',
 'Inner IP packet':'Pod에서 생성한 원래 패킷이 호스트의 가상 네트워크 인터페이스로 전달됩니다.',
 'Route to remote Pod':'목적지 Pod가 다른 노드에 있으므로 호스트 라우팅이 원격 Pod 경로를 선택합니다.',
 'Update image v1 to v2':'Deployment Pod 템플릿의 이미지 버전을 변경합니다. Controller가 새 ReplicaSet과 기존 ReplicaSet의 복제 수를 조정합니다.',
@@ -93,7 +93,7 @@ else if(d.type==='deploy'){let [i,j]=d.key.split(':').map(Number), [name,items,k
 else {head='<span class="pill">배치 경로</span><h2>인프라 연결</h2><p>'+esc(v.extra||v.summary)+'</p><p class="source-note">배치도의 경로는 예시이며, 실제 방화벽 및 네트워크 정책에 따라 달라집니다.</p>';}
 $('detail-content').innerHTML=head+sourceContext(v,d)+body+(rel.filter(Boolean).length?'<h3>관련 다이어그램</h3>'+related(rel):'')+'<h3>해설서 · '+v.id+'</h3>'+tabs()+explanation(v)+references(v);}
 function findEntity(p){let s=p.toLowerCase();const alias=[[/api server|apiserver/,'api'],[/etcd/,'etcd'],[/scheduler/,'sched'],[/kubelet/,'kl'],[/containerd/,'ct'],[/core.?dns/,'dns'],[/kube-proxy/,'proxy'],[/deployment ctrl/,'C3-03_dep'],[/replicaset ctrl/,'C3-03_rs'],[/endpointslice ctrl/,'C3-03_end'],[/node lifecycle/,'C3-03_node'],[/hpa ctrl/,'C3-15_calc'],[/metrics server/,'metrics'],[/gateway proxy/,'gwd'],[/csi controller/,'csic'],[/csi node/,'csin'],[/cni/,'cni'],[/registry/,'reg'],[/provisioner/,'prov'],[/attacher/,'attach'],[/browser/,'browser'],[/postgresql/,'pg'],[/kubectl/,'kubectl'],[/operator/,'ops'],[/service lb/,'extlb'],[/api lb/,'apilb'],[/upstream dns/,'updns'],[/nginx/,'web']];return Object.keys(E).find(k=>E[k].name.toLowerCase()===s)||alias.find(([r])=>r.test(s))?.[1];}
-function findEntities(s){let found=s.split(/\s*[·/]\s*/).map(findEntity).filter(Boolean);for(const [r,k] of [[/Java API|shop: API/i,'app'],[/Web/i,'web'],[/Controller Manager/i,'cm'],[/Calico/i,'felix'],[/DB Pod|PostgreSQL/i,'pg'],[/CoreDNS/i,'dns']])if(r.test(s))found.push(k);return [...new Set(found)]}
+function findEntities(s){let found=s.split(/\s*[·/]\s*/).map(findEntity).filter(Boolean);for(const [r,k] of [[/Java API|lab: API/i,'app'],[/Web/i,'web'],[/Controller Manager/i,'cm'],[/Calico/i,'felix'],[/DB Pod|PostgreSQL/i,'pg'],[/CoreDNS/i,'dns']])if(r.test(s))found.push(k);return [...new Set(found)]}
 let ckaOrder=[],ckaEnv={},ckaFilter='all';
 function renderNav(){
  const done=new Set(readStore('cka-completed',[])),nav=$('nav');
@@ -111,17 +111,22 @@ function renderNav(){
   const offset=nav.scrollTop;
   nav.innerHTML=[...groups].map(([name,items],n)=>{
    const open=practice||items.includes(current)||(!chapters.includes(current)&&n===0);
-   const intro='ABS-0'+(n?n+2:0);
-   const start=practice?'':'<button class="course-intro" data-go="'+intro+'">도입 · '+esc(V[intro].title)+'</button>';
+
+   const start='';
    const count=items.filter(id=>practice?done.has(id):isRead(id)).length;
    return '<details '+(open?'open':'')+'><summary>'+esc(name)+' · '+count+'/'+items.length+'</summary>'+start+items.map((id,i)=>{
     const active=current===id;
     const env=practice?'<span class="cka-env">'+esc(ckaEnv[id])+'</span>':'';
     const tick=practice?done.has(id)?'<span class="cka-done">실습✓</span>':'':isRead(id)?'<span class="done">✓</span>':'';
-    return '<button class="navitem '+(active?'active':'')+'" data-go="'+id+'" '+(active?'aria-current="page"':'')+'><span class="id">'+String(i+1).padStart(2,'0')+'</span><span>'+esc(chapterTitle(id))+'</span>'+env+tick+'</button>';
+    return '<button class="navitem '+(active?'active':'')+'" data-go="'+id+'" '+(active?'aria-current="page"':'')+'><span class="id">'+String(practice?i+1:chapters.indexOf(id)+1).padStart(2,'0')+'</span><span>'+esc(chapterTitle(id))+'</span>'+env+tick+'</button>';
    }).join('')+'</details>';
   }).join('');
   nav.scrollTop=offset;
+  const active=nav.querySelector('[aria-current="page"]');
+  if(active){
+   const rect=active.getBoundingClientRect(),bounds=nav.getBoundingClientRect();
+   if(rect.top<bounds.top||rect.bottom>bounds.bottom)nav.scrollTop+=rect.top-bounds.top-(bounds.height-rect.height)/2;
+  }
  }
  $('progress').textContent=practice?'실습 '+done.size+'/'+ckaOrder.length:chapters.filter(isRead).length+'/'+chapters.length;
  $('readmark').textContent=isRead(view.id)?'✓ 학습 완료됨':'✓ 학습 완료';
@@ -170,7 +175,7 @@ let alive=[true,true,true];function fault(){modal('Control Plane 장애 실습',
 function renderFault(){let n=alive.filter(Boolean).length;$('fault-inner').innerHTML='<div class="fault-nodes">'+alive.map((a,i)=>`<button class="${a?'up':'down'}" data-fault="${i}"><strong>CP-0${i+1}</strong><br>${a?'정상':'장애'}</button>`).join('')+'</div><div class="fault-result"><b>정상 멤버 '+n+'/3 · 과반수 '+(n>=2?'유지':'상실')+'</b><p>'+(n>=2?'새 로그 커밋 및 제어 기능을 유지할 수 있습니다.':'새 상태 변경 및 신규 스케줄링이 제한됩니다. 기존 워크로드는 다른 의존성이 정상일 경우 유지될 수 있습니다.')+'</p></div><button data-reset-fault>초기화</button> <button data-go="DYN-16">Control Plane 장애 시퀀스</button> <button data-go="AUX-11">Raft 과반수</button>'}
 document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;let d=b.dataset;if(d.go){$('modal').close();go(d.go)}else if(d.drill){go(d.drill,{drill:true})}else if(d.tab){tab=d.tab;renderDetail()}else if(d.edgeSelect!==undefined)select({type:'edge',key:d.edgeSelect});else if(d.deploySelect!==undefined)select({type:'deploy',key:d.deploySelect});else if(d.find){let [id,k]=d.find.split('|');$('modal').close();if(id===view.id)select({type:'node',key:k});else{go(id,{selected:{type:'node',key:k}});shell.classList.remove('hide-detail','maximized');syncPanelAria();}}else if(d.fault!==undefined){alive[+d.fault]=!alive[+d.fault];renderFault()}else if('resetFault'in d){alive=[true,true,true];renderFault()}});
 $('menu').onclick=()=>{shell.classList.remove('maximized');shell.classList.toggle('hide-side');if(innerWidth<=720)shell.classList.add('hide-detail');syncPanelAria()};$('detail-toggle').onclick=()=>{shell.classList.remove('maximized');shell.classList.toggle('hide-detail');if(innerWidth<=720)shell.classList.add('hide-side');syncPanelAria()};$('close-detail').onclick=()=>{shell.classList.add('hide-detail');syncPanelAria();$('detail-toggle')?.focus()};$('mobile-scrim')?.addEventListener('click',()=>{shell.classList.add('hide-side');syncPanelAria();$('menu')?.focus()});$('maximize').onclick=()=>{shell.classList.toggle('maximized');if(innerWidth<=720){shell.classList.add('hide-side','hide-detail')}syncPanelAria()};$('fit').onclick=fit;$('zoomin').onclick=()=>zoom(1.3);$('zoomout').onclick=()=>zoom(1/1.3);$('parent').onclick=parent;$('back').onclick=()=>back(-1);$('forward').onclick=()=>back(1);$('by-type').onclick=()=>{mode='type';$('by-type').classList.add('active');$('by-part').classList.remove('active');$('by-type').setAttribute('aria-pressed','true');$('by-part').setAttribute('aria-pressed','false');renderNav()};$('by-part').onclick=()=>{mode='part';$('by-part').classList.add('active');$('by-type').classList.remove('active');$('by-part').setAttribute('aria-pressed','true');$('by-type').setAttribute('aria-pressed','false');renderNav()};$('readmark').onclick=()=>{setRead(view.id,!isRead(view.id));renderNav()};$('star').onclick=()=>{marks.has(view.id)?marks.delete(view.id):marks.add(view.id);save('marks',[...marks]);renderNav()};$('bookmarks').onclick=()=>modal('북마크',[...marks].map(id=>`<button type="button" class="result" data-go="${id}">${id} · ${esc(V[id]?.title)}</button>`).join('')||'<p>다이어그램 제목 옆 별을 선택해 저장하세요.</p>');$('search-open').onclick=search;$('modal-close').onclick=()=>$('modal').close();$('theme').onclick=()=>{dark=!dark;document.body.classList.toggle('dark',dark);$('theme').setAttribute('aria-pressed',String(dark));save('dark',dark)};$('help').onclick=()=>modal('아키텍처 지도 사용법','<p><b>탐색</b> — 휠 또는 핀치로 확대하고 드래그로 이동합니다. + 표시가 있는 항목 위에서 연속 확대하거나 더블클릭하면 내부 구조로 이동합니다. 상위 버튼이나 충분히 축소하면 상위 계층으로 돌아갑니다.</p><p><b>해설</b> — 항목·관계선·동작 단계 클릭, Tab과 Enter로도 선택할 수 있습니다. Shift+Enter는 내부 구조로 이동합니다.</p><p><b>동작</b> — Dynamic 도식에서 단계 재생, 정지, 슬라이더를 사용하세요. 이는 실제 클러스터를 변경하지 않는 교육용 시뮬레이션입니다.</p><p>해설의 원문은 기존 171페이지 해설서이며, 영문 도식의 표현은 원본과 동일합니다. 개별 연결 설명은 원본 관계와 관련 해설을 조합합니다.</p>');$('rewind').onclick=()=>{stop();setStep(0)};$('prevstep').onclick=()=>{stop();setStep(step-1)};$('nextstep').onclick=()=>{stop();setStep(step+1)};$('play').onclick=play;$('scrub').oninput=()=>{stop();setStep(+$('scrub').value)};$('speed').onchange=()=>{if(playing){stop();play()}};
-document.addEventListener('keydown',e=>{if($('modal').open||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(e.key==='/'){e.preventDefault();search()}else if(e.key==='Escape'){if(innerWidth<=720&&!shell.classList.contains('hide-side')){shell.classList.add('hide-side');syncPanelAria();$('menu')?.focus()}else if(innerWidth<=720&&!shell.classList.contains('hide-detail')&&!selected){shell.classList.add('hide-detail');syncPanelAria();$('detail-toggle')?.focus()}else select(null,false)}else if(e.key==='+'||e.key==='=')zoom(1.2);else if(e.key==='-')zoom(1/1.2);else if(e.key==='0')fit()});
+document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(e.key==='/'){e.preventDefault();search()}else if(e.key==='Escape'){if(innerWidth<=720&&!shell.classList.contains('hide-side')){shell.classList.add('hide-side');syncPanelAria();$('menu')?.focus()}else if(innerWidth<=720&&!shell.classList.contains('hide-detail')&&!selected){shell.classList.add('hide-detail');syncPanelAria();$('detail-toggle')?.focus()}else select(null,false)}else if(e.key==='+'||e.key==='=')zoom(1.2);else if(e.key==='-')zoom(1/1.2);else if(e.key==='0')fit()});
 function resizeViewport(){
  let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
  if(window.AtlasC4?.active||view.compactSvg){

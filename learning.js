@@ -6,7 +6,7 @@ const B={diagram:renderDiagram,detail:renderDetail,header:renderHeader,go,record
 let display=readStore('v2-display',innerWidth<=720?'reader':'map');
 if(!['map','reader','original'].includes(display))display='map';
 let lesson=Math.min(9,Math.max(0,Number(readStore('lesson-index',0))||0)), answers=readStore('lesson-answers',{}), guided=false, labStep=0, labType='deploy', labFault='sched', drillStack=[], chosenInstance=null;
-const groupNames={'Control Plane':'제어 계층','Node runtime':'노드 실행 환경','Add-ons':'시스템 및 확장 프로그램','Network control':'네트워크 제어','Shopping mall':'쇼핑몰 서비스','Optional add-ons':'선택 확장 프로그램'};
+const groupNames={'Control Plane':'제어 계층','Node runtime':'노드 실행 환경','Add-ons':'시스템 및 확장 프로그램','Network control':'네트워크 제어','Web application':'웹 서비스','Optional add-ons':'선택 확장 프로그램'};
 const titleFor=id=>V[id]?.title||id;
 const eName=k=>E[k]?.name||k;
 const relationType=(s,t,label)=>{
@@ -60,7 +60,7 @@ const controls=document.createElement('div');controls.className='l2-controls';co
 document.querySelector('.layerbar').after(controls);
 const coursebar=document.createElement('div');coursebar.id='l2-coursebar';coursebar.hidden=true;document.querySelector('.view-head').before(coursebar);
 $('sidebar').querySelector('.quick').insertAdjacentHTML('beforebegin','<button id="l2-start" class="primary">기초부터 학습하기</button>');
-$('sidebar').querySelector('.quick').insertAdjacentHTML('beforeend','<button data-l2-lab="deploy">배포 통합 실습</button><button data-l2-lab="network">주문·통신 실습</button><button data-l2-lab="fault">구성 요소 장애</button>');
+$('sidebar').querySelector('.quick').insertAdjacentHTML('beforeend','<button data-l2-lab="deploy">배포 통합 실습</button><button data-l2-lab="network">요청·통신 실습</button><button data-l2-lab="fault">구성 요소 장애</button>');
 function syncDisplay(){
  for(const b of document.querySelectorAll('[data-l2-display]'))b.setAttribute('aria-pressed',String(b.dataset.l2Display===display));
  canvas.hidden=display==='reader';reader.hidden=display!=='reader';$('l2-relations').hidden=view.typ==='deployment'; 
@@ -146,26 +146,26 @@ const deploySteps=[
  ['Ready 및 연결 대상','이 예시에서는 모두 준비 검사에 성공하고 EndpointSlice에 반영됩니다.','3','3','3','3','DYN-07']
 ];
 const netSteps=[
- ['이름 조회','고객 측 DNS 리졸버에서 도메인 주소를 조회합니다.','shop.example.test','DNS → 192.0.2.20','DYN-08'],
+ ['이름 조회','클라이언트 측 DNS 리졸버에서 도메인 주소를 조회합니다.','lab.example.test','DNS → 192.0.2.20','DYN-08'],
  ['외부 HTTPS','브라우저가 서비스 진입 주소로 TCP/TLS 연결을 시작합니다.','브라우저','192.0.2.20:443','DYN-10'],
  ['Gateway / Nginx','설정된 프록시가 TLS를 처리하고 HTTP 요청을 Web 경로로 전달합니다.','Gateway proxy','Web backend','DYN-10'],
  ['API Service 접속','Nginx가 API Service의 논리 VIP에 새 TCP 연결을 요청합니다.','10.244.1.10','10.96.0.100:8080','DYN-09'],
  ['커널 DNAT','iptables 예시에서 커널이 백엔드를 선택하고 목적지 IP를 변경합니다.','10.244.1.10','10.244.2.10:8080','DYN-09'],
  ['노드 간 전달','원격 Pod라면 Calico VXLAN 예시에서 외부 UDP 터널을 통해 내부 패킷을 전달합니다.','Node A → Node B','UDP 4789 · 내부 Pod IP 보존','DYN-11'],
- ['주문 저장','Java API가 PostgreSQL로 별도의 SQL 연결을 사용해 트랜잭션을 수행합니다.','Java API','PostgreSQL :5432','C2-06'],
- ['응답','주문 성공 예시에서 HTTP 201을 반환합니다. TCP 응답은 필요한 역변환을 거칩니다.','API / 프록시','브라우저','DYN-10']
+ ['데이터 저장','Java API가 PostgreSQL로 별도의 SQL 연결을 사용해 트랜잭션을 수행합니다.','Java API','PostgreSQL :5432','C2-06'],
+ ['응답','요청 성공 예시에서 HTTP 201을 반환합니다. TCP 응답은 필요한 역변환을 거칩니다.','API / 프록시','브라우저','DYN-10']
 ];
 const faultData={
  api:['API Server','새 상태 조회·변경 제한','기존 앱과 설치된 전달 규칙은 유지될 수 있음','다른 정상 API Server와 etcd의 가용성 확인','C3-01'],
  etcd:['etcd 과반수 상실','새 로그 커밋 제한','기존 앱은 다른 의존성이 정상이라면 유지 가능','멤버 간 통신·디스크·리더·과반수 확인','AUX-11'],
- sched:['Scheduler','신규 미배정 Pod의 배정 지연','이미 배정된 컨테이너와 고객 트래픽 유지 가능','Pod 이벤트와 Scheduler 리더·로그 확인','DYN-05'],
+ sched:['Scheduler','신규 미배정 Pod의 배정 지연','이미 배정된 컨테이너와 클라이언트 트래픽 유지 가능','Pod 이벤트와 Scheduler 리더·로그 확인','DYN-05'],
  cm:['Controller Manager','복제 수 조정·대체 객체 생성 지연','이미 실행된 Pod 유지 가능','Controller 리더 및 API 객체 상태 확인','DYN-14'],
  kl:['kubelet','해당 노드의 새 실행 관리·상태 보고 제한','이미 실행 중인 컨테이너는 일시 유지 가능','Lease, Node 상태, 런타임 및 kubelet 로그 확인','DYN-15'],
  dns:['CoreDNS','새 클러스터 이름 조회 실패 가능','기존 연결 및 캐시된 주소 접근 유지 가능','DNS Pod, Service와 EndpointSlice 상태 확인','DYN-08'],
  proxy:['kube-proxy','Service 전달 규칙 갱신 지연','기존 규칙은 남을 수 있음','커널 규칙과 EndpointSlice 변경 비교','DYN-09'],
  cni:['CNI / 네트워크','새 Pod 네트워크 설정 또는 통신 실패 가능','기존 연결의 영향은 고장 범위에 따라 다름','CNI 오류, Node 경로, 정책 확인','DYN-11'],
  csin:['CSI Node','새 볼륨 준비·게시 실패 가능','기존 마운트는 저장소 장애 여부에 따라 유지 가능','PVC, VolumeAttachment, CSI 로그 확인','DYN-12'],
- pg:['PostgreSQL','상품·주문 DB 작업 실패 가능','DB가 필요 없는 정적 웹 페이지는 유지 가능','DB 연결, 저장소와 트랜잭션 상태 확인','DEP-11']
+ pg:['PostgreSQL','리소스·DB 작업 실패 가능','DB가 필요 없는 정적 웹 페이지는 유지 가능','DB 연결, 저장소와 트랜잭션 상태 확인','DEP-11']
 };
 function lab(kind,reset=true){
  if(reset)labStep=0;labType=kind;
@@ -175,7 +175,7 @@ function lab(kind,reset=true){
  }
  let steps=kind==='deploy'?deploySteps:netSteps,i=Math.max(0,Math.min(steps.length-1,labStep)),s=steps[i];
  let state=kind==='deploy'?'<div class="l2-state">'+[['목표 복제 수',s[2]],['Pod 객체',s[3]],['배정',s[4]],['Ready',s[5]]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')+'</div><div class="l2-card-grid">'+[0,1,2].map(n=>'<div class="l2-concept"><b>WK-0'+(n+2)+'</b><p>'+(i<3?'아직 미배정':i===3?'API Pod · 배정됨':i===4?'API Pod · 실행 중':'API Pod · Ready')+'</p></div>').join('')+'</div>':'<div class="l2-packet"><div><small>출발</small><b>'+esc(s[2])+'</b></div><span aria-hidden="true">→</span><div><small>목적지 / 관측값</small><b>'+esc(s[3])+'</b></div></div>';
- modal(kind==='deploy'?'배포 전체 과정':'고객 요청과 패킷 경로','<p class="source-note">대표적인 성공 인과관계를 단계별로 단순화한 예시입니다. 실제 작업은 비동기적이며 주소·배치·구현에 따라 다릅니다.</p><div class="l2-progress"><span style="width:'+((i+1)/steps.length*100)+'%"></span></div><h2>'+(i+1)+' / '+steps.length+' · '+esc(s[0])+'</h2><p>'+esc(s[1])+'</p>'+state+'<div class="l2-lesson-actions"><button data-l2-lab-step="'+(i-1)+'" '+(i===0?'disabled':'')+'>이전</button><button data-l2-lab-step="'+(i+1)+'" '+(i===steps.length-1?'disabled':'')+'>다음 단계</button><button data-go="'+s.at(-1)+'">관련 원본 도식</button></div><div class="l2-steps">'+steps.map((a,j)=>'<button aria-current="'+(j===i?'step':'false')+'" data-l2-lab-step="'+j+'">'+(j+1)+'. '+esc(a[0])+'</button>').join('')+'</div>');
+ modal(kind==='deploy'?'배포 전체 과정':'클라이언트 요청과 패킷 경로','<p class="source-note">대표적인 성공 인과관계를 단계별로 단순화한 예시입니다. 실제 작업은 비동기적이며 주소·배치·구현에 따라 다릅니다.</p><div class="l2-progress"><span style="width:'+((i+1)/steps.length*100)+'%"></span></div><h2>'+(i+1)+' / '+steps.length+' · '+esc(s[0])+'</h2><p>'+esc(s[1])+'</p>'+state+'<div class="l2-lesson-actions"><button data-l2-lab-step="'+(i-1)+'" '+(i===0?'disabled':'')+'>이전</button><button data-l2-lab-step="'+(i+1)+'" '+(i===steps.length-1?'disabled':'')+'>다음 단계</button><button data-go="'+s.at(-1)+'">관련 원본 도식</button></div><div class="l2-steps">'+steps.map((a,j)=>'<button aria-current="'+(j===i?'step':'false')+'" data-l2-lab-step="'+j+'">'+(j+1)+'. '+esc(a[0])+'</button>').join('')+'</div>');
 }
 results=function(q){
  let s=q.toLowerCase().trim();if(!s){$('results').innerHTML='<h3>추천 시작점</h3>'+['DEP-01','C1-01','C2-01','AUX-03','DEP-09'].map(id=>'<button class="result" data-go="'+id+'">'+id+' · '+esc(V[id].title)+'</button>').join('');return;}

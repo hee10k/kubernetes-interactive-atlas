@@ -2,19 +2,21 @@
 
 [학습 지도 열기](https://hee10k.github.io/kubernetes-interactive-atlas/) · [통합 명세와 68개 학습 질문](docs/kubernetes-atlas-integrated-spec.md)
 
-쇼핑몰을 예로 들어 서버 한 대에서 클러스터 운영과 장애 진단까지 배우는 **8부 57개 본문**입니다. 처음에는 시스템 컨텍스트가 열립니다. ‘본문 시작’을 누르면 [서버 직접 실행](https://hee10k.github.io/kubernetes-interactive-atlas/#DEP-01)과 [컨테이너 실행](https://hee10k.github.io/kubernetes-interactive-atlas/#DEP-02)을 한 화면에서 비교합니다. 두 주소는 같은 진도를 사용하며 북마크에는 실행 방식이 유지됩니다.
+공식 Kubernetes 개념을 따라가는 **8부 57개 본문**입니다. 개발자·운영자·최종 사용자와 Kubernetes의 관계를 살펴본 뒤 이미지와 실행 환경, API와 워크로드, 배치, 네트워크, 스토리지, 보안, 운영, 장애 진단으로 이어집니다. #SYS는 첫 장 #C1-01로 연결됩니다. DEP-01과 DEP-02는 한 장에서 실행 방식을 비교하며 진도를 공유합니다.
 
 ## 학습 순서와 구조 탐색
 
-- [8부 통합 개편안](docs/2026-12-13-atlas-integrated-release.md)과 [장별 학습 데이터](content/chapters.json)에 57장의 질문과 180개 관찰 조건을 정리했습니다. 본문에서 구조 보기 또는 해당 장의 실험을 선택하세요. DEP-03에서는 서버 한 대와 비교한 뒤 원래 위치로 돌아올 수 있습니다.
-
+- [학습 순서와 장별 공식 자료](content/course.json), [장별 구조와 실험](content/chapters.json), [심화 자료 연결](content/structures.json)에 57장의 질문과 182개 관찰 조건을 정리했습니다. 구조 보기에서 실행 단위와 내부 기능을 선택하면 동작 실험으로 이어집니다.
+- 상단 화살표로 각 장의 L1 시스템 맥락 → L2 실행 구조 → L3 내부 구성 → L4 동작 원리를 따라갑니다. L4 다음에는 다음 장의 L1이 열립니다. 목차에서 직접 열면 해당 도식의 위치로 이동합니다. 배치도와 객체 개념도는 별도 참고 그림입니다.
+- [선언적 제어와 조정 루프](https://hee10k.github.io/kubernetes-interactive-atlas/#C2-01)는 L2에서 시작합니다. L3에서 컨트롤러 관리자의 내부를 펼치고 L4에서 복제본 조정 과정을 살펴보세요.
 - 학습 목차의 이전 장·다음 장과 대괄호 키는 본문 순서를 따릅니다. 도입 질문 10개는 별도 진도 없이 볼 수 있습니다. 주제별 탭은 16개 바로가기입니다.
-- L1~L3는 C4 구조를 따릅니다. L2 컨테이너는 독립 실행 프로그램이나 데이터 저장소를 뜻합니다. L4는 동작을 추적하는 Atlas 확장입니다.
-- 예를 들어 [노드 배정](https://hee10k.github.io/kubernetes-interactive-atlas/#DYN-05)에서 L1은 플랫폼과 외부 관계, L2는 제어 평면 프로그램, L3는 스케줄러 내부, L4는 배정 시퀀스입니다. [내부 DNS](https://hee10k.github.io/kubernetes-interactive-atlas/#DYN-08)의 L3는 CoreDNS 내부입니다.
+- L1~L3는 C4 구조를 따릅니다. L2 컨테이너는 독립 실행 프로그램이나 데이터 저장소를 뜻합니다. L4는 동작을 추적하는 Atlas 확장입니다. 조건 재생으로 판단과 결과를 비교합니다. 모션을 끄면 자동 재생을 멈추고 각 조건을 직접 선택할 수 있습니다.
+- 예를 들어 [노드 배정](https://hee10k.github.io/kubernetes-interactive-atlas/#DYN-05)에서 L1은 플랫폼과 외부 관계, L2는 제어 평면 프로그램, L3는 스케줄러 내부, L4는 CPU 요청량에 따른 후보 판정입니다. [내부 DNS](https://hee10k.github.io/kubernetes-interactive-atlas/#DYN-08)의 L3는 CoreDNS 내부입니다.
 - 구조를 탐색할 때 본문 위치는 유지됩니다. Alt+↑는 상위, /는 검색, 0은 화면 맞춤입니다. 모바일의 좁은 캔버스는 시퀀스의 현재 교환을 확대해 보여 줍니다.
-- 실습 탭에 CKA 과제 28개와 1노드 필터가 있습니다. 진도와 북마크는 현재 브라우저에 저장됩니다. 실습 모의 출력과 그림은 실제 클러스터에 연결되지 않습니다.
+- 상단 **CKA 훈련실**에서 [27개 수행 기준](content/skills.json), 기존 28개 기본 실습과 [안내 12개·독립 진단 30개](content/tasks.json), [기초 지식 16개](content/basics.json)를 엽니다. 기본 실습 필터와 완료 기록은 유지됩니다. 모의 결과와 실제 자가 확인은 구분됩니다.
 - [경로 대응표](content/paths.json)에서 주제별 기본 컨테이너·컴포넌트·동작을 관리합니다. 원본 도식 및 보관 주소와 과거 learn-* 링크는 계속 열 수 있습니다.
-- 실습용 shop-api:80은 응답 확인을 위해 nginx를 사용합니다. 개념도의 쇼핑몰과 예시 주소는 다를 수 있습니다. 실제 명령은 별도 연습 환경에서 대상 컨텍스트, 네임스페이스, 필요한 플러그인과 권한을 확인한 뒤 사용하세요. 브라우저 모의 출력은 실제 실습 성공을 보증하지 않습니다.
+- [모의시험 3회](content/exams.json)는 각 120분입니다. 마감 시각은 브라우저에 저장되며 닫은 뒤에도 경과합니다. 다시 열면 진행 중인 회차로 돌아갑니다. 시간 만료 또는 제출 시 체크한 조건으로 점수를 계산합니다. 내부 준비도 기준은 공식 합격 기준과 별개입니다.
+- 미리 준비한 학습용 터미널과 독립된 클러스터에서만 실습하세요. 설치·복구·장애 과제에는 별도 VM과 초기 상태 구성이 필요합니다. 오프라인 HTML은 명령 실행, 환경 생성, 실제 결과 검증을 수행하지 않습니다. [공식 시험 범위](https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/)와 [시험 환경](https://docs.linuxfoundation.org/tc-docs/certification/faq-cka-ckad-cks)은 응시 전에 다시 확인하세요.
 
 ## 실행과 검증
 
@@ -34,6 +36,8 @@ python scripts/build_learning.py
 git diff --exit-code -- index.html
 python tests/test_abstractions.py
 python tests/test_chapter_scenes.py
+python tests/test_course_flow.py
+python tests/test_training.py
 python tests/test_learning_atlas.py
 python scripts/build_learning.py --experimental
 python tests/test_experimental_atlas.py
@@ -115,7 +119,7 @@ test-results.txt     검증 결과
 - 10개 입문 학습 과정과 개념 확인 문제, 진행 상태 저장.
 - 학습 지도(한글 역할과 그룹), 읽기 목록(모바일 기본), 원본 도식의 세 가지 표현 방식.
 - 275개 정적 관계 및 156개 동작 단계의 ID별 한글 해설. 원본 71개 뷰와 196개 고유 요소를 그대로 유지.
-- 배포 상태 변화, 주문·통신 경로, 구성 요소 장애 실습. 실제 클러스터 동작이 아닌 교육용 사례.
+- 배포 상태 변화, 요청·통신 경로, 구성 요소 장애 실습. 실제 클러스터 동작이 아닌 교육용 사례.
 - 검색 우선순위, 선택 딥링크, 탐색 기록·뷰포트 보존 개선.
 
 ### 개발
@@ -136,7 +140,7 @@ The default classic tab preserves v3 and all 71 original views. The experimental
 
 ## Reference deployment context
 
-Classic C1-01, C1-02, SL-01 and C2-06 now illustrate one on-premises reference deployment: external DNS, edge firewall, service/API LBs, Kubernetes-hosted Gateway and shop workloads, internal PostgreSQL, and optionally external persistent-volume storage. External DB remains an alternative in DEP-11. C1 views combine context with explicit deployment location; diagram IDs are retained, but relation indices in the four redrawn views follow the new graph. The experimental rendering engine is unchanged; it consumes shared updated content. DYN-10 explicitly omits the external firewall to retain the existing scenario structure.
+Classic C1-01, C1-02, SL-01 and C2-06 now illustrate one on-premises reference deployment: external DNS, edge firewall, service/API LBs, Kubernetes-hosted Gateway and application workloads, internal PostgreSQL, and optionally external persistent-volume storage. External DB remains an alternative in DEP-11. C1 views combine context with explicit deployment location; diagram IDs are retained, but relation indices in the four redrawn views follow the new graph. The experimental rendering engine is unchanged; it consumes shared updated content. DYN-10 explicitly omits the external firewall to retain the existing scenario structure.
 
 ### Public build: classic only
 

@@ -55,7 +55,24 @@ def build(experimental=False):
                 not all(key.startswith(prefix) for key, prefix in zip(path, ('C2-', 'C3-', 'DYN-')))):
             raise ValueError(t['key'])
     chapters = model['chapters'] = load('content/chapters.json')
-    order = [k for k in model['order'] if not k.startswith('ABS-') and k != 'DEP-02']
+    for name in ('course','contexts','structures','skills','tasks','basics','exams'):
+        model[name] = load('content/'+name+'.json')
+    course = model['course']
+    order = list(course)
+    if len(order)!=57 or set(order)!={k for k in model['order'] if not k.startswith('ABS-') and k!='DEP-02'}:
+        raise ValueError('Invalid curriculum')
+    for view in model['views']:
+        key = view['id']
+        if key in course:
+            view.update(title=course[key]['title'],part=course[key]['part'])
+            model['atlas']['meta'][key]['question']=chapters[key]['question']
+        if key=='C1-01':
+            model['atlas']['meta'][key]['question']='누가 Kubernetes를 사용하고 어떤 외부 시스템과 연결할까요?'
+            view['summary']='개발자와 배포 도구가 원하는 앱의 상태를 전달하면 Kubernetes가 서버에 앱을 배치하고 실행 상태를 유지합니다. 운영자는 자원과 권한을 관리하고 최종 사용자는 배포된 앱에 접속합니다.'
+        if key=='DEP-02':
+            view['part']=course['DEP-01']['part']
+    from validate_training import check
+    check(model,labs)
     if list(chapters) != order:
         raise ValueError('Chapter scenes must match the course order')
     for key, item in chapters.items():
@@ -64,14 +81,15 @@ def build(experimental=False):
                 or item['inputDirection'] not in ('in','out')
                 or any(ref not in elements['records'] for ref in item.get('details', []))):
             raise ValueError((key, 'chapter relation'))
-        for name, count in [('actor',2),('system',2),('caller',2),('peer',2),('parts',3),('fields',3)]:
+        for name, count in [('actor',2),('system',2),('caller',2),('peer',2)]:
             if len(item[name]) != count or not all(item[name]):
                 raise ValueError((key, name))
         if (not all(item[name] for name in ('unit','question','answer','experiment'))
-                or len(item['states']) < 2 or any(len(row)!=4 or not all(row) for row in item['states'])):
+                or not all(item['parts']) or not item['parts'] or not item['fields']
+                or len(item['states']) < 2 or any(len(row)!=1+len(item['fields']) or not all(row) for row in item['states'])):
             raise ValueError(key)
-    styles = ['style.css','atlas-v3.css','atlas-learning.css','course.css','engine/style.css','chapters.css']
-    scripts = ['engine/atlas-c4.js','atlas-v3.js','server.js','atlas-topics.js','chapters.js','atlas-learning.js']
+    styles = ['style.css','atlas-v3.css','atlas-learning.css','course.css','engine/style.css','chapters.css','practice.css']
+    scripts = ['engine/atlas-c4.js','atlas-v3.js','server.js','atlas-topics.js','architecture.js','mechanisms.js','chapters.js','atlas-learning.js','practice.js']
     if experimental:
         styles.append('atlas-experimental.css')
         scripts.append('atlas-experimental.js')

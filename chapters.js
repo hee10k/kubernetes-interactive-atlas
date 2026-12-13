@@ -3,30 +3,86 @@ window.chapterScenes=(()=>{
  const panel=$('chapter-scene'), nav=$('zoom-ladder');
  const notesById=JSON.parse($('element-data').textContent).records;
  const scenes=['context','runtime','inside','experiment'];
- const labels=['시스템 맥락','실행 구조','내부 기능','동작 실험'];
+ const labels=['시스템 맥락 · System Context','실행 구조 · Container','내부 구성 · Component','동작 원리 · 시퀀스와 조건 비교'];
  const cases=new Map();
- let active='',index=0,home=null,chapter=null,owner='',timer=0;
+ let chosen='',active='',index=0,home=null,chapter=null,owner='',timer=0;
  const data=()=>M.chapters[chapterId(view.id)];
- const valid=(id,name)=>scenes.includes(name)||(id==='DEP-03'&&name==='compare');
+ const valid=(id,name)=>scenes.includes(name)||(['DEP-01','DEP-02','DEP-03','DEP-09'].includes(id)&&name==='compare');
  const button=(name,title,on=false)=>'<button type="button" data-open-scene="'+name+'"'+(on?' aria-current="step"':'')+'>'+esc(title)+'</button>';
  const unit=(role,name,note,major=false)=>'<div class="ch-unit '+(major?'ch-major':'')+'"><small>'+esc(role)+'</small><strong>'+esc(name)+'</strong><span>'+esc(note)+'</span></div>';
  const wire=(title,back=false)=>'<div class="ch-wire '+(back?'backward':'')+'"><span>'+esc(title)+'</span><i></i></div>';
  function cancel(){clearInterval(timer);timer=0}
  function close(){
   cancel();active='';index=0;home=null;chapter=null;owner='';
-  panel.hidden=true;panel.replaceChildren();document.body.classList.remove('chapter-open','chapter-home');
+  $('layer-notes').hidden=true;panel.hidden=true;panel.replaceChildren();document.body.classList.remove('chapter-open','chapter-home');
+ }
+ const stageLabels=['시스템 맥락','실행 구조','내부 구성','동작 원리'];
+ const reference={deployment:'배치도',concept:'개념도',sequence:'시퀀스'};
+ const keyOf=c=>c.primary==='sequence'?'experiment':c.primary;
+ const current=()=>chapterId(view.id)===study.anchor?(active||keyOf(chapter)):'';
+ const titleOf=(c,i)=>['Kubernetes · '+M.contexts[c.context].label,M.course[study.anchor].title,c.unit+' 내부',c.experiment][i];
+ function explain(c,n){
+  const note=$('layer-notes');
+  note.hidden=!active||n<0;
+  if(note.hidden)return;
+  const area=M.contexts[c.context];
+  const text=[
+   ['Kubernetes와 외부 환경',area.promise,'누가 무엇을 요청하나요?','개발자와 배포 도구는 원하는 앱의 상태를 전달합니다. 운영자는 자원과 정책을 관리합니다. 최종 사용자는 배포한 앱을 이용합니다.','외부 의존성','이미지 저장소와 인프라 제공자는 플랫폼이 이용하는 별도 시스템입니다. 표시된 기능은 이 장의 주제입니다.'],
+   [c.unit,c.goal,'확대 대상',c.unit+' · '+c.system[1],'읽는 법','선은 실행 프로그램 사이의 요청 또는 전달 관계입니다. 배치 위치나 실행 순서는 별도 그림에서 확인합니다.'],
+   [c.unit+' 내부',c.goal,'이 프로그램의 책임',c.responsibilities.join(' '),'읽는 법','기능별 책임을 묶어 표현한 설명용 모델입니다. 내부 기능을 선택하면 관련 조건을 비교할 수 있습니다.'],
+   [c.experiment,c.question,'판단 근거',c.answer,'실제 환경에서 확인',M.course[study.anchor].proof]
+  ][n];
+  note.innerHTML='<small>L'+(n+1)+' · '+labels[n]+'</small><h2>'+esc(text[0])+'</h2><p>'+esc(text[1])+'</p><b>'+esc(text[2])+'</b><p>'+esc(text[3])+'</p><b>'+esc(text[4])+'</b><p>'+esc(text[5])+'</p>';
+  note.scrollTop=0;
+ }
+ function toolbar(){
+  const id=study.anchor,c=M.chapters[id],pos=chapters.indexOf(id);
+  const here=chapterId(view.id)===id,stage=scenes.indexOf(current());
+  const ref=reference[c.primary];
+  explain(c,stage);
+  nav.hidden=false;
+  nav.setAttribute('aria-label','장별 C4 탐색');
+  nav.innerHTML='<div class="stage-track">'+scenes.map((key,i)=>{
+   const label='L'+(i+1)+' '+stageLabels[i],title=label+' · '+titleOf(c,i);
+   return '<button data-open-scene="'+key+'" title="'+esc(title)+'" aria-label="'+esc(title)+'" '+(i===stage?'aria-current="step"':'')+'><b>L'+(i+1)+'</b> '+stageLabels[i]+'</button>';
+  }).join('')+'</div>';
+  const neighbor=dir=>{
+   const i=stage<0?(dir<0?-1:0):stage+dir;
+   const other=i<0||i>=4;
+   const k=other?chapters[pos+dir]:id;
+   const label=other?(dir===1?'다음 장 L1':'이전 장 L4'):'L'+(i+1)+' '+stageLabels[i];
+   const target=other?M.course[k]?.title:titleOf(c,i);
+   return '<button data-walk="'+dir+'" '+(!k?'disabled':'')+' title="'+esc(target||(dir<0?'첫 장':'마지막 장'))+'">'+(dir<0?'← ':'')+(!k?(dir<0?'시작':'마지막 장'):label)+(dir>0&&k?' →':'')+'</button>';
+  };
+  nav.insertAdjacentHTML('beforeend','<div class="walk">'+neighbor(-1)+'<span>'+(stage<0?'자료':'L'+(stage+1))+'</span>'+neighbor(1)+'</div>');
+  const refButton=ref?button('',ref,!active):'';
+  const sequence=c.primary==='sequence'?'<button data-lab-view aria-pressed="'+(active==='experiment')+'">조건 실험</button>':'';
+  $('lesson-tools').innerHTML=here?refButton+sequence+(view.id==='DEP-03'?button('compare','배치 비교',active==='compare'):'')+mechanisms.actions(id):'<button data-go="'+id+'">장으로 복귀</button>';
+  if(here){
+   $('scope').textContent=M.course[id].part+'　·　'+(pos+1)+' / '+chapters.length;
+   $('crumb').textContent=stage<0?(active==='compare'?'배치 비교':ref)+' · '+chapterTitle(id):'L'+(stage+1)+' '+stageLabels[stage]+' · '+titleOf(c,stage);
+   $('subtitle').hidden=false;$('subtitle').textContent=stage===0?M.contexts[c.context].promise:c.question;
+   $('parent').disabled=stage===0;
+   $('parent').title=stage>0?'L'+stage+' '+stageLabels[stage-1]:'시스템 맥락';
+  }
+ }
+ function walk(dir){
+  const n=scenes.indexOf(current());
+  const i=n<0?(dir<0?-1:0):n+dir;
+  if(i<0||i>=4){
+   const target=chapters[chapters.indexOf(study.anchor)+dir];
+   if(target){go(target);move(dir<0?'experiment':'context',true)}
+  }else move(scenes[i]);
+  nav.querySelector('[data-walk="'+dir+'"]:not(:disabled)')?.focus({preventScroll:true});
  }
  function mount(path=''){
-  if(owner!==view.id)close();
+  if(owner!==view.id){close();mechanisms.reset(view.id);chosen=''}
   chapter=data();owner=view.id;
-  if(!chapter||study.anchor!==chapterId(view.id)){close();return false}
-  document.body.classList.add('chapter-home');
+  const here=!!chapter&&study.anchor===chapterId(view.id);
+  document.body.classList.toggle('chapter-home',here);
   $('layers').hidden=true;
-  nav.hidden=false;
-  nav.setAttribute('aria-label','이 장에서 살펴보기');
-  nav.innerHTML=button('context','구조 보기')+button('experiment',chapter.experiment+' 실험')+
-    (view.id==='DEP-03'?button('compare','서버 한 대와 비교'):'');
-  $('subtitle').hidden=false;$('subtitle').textContent=chapter.question;
+  toolbar();
+  if(!here)return false;
   if(path)restore(path);
   return true;
  }
@@ -36,29 +92,44 @@ window.chapterScenes=(()=>{
  }
  function diagram(n){
   const c=chapter,[actor,intent]=c.actor,[system,purpose]=c.system,[source,input]=c.caller,[target,output]=c.peer;
-  if(n===0)return '<div class="ch-context">'+unit('이용 주체',actor,'')+wire(intent)+unit('대상 시스템',system,purpose,true)+'</div>';
-  if(n===1)return '<div class="ch-network">'+
-   unit('협력 대상',source,'')+wire(input,c.inputDirection==='out')+unit('살펴볼 실행 단위',c.unit,purpose,true)+wire(output)+unit('협력 대상',target,'')+'</div>';
-  return '<div class="ch-frame"><b>'+esc(c.unit)+' · 내부 기능</b><div class="ch-parts">'+
-   c.parts.map((p,i)=>unit('기능 0'+(i+1),p,i===0?input:i===2?output:'',i===1)).join('')+
-   '</div></div><p class="ch-note">함께 동작하는 대상　'+esc(source)+(source===target?'':' · '+esc(target))+'</p>'+detailNotes(c);
+  const external=(title,role)=>unit(role,title,'');
+  const relation=(txt,reverse=false)=>wire(txt,reverse);
+  if(n===0)return architecture.context(c);
+  if(n===1)return architecture.runtime(c,chapterId(owner));
+  return (source===target?'<div class="c4-shared">'+external(source,'외부 협력자')+'<div class="c4-interface"><span>'+esc(input)+(c.inputDirection==='out'?' ↑':' ↓')+'</span><span>'+esc(output)+' ↑</span></div></div>':
+   '<div class="c4-ports">'+external(source,'협력 대상')+relation(input,c.inputDirection==='out')+'<b>'+esc(c.unit)+'</b>'+relation(output)+external(target,'협력 대상')+'</div>')+
+   '<div class="ch-frame"><b>'+esc(c.unit)+' · 내부 구성</b><div class="c4-parts">'+
+   c.parts.map((p,i)=>'<button data-part="'+i+'"><b>'+esc(p)+'</b><span>'+esc(c.responsibilities[i])+'</span><small>동작 보기 ↗</small></button>').join('')+
+   '</div></div>'+detailNotes(c)+mechanisms.inside(chapterId(owner));
  }
  const comparisons=[
   ['직접 실행','systemd','127.0.0.1:8080','서비스 재시작 설정','서버 안의 프로세스를 관리합니다.'],
   ['컨테이너 실행','Docker','api:8080','컨테이너 재시작 정책','사용자 정의 브리지에서 컨테이너 이름으로 연결합니다.'],
-  ['1노드 구성','kubelet','shop-api:80','Pod 정책과 컨트롤러','같은 네임스페이스의 Service를 사용합니다. 노드 장애 시 다른 서버는 없습니다.']
+  ['1노드 구성','kubelet','web:80','Pod 정책과 컨트롤러','같은 네임스페이스의 Service를 사용합니다. 노드 장애 시 다른 서버는 없습니다.']
  ];
  function compare(){
   const [mode,manager,address,policy,desc]=comparisons[index];
   return '<h2>한 서버에서 무엇이 달라질까?</h2>'+choices(comparisons)+
-   '<div class="ch-frame"><b>Linux 서버 01　·　'+mode+'</b><div class="ch-network">'+unit('웹','Nginx','요청 수신')+wire(address)+unit('앱','주문 API','주문 처리',true)+wire('SQL')+unit('저장소','PostgreSQL','주문 기록')+'</div></div>'+
+   '<div class="ch-frame"><b>Linux 서버 01　·　'+mode+'</b><div class="ch-network">'+unit('웹','Nginx','요청 수신')+wire(address)+unit('앱','백엔드 API','요청 처리',true)+wire('SQL')+unit('저장소','PostgreSQL','요청 기록')+'</div></div>'+
    '<p class="ch-answer"><strong>'+manager+' · '+policy+'</strong><br>'+desc+'</p>';
  }
  function choices(rows){
   return '<div class="ch-choices" role="group" aria-label="조건 선택">'+rows.map(([label],i)=>'<button type="button" data-case="'+i+'" aria-pressed="'+(index===i)+'">'+esc(label)+'</button>').join('')+'</div>';
  }
  function special(){
-  if(owner==='DYN-13'||owner==='DYN-17'||owner==='C2-01'||owner==='DYN-04'){
+  if(owner==='C1-01'){
+   const r=chapter.states[index];
+   return '<div class="replicas">'+['A','B','C'].map((id,i)=>'<div class="'+(i>=+r[2]?'absent':i>=+r[3]?'waiting':'')+'"><b>Pod '+id+'</b><br>'+(i>=+r[2]?'없음':i>=+r[3]?'준비 중':'준비됨')+'</div>').join('')+'</div>';
+  }
+  if(owner==='C2-01'){
+   const row=chapter.states[index], deficit=+row[3];
+   const action=deficit?'ReplicaSet 컨트롤러가 API 서버에 Pod 1개 생성을 요청합니다.':
+    index===0?'활성 수가 목표와 같아 추가 생성을 요청하지 않습니다.':'새 Pod D를 관측했습니다. 준비 여부는 별도로 확인합니다.';
+   return '<div class="replicas"><div>Pod A<br>활성</div><div>Pod B<br>활성</div>'+
+    (deficit?'<div class="absent">Pod C<br>손실</div>':index===0?'<div>Pod C<br>활성</div>':'<div class="replacement">Pod D<br>새로 생성</div>')+
+    '</div><p class="ch-answer"><b>목표 '+row[1]+' − 활성 '+row[2]+' = 부족 '+deficit+'</b><br>'+action+'</p>';
+  }
+  if(owner==='DYN-13'||owner==='DYN-17'||owner==='DYN-04'){
    const row=chapter.states[index];
    const tracks=chapter.fields.map((label,i)=>{
     const value=Number(row[i+1]);
@@ -75,7 +146,7 @@ window.chapterScenes=(()=>{
    const pods=[['A','B','C'],['A','C'],['A','C','D 준비 중'],['A','C','D'],['A','C']][index];
    return '<div class="ch-pods">Deployment　→　ReplicaSet　→　'+pods.map(k=>'<span>'+k+'</span>').join('')+'</div>';
   }
-  if(owner==='AUX-22')return '<div class="ch-pods">테스트 Pod　→　'+(index===2?'송신 차단　×':index===1?'수신 라벨 검사　→':'격리 없음　→')+'　shop-api · TCP 80</div>';
+  if(owner==='AUX-22')return '<div class="ch-pods">테스트 Pod　→　'+(index===2?'송신 차단　×':index===1?'수신 라벨 검사　→':'격리 없음　→')+'　web · TCP 80</div>';
   if(owner==='AUX-11'||owner==='DEP-09'){
    const row=chapter.states[index],total=owner==='AUX-11'?Number(row[1]):3,alive=Number(row[owner==='AUX-11'?2:1]);
    return '<div class="ch-pods">etcd 멤버　'+Array.from({length:total},(_,i)=>'<span class="'+(i<alive?'':'ch-down')+'">'+(i+1)+' '+(i<alive?'응답':'중단')+'</span>').join('')+'</div>';
@@ -89,31 +160,86 @@ window.chapterScenes=(()=>{
     '</tr></thead><tbody>'+c.states.map((r,i)=>'<tr class="'+(i===index?'ch-selected':'')+'"><th scope="row"><button data-case="'+i+'" aria-pressed="'+(index===i)+'">'+esc(r[0])+'</button></th>'+
     r.slice(1).map(value=>'<td>'+esc(value)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
  }
+ function allowed(){
+  return $('motion').getAttribute('aria-pressed')==='true'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+ }
+ function playControl(){
+  return allowed()?'<button data-cycle="play">'+(timer?'일시정지':'▶ 조건 재생')+'</button>':'';
+ }
+ function reasoning(c,row){
+  const p=c.signals[index];
+  const result=row.slice(1).map((v,i)=>'<span>'+esc(c.fields[i])+' <b>'+esc(v)+'</b></span>').join('');
+  return '<div class="causal" aria-live="polite"><div><small>조건</small><b>'+esc(row[0])+'</b></div>'+wire('판단')+
+   '<div><small>'+esc(c.unit)+'</small><b>'+esc(c.parts[p])+'</b><span>'+esc(c.responsibilities[p])+'</span></div>'+wire('관찰')+
+   '<div><small>결과</small>'+result+'</div></div>';
+ }
+ function animate(previous){
+  if(!allowed())return;
+  panel.querySelectorAll('.ch-wire em').forEach(dot=>dot.remove());
+  const pulse=panel.querySelectorAll('.ch-wire i');
+  pulse.forEach((line,i)=>{
+   const dot=document.createElement('em');line.append(dot);
+   const vertical=line.clientHeight>line.clientWidth;
+   const end=vertical?'translateY('+line.clientHeight+'px)':'translateX('+line.clientWidth+'px)';
+   dot.animate([{opacity:0,transform:'none'},{opacity:1,offset:.15},{opacity:1,offset:.82},{opacity:0,transform:end}],
+    {duration:830,delay:150+i*950,easing:'ease-in-out'});
+  });
+  if(active==='inside'){
+   panel.querySelectorAll('[data-part]').forEach((part,i)=>part.animate(
+    [{borderColor:'var(--line)'},{borderColor:'var(--accent)',background:'var(--tint)'},{borderColor:'var(--line)'}],
+    {duration:850,delay:i*620}));
+  }
+  if(active!=='experiment')return;
+  const row=chapter.states[index];
+  panel.querySelectorAll('.demand').forEach(bar=>{
+   const old=previous?parseInt(previous[0])/900:0;
+   bar.animate([{transform:'scaleX('+old+')'},{transform:'scaleX('+parseInt(row[0])/900+')'}],{duration:840,easing:'ease-out'});
+  });
+  panel.querySelectorAll('.ch-pods span,.replicas>div').forEach((item,i)=>{
+   if(owner==='C2-01'){
+    if(i===2&&previous)item.animate(item.classList.contains('absent')?
+     [{opacity:1},{opacity:.25,transform:'scale(.94)'},{opacity:1}]:
+     [{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],
+     {delay:index===2?1700:0,duration:600,fill:'backwards',easing:'ease-out'});
+    return;
+   }
+   if(item.classList.contains('ch-down'))item.animate([{opacity:1},{opacity:.25},{opacity:1}],{duration:800});
+   else if(!previous||previous[i+1]!==row[i+1])item.animate([{opacity:.35,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:480,delay:i*120});
+  });
+  panel.querySelectorAll('.causal>div:not(.ch-wire)').forEach((box,i)=>box.animate(
+   [{boxShadow:'none'},{boxShadow:'inset 0 -3px var(--accent)'},{boxShadow:'none'}],{duration:930,delay:i*910}));
+  panel.querySelectorAll('.ch-track').forEach((el,i)=>{
+   if(previous?.[i+1]===row[i+1])return;
+   el.animate([{backgroundColor:'var(--tint)'},{backgroundColor:'transparent'}],{duration:980,delay:1750});
+   el.querySelectorAll('i').forEach((dot,j)=>{
+    if(j>=Number(previous?.[i+1]||0))dot.animate([{transform:'scale(.15)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:420,delay:1750+j*80,fill:'backwards'});
+   });
+  });
+ }
+ function motionChanged(){
+  if(!allowed())$('platform-map').getAnimations({subtree:true}).forEach(a=>a.cancel());
+  if(!active)return;
+  cancel();panel.getAnimations({subtree:true}).forEach(a=>a.cancel());
+  const control=panel.querySelector('.cycle-play');
+  if(control)control.innerHTML=playControl();
+  if(allowed())animate();
+ }
  function experiment(){
-  const c=chapter,row=c.states[index],base=c.states[0];
-  const numeric=owner==='AUX-12';
-  const matrix=c.visual==='comparison';
-  const compareWithFirst=!matrix;
-  const max=Math.max(...c.states.flatMap(s=>s.slice(1).map(x=>parseFloat(x)||0)),1);
-  return '<h2>'+esc(c.experiment)+'</h2>'+(matrix?comparison(c):choices(c.states))+special()+
-   '<div aria-live="polite" class="ch-values'+(matrix?' matrix-recap':'')+'">'+c.fields.map((field,i)=>{
-    const x=row[i+1],diff=index>0&&base[i+1]!==x;
-    const bar=numeric&&Number.isFinite(parseFloat(x))?'<meter min="0" max="'+max+'" value="'+parseFloat(x)+'" aria-label="'+esc(field)+'"></meter>':'';
-    return '<div class="'+(diff?'changed':'')+'"><small>'+esc(field)+'</small><strong>'+esc(x)+'</strong>'+bar+(diff&&compareWithFirst?'<span>'+esc(base[0])+' · '+esc(base[i+1])+'</span>':'')+'</div>';
-   }).join('')+'</div><div class="ch-controls"><button data-cycle="prev" '+(!index?'disabled':'')+'>← 이전</button><span>'+ (index+1)+' / '+c.states.length+'</span><button data-cycle="next">'+(index===c.states.length-1?'처음으로':'다음 →')+'</button>'+
-    ($('motion').getAttribute('aria-pressed')==='true'&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'<button data-cycle="play">'+(timer?'일시정지':'자동 보기')+'</button>':'')+'</div>'+
+  const c=chapter,row=c.states[index],matrix=c.visual==='comparison';
+  return '<small>모의 관찰 · '+esc(c.unit)+(chosen?' / '+esc(chosen):'')+'</small><h2>'+esc(c.experiment)+'</h2>'+'<div class="ch-controls"><button data-cycle="prev" '+(!index?'disabled':'')+'>← 이전 조건</button><span>'+ (index+1)+' / '+c.states.length+'</span><button data-cycle="next">'+(index===c.states.length-1?'첫 조건':'다음 조건 →')+'</button>'+
+    '<span class="cycle-play">'+playControl()+'</span>'+'</div>'+(matrix?comparison(c):choices(c.states))+reasoning(c,row)+special()+
+   mechanisms.experiment(owner,index)+
     '<p class="ch-answer">'+esc(c.answer)+'</p>';
  }
  function render(){
   const n=scenes.indexOf(active),compareMode=active==='compare',c=chapter;
-  const names=[c.system[0],c.unit,'내부 기능',c.experiment];
-  const path=compareMode?'':'<nav aria-label="현재 장의 설명 범위">'+names.map((label,i)=>button(scenes[i],label,i===n)).join('')+'</nav>';
-  const notes=['다음 화면에서는 '+c.system[1]+'에 참여하는 '+c.unit+'의 역할을 살펴봅니다.',
-   '가운데 강조한 실행 단위를 펼치면 '+c.parts.join(' · ')+' 기능을 볼 수 있습니다.',
-   '다음 실험에서 '+c.fields.join(' · ')+' 항목이 어떻게 달라질지 예상해 보세요.'];
-  panel.innerHTML='<div class="ch-wrap"><div class="ch-heading"><small>'+esc(compareMode?'실행 환경 비교':labels[n])+'</small>'+button('',compareMode?'← 1노드 구성으로':'← 본문으로')+'</div>'+path+
-   (compareMode?compare():n===3?experiment():'<h2>'+esc(names[n])+'</h2>'+diagram(n)+'<p class="ch-note">'+esc(notes[n])+'</p><div class="ch-continue">'+button(scenes[n+1],names[n+1]+' 보기 →')+'</div>')+
-   '</div>';
+  const names=['Kubernetes와 외부 환경',c.primary==='runtime'?chapterTitle(owner):c.unit,c.unit+' 내부',c.experiment];
+  const notes=['강조한 기능을 L2에서 펼치면 역할을 나누어 맡는 프로그램이 보입니다.',
+   '강조된 실행 단위를 선택해 내부로 들어가세요.',
+   '내부 기능을 선택하면 해당 기능과 관련된 판단을 살펴봅니다.'];
+  panel.innerHTML='<div class="ch-wrap"><div class="ch-heading"><small>'+esc(compareMode?'보조 보기 · 배치 비교':'L'+(n+1)+'　'+labels[n])+'</small>'+button('','장 대표 도식 · '+(reference[c.primary]||'L'+(scenes.indexOf(c.primary)+1)+' '+stageLabels[scenes.indexOf(c.primary)]))+'</div>'+
+   (compareMode?(owner==='DEP-03'?compare():'')+mechanisms.topology():n===3?experiment():'<h2>'+esc(names[n])+'</h2><p class="ch-note">'+esc(notes[n])+'</p>'+diagram(n))+
+   (compareMode?'':'<div class="ch-continue">'+(n<3?button(scenes[n+1],'L'+(n+2)+' · '+(n===0?'실행 구조 보기':names[n+1])+' →'):chapters.indexOf(study.anchor)<chapters.length-1?'<button data-walk="1">다음 장 · '+esc(chapterTitle(chapters[chapters.indexOf(study.anchor)+1]))+' →</button>':button('','마지막 장 본문으로'))+'</div>')+'</div>';
  }
  function open(name,at=0,restorePoint=null){
   if(!chapter||!valid(owner,name))return;
@@ -122,13 +248,13 @@ window.chapterScenes=(()=>{
   active=name;index=Math.max(0,Math.min(Number.isInteger(at)?at:0,(active==='compare'?3:chapter.states.length)-1));
   document.body.classList.add('chapter-open');panel.hidden=false;
   $('parent').disabled=false;$('parent').title='이 장에서 한 단계 위로';
-  render();panel.scrollTop=0;$('main').scrollTop=0;
+  toolbar();render();animate();panel.scrollTop=0;$('main').scrollTop=0;
  }
  function back(){
   if(!active)return;
   const saved=home;
   cancel();active='';index=0;home=null;panel.hidden=true;panel.replaceChildren();
-  document.body.classList.remove('chapter-open');study.header();
+  document.body.classList.remove('chapter-open');study.header();toolbar();
   if(saved){
    if(JSON.stringify(saved.selected)!==JSON.stringify(selected)||saved.step!==step){
     selected=saved.selected||null;step=saved.step||0;tab=saved.tab||'overview';
@@ -142,38 +268,68 @@ window.chapterScenes=(()=>{
  }
  function restore(path,point){
   const [,kind,name,num]=path.split('/');
-  if(kind==='scene'&&valid(owner,name))open(name,Number(num),point);else back();
+  if(kind==='scene'&&valid(owner,name)&&name!==chapter?.primary)open(name,Number(num),point);else back();
  }
- function move(name){
-  if(name)open(name,cases.get(owner+'/'+name)||0);else back();
+ function move(name,replace=false){
+  if(chapterId(view.id)!==study.anchor||!chapter){go(study.anchor);replace=true}
+  if(!name&&!active)return;
+  if(name!=='experiment')chosen='';
+  if(!name||name===keyOf(chapter))back();
+  else open(name,cases.get(owner+'/'+name)||0);
+  if(name==='context'&&view.id==='C1-01'&&$('platform-map').hidden){
+   select(null,false);
+   mechanisms.mount(view.id);
+  }
+  atlasV3.sceneHistory(!replace);
+  if(active)(nav.querySelector('[aria-current]')||panel.querySelector('.ch-heading button')).focus({preventScroll:true});
+ }
+ function experimentView(){
+  if(!chapter)return;
+  open('experiment',cases.get(owner+'/experiment')||0);
   atlasV3.sceneHistory(true);
-  if(active)(panel.querySelector('[aria-current]')||panel.querySelector('.ch-heading button')).focus({preventScroll:true});
  }
  function choose(i,focus){
-  index=i;cases.set(owner+'/'+active,i);render();atlasV3.sceneHistory(false);
+  const previous=chapter.states[index];
+  index=i;cases.set(owner+'/'+active,i);
+  render();animate(previous);atlasV3.sceneHistory(false);
   const el=panel.querySelector(focus);
   (el?.disabled?panel.querySelector('[data-case][aria-pressed=true]'):el)?.focus({preventScroll:true});
  }
  function click(e){
   const b=e.target.closest('button');if(!b)return;
   const {openScene,cycle}=b.dataset;
+  if(b.hasAttribute('data-lab-view')){experimentView();return}
+  if(b.dataset.walk){walk(+b.dataset.walk);return}
+  if(b.dataset.part!=null){
+   const i=+b.dataset.part;
+   chosen=chapter.parts[i];
+   const scenario=chapter.trace?.[i]??chapter.signals.indexOf(i);
+   if(scenario>=0)cases.set(owner+'/experiment',scenario);
+   experimentView();return;
+  }
   if(openScene!==undefined){move(openScene);return}
-  if(b.dataset.case!=null){cancel();choose(+b.dataset.case,'[data-case="'+b.dataset.case+'"]');return}
+  if(b.dataset.case!=null){chosen='';cancel();choose(+b.dataset.case,'[data-case="'+b.dataset.case+'"]');return}
   if(!cycle)return;
+  chosen='';
   const count=chapter.states.length;
   if(cycle==='play'){
    if(timer)cancel();else{
     if(index===count-1)index=0;
     timer=setInterval(()=>{
-     if(document.hidden)return;
+     if(document.hidden||document.querySelector('dialog[open]'))return;
      if(index+1===count-1)cancel();
      choose(index+1,'[data-cycle="play"]');
-    },3000);
+    },4100);
    }
    choose(index,'[data-cycle="play"]');
   }else{cancel();choose((index+(cycle==='next'?1:-1)+count)%count,'[data-cycle="'+cycle+'"]')}
  }
- panel.addEventListener('click',click);nav.addEventListener('click',click);
- return {mount,close,restore,get home(){return home},get hash(){return active?'#'+owner+'/scene/'+active+'/'+index:''},
- up(){if(!active)return false;move(scenes[scenes.indexOf(active)-1]||'');return true}};
+ panel.addEventListener('click',click);nav.addEventListener('click',click);$('lesson-tools').addEventListener('click',click);
+ return {mount,close,restore,move,experimentView,motionChanged,get home(){return home},get hash(){return active?'#'+owner+'/scene/'+active+'/'+index:''},
+ up(){
+  if(!chapter||study.anchor!==chapterId(owner))return false;
+  const n=scenes.indexOf(current());
+  if(n>0)move(scenes[n-1]);else if(n<0)move(active?'':'context');
+  return true;
+ }};
 })();

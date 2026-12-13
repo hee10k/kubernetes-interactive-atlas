@@ -49,7 +49,7 @@ with sync_playwright() as p:
         assert page.inner_text('#progress')=='1/57'
         result=page.evaluate("""() => {
           const issues=[];
-          if(view.id!=='SYS'||chapters.length!==57||$('nav').querySelectorAll('details').length!==8)issues.push('start');
+          if(view.id!=='C1-01'||chapters.length!==57||$('nav').querySelectorAll('details').length!==8)issues.push('start');
           for(const t of M.topics){
             go('learn-'+t.key+'-1');
             const anchor=study.anchor;
@@ -67,7 +67,7 @@ with sync_playwright() as p:
             const depth=study.state().path.indexOf(id);
             if(M.chapters[chapterId(id)]){
               if(!$('zoom-ladder').querySelector('[data-open-scene="context"]')||!$('layers').hidden)issues.push(id+' chapter');
-            }else if($('zoom-ladder').querySelectorAll('[data-level]').length!==4)issues.push(id+' level');
+            }else if(!$('lesson-tools').querySelector('[data-go]'))issues.push(id+' level');
             if(document.documentElement.scrollWidth>innerWidth+1||(serverView(id)?$('server-view'):canvas).clientHeight<90)issues.push(id+' overflow');
             for(const [child,info] of Object.entries(M.atlas.meta)){
               if(info.parent===id&&!$('detail-content').querySelector('[data-go="'+child+'"]'))issues.push(id+' missing child '+child);
@@ -87,7 +87,10 @@ with sync_playwright() as p:
             }
             if(m.parent){
               parent();
-              if(view.id!==(depth>0?study.state().path[depth-1]:m.parent))issues.push(id+' wrong parent');
+              if(M.chapters[chapterId(id)]){
+                const prior={runtime:'context',inside:'runtime',sequence:'inside',deployment:'context',concept:'context',context:'context'}[M.chapters[chapterId(id)].primary];
+                if(view.id!==id||$('zoom-ladder').querySelector('[aria-current]')?.dataset.openScene!==prior)issues.push(id+' wrong zoom');
+              }else if(view.id!==(depth===1?'C1-01':depth>0?study.state().path[depth-1]:m.parent))issues.push(id+' wrong parent');
             }
           }
           return issues;
@@ -113,17 +116,17 @@ with sync_playwright() as p:
     page.locator('[data-cka-sim="AUX-17"]').click()
     output=page.inner_text('.cka-sim-out')
     page.locator('#zoom-ladder [data-open-scene=context]').click()
-    page.locator('.ch-wrap nav [data-open-scene=inside]').click()
+    page.locator('#zoom-ladder [data-open-scene=inside]').click()
     page.locator('.ch-heading button').click()
     assert page.locator('.cka-lab[open]').count()==1
     assert page.inner_text('.cka-sim-out')==output and output.strip()
     page.locator('#by-level').click()
     page.locator('#nav [data-go=DYN-08]').click()
-    page.locator('#zoom-ladder [data-open-scene=experiment]').click()
+    page.locator('[data-lab-view]').click()
     page.reload()
     assert page.evaluate('view.id')=='DYN-08'
     assert page.locator('.ch-matrix').is_visible() and 'NXDOMAIN' in page.inner_text('.ch-matrix')
-    page.locator('.ch-wrap nav [data-open-scene=context]').click()
+    page.locator('#zoom-ladder [data-open-scene=context]').click()
     page.go_back()
     page.wait_for_function("view.id==='DYN-08'")
     page.evaluate("go('ABS-00')")
@@ -139,7 +142,7 @@ with sync_playwright() as p:
     assert '준비 3' in page.locator('#world').text_content()
     page.evaluate("go('DYN-09');setStep(3);zoom(1.3)")
     page.locator('#zoom-ladder [data-open-scene=context]').click()
-    page.locator('.ch-wrap nav [data-open-scene=runtime]').click()
+    page.locator('#zoom-ladder [data-open-scene=runtime]').click()
     assert page.evaluate('study.anchor')=='DYN-09'
     page.locator('.ch-heading button').click()
     assert page.evaluate('view.id')=='DYN-09'
@@ -150,7 +153,7 @@ with sync_playwright() as p:
     assert page.evaluate('[view.id,step]')==['DYN-09',3]
     page.keyboard.press('Alt+ArrowUp')
     assert page.evaluate("view.id")=="DYN-09"
-    assert page.locator("#chapter-scene").is_hidden()
+    assert page.locator('#zoom-ladder [data-open-scene=context]').get_attribute('aria-current')=='step'
     page.evaluate("go('C1-01')")
     page.locator('#detail-content [data-go="DEP-13"]').first.click()
     page.locator('#detail-content [data-go="C3-13"]').first.click()

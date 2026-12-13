@@ -2,7 +2,7 @@
 window.study=(()=>{
  const labels=['시스템','컨테이너','컴포넌트','동작 상세'];
  const topics=M.topics;
- const entry={platform:'DEP-01',control:'AUX-01',rollout:'AUX-03',runtime:'C2-03',schedule:'AUX-12',config:'AUX-17',dns:'DYN-08',service:'AUX-04',gateway:'AUX-19',network:'AUX-09',storage:'AUX-07',access:'C3-01',ha:'DEP-09',scale:'AUX-28',maintenance:'AUX-26',diagnosis:'AUX-27'};
+ const entry={platform:'C1-01',control:'AUX-01',rollout:'AUX-03',runtime:'C2-03',schedule:'AUX-12',config:'AUX-17',dns:'DYN-08',service:'AUX-04',gateway:'AUX-19',network:'AUX-09',storage:'AUX-07',access:'C3-01',ha:'DEP-09',scale:'AUX-28',maintenance:'AUX-26',diagnosis:'AUX-27'};
  const pinned={
   'C3-01':'access','C3-02':'ha','C3-03':'control','C3-04':'rollout','C3-05':'schedule',
   'C3-06':'runtime','C3-07':'runtime','C3-08':'service','C3-09':'network','C3-10':'dns',
@@ -14,16 +14,16 @@ window.study=(()=>{
   topics.find(t=>t.refs.includes(M.archivedViews[id]||id))||topics[0];
  const alias=id=>/^learn-([a-z]+)-([1-4])$/.exec(id);
  const opening=id=>chapters.find(k=>V[k].part===V[id]?.part);
- const edges=[['ops','k8s','배포와 운영을 요청한다'],['k8s','shop','앱을 배치하고 실행을 관리한다'],['k8s','reg','이미지를 가져온다']];
+ const edges=[['ops','k8s','배포와 운영을 요청한다'],['k8s','lab','앱을 배치하고 실행을 관리한다'],['k8s','reg','이미지를 가져온다']];
  const entities=[
   ['ops','운영자','사람','실행할 앱과 목표 수를 정한다'],
   ['k8s','Kubernetes 플랫폼','소프트웨어 시스템','배치와 실행 상태를 관리한다'],
-  ['shop','쇼핑몰','업무 시스템','주문을 접수하고 저장한다'],
+  ['lab','웹 앱','업무 시스템','요청을 접수하고 저장한다'],
   ['reg','이미지 저장소','외부 시스템','버전별 실행 이미지를 제공한다']
  ];
- V.SYS={id:'SYS',title:'Kubernetes와 쇼핑몰의 역할',part:V['DEP-01'].part,typ:'graph',
+ V.SYS={id:'SYS',title:'Kubernetes와 웹 앱의 역할',part:V['DEP-01'].part,typ:'graph',
   contextLayout:true,nodes:entities.map(x=>x[0]),edges,entities,
-  scope:'시스템 컨텍스트',refs:'R01 R02 R14',summary:'운영자는 실행할 앱을 지정하고, Kubernetes는 앱을 배치합니다. 고객의 주문은 쇼핑몰이 처리합니다.'};
+  scope:'시스템 컨텍스트',refs:'R01 R02 R14',summary:'운영자는 실행할 앱을 지정하고, Kubernetes는 앱을 배치합니다. 클라이언트의 요청은 웹 앱이 처리합니다.'};
  const routes={api:'01',etcd:'02',cm:'03',sched:'05',kl:'06',ct:'07',proxy:'08',cni:'09',dns:'10',csic:'11',csin:'12',metrics:'14'};
  for(const [k,n] of Object.entries(routes))if(E[k])M.nav[k]=E[k].drill='C3-'+n;
  let state={anchor:'DEP-01',topic:'platform',path:['SYS',...M.paths.platform]};
@@ -45,6 +45,7 @@ window.study=(()=>{
   drafts.delete(chapterId(view.id));
  }
  function resolve(id,opts){
+  if(id==='SYS'&&!opts.depth&&!opts.course?.legacy)id='C1-01';
   if(opts.depth||opts.course||opts.drill||(serverView(view.id)&&serverView(id)))rememberLab();
   if(view&&state.path.includes(view.id)&&!opts.replace)saved.set(state.topic+'/'+view.id,{step,selected,pos:{...pos}});
   if(opts.course&&Array.isArray(opts.course.path)&&opts.course.path.every(k=>V[k])&&chapters.includes(opts.course.anchor)&&M.paths[opts.course.topic]){state=opts.course;return id}
@@ -80,21 +81,21 @@ window.study=(()=>{
    return;
   }
   const id=state.path[n-1];
-  if(id!==view.id)go(id,{depth:true});
+  if(id!==view.id)go(id==='SYS'&&!state.legacy?'C1-01':id,id==='SYS'&&!state.legacy?{}:{depth:true});
  }
  function header(){
   const idx=chapters.indexOf(state.anchor),level=state.path.indexOf(view.id)+1;
   const host=serverView(view.id);
   if(host)$('title').textContent=chapterTitle(view.id);
 
-  const kind=level?'L'+level+' '+labels[level-1]:host||view.typ==='deployment'?'배포도':view.id.startsWith('ABS')?'단원 도입':'보조 도식';
+  const kind=view.id==='C1-01'?'시스템 맥락':level?'L'+level+' '+labels[level-1]:host||view.typ==='deployment'?'배포도':view.id.startsWith('ABS')?'단원 도입':'보조 도식';
   $('scope').textContent=V[state.anchor].part+'  /  '+kind;
   $('crumb').textContent=view.id==='SYS'?'Kubernetes 플랫폼':chapterTitle(state.anchor);
   $('stats').textContent=(idx+1)+' / '+chapters.length;
   $('parent').disabled=level===1||(!level&&!parentMap[view.id]);
   $('parent').title=level>1?V[state.path[level-2]].title:'상위 구조';
   $('layers').hidden=true;
-  const start=(view.id==='SYS'&&state.anchor==='DEP-01')||view.id.startsWith('ABS');
+  const start=view.id.startsWith('ABS');
   for(const [key,i] of [['prev',idx-1],['next',idx+(start?0:1)]]){
    const b=$('course-'+key); b.disabled=!chapters[i];
    b.title=chapters[i]?chapterTitle(chapters[i]):'';
@@ -116,15 +117,17 @@ window.study=(()=>{
   document.body.classList.toggle('sequence-view',view.typ==='sequence');
   if(id==='SYS')fit();
   header();
-  if(!state.legacy&&!chapterScenes.mount()&&!id.startsWith('ABS'))ladder.hidden=true;
+  $('lesson-tools').hidden=!!state.legacy;
+  if(!state.legacy)chapterScenes.mount();
+  mechanisms.mount(id);
  }
  function contextDetail(){
   const item=selected?.type==='node'?entities.find(e=>e[0]===selected.key):null;
   const rel=selected?.type==='edge'?edges[+selected.key]:null;
-  const notes={ops:'목표 수와 버전을 선언합니다. 실제로 실행할 노드의 선택은 스케줄러가 맡습니다.',k8s:'제어 평면에서 원하는 상태를 기록하고 워커 노드에서 앱을 실행합니다.',shop:'웹, 주문 API와 데이터베이스가 함께 주문을 처리합니다. 이 예에서는 모두 클러스터 안에 배치합니다.',reg:'노드의 런타임이 앱을 시작할 때 필요한 이미지를 가져옵니다. 고객의 주문은 이미지 저장소로 전달되지 않습니다.'};
+  const notes={ops:'목표 수와 버전을 선언합니다. 실제로 실행할 노드의 선택은 스케줄러가 맡습니다.',k8s:'제어 평면에서 원하는 상태를 기록하고 워커 노드에서 앱을 실행합니다.',lab:'웹, 백엔드 API와 데이터베이스가 함께 요청을 처리합니다. 이 예에서는 모두 클러스터 안에 배치합니다.',reg:'노드의 런타임이 앱을 시작할 때 필요한 이미지를 가져옵니다. 클라이언트의 요청은 이미지 저장소로 전달되지 않습니다.'};
   $('detail-content').innerHTML='<h2>'+esc(item?.[1]||rel?.[2]||'시스템의 역할')+'</h2><p class="v3-explanation">'+esc(item?notes[item[0]]:rel?notes[rel[1]]:view.summary)+'</p>'+
    '<div class="related"><button data-level="2">플랫폼 내부 보기</button><button data-go="'+(state.origin||state.anchor)+'">'+esc(chapterTitle(state.anchor))+' →</button></div>'+
-   '<h3>관찰할 질문</h3><p>주문 앱 세 개 중 하나가 사라지면 어떤 프로그램이 새 복제본을 만들까요?</p><div class="related"><button data-go="ABS-00">교체 상황 비교</button><button data-go="C1-01">고객의 주문 경로</button></div>'+references(view);
+   '<h3>관찰할 질문</h3><p>앱 세 개 중 하나가 사라지면 어떤 프로그램이 새 복제본을 만들까요?</p><div class="related"><button data-go="ABS-00">교체 상황 비교</button><button data-go="C1-01">클라이언트의 요청 경로</button></div>'+references(view);
  }
  function nav(){
   $('nav').innerHTML=topics.map((t,i)=>'<button class="topic-item '+(state.topic===t.key?'active':'')+'" data-go="'+entry[t.key]+'"><small>'+String(i+1).padStart(2,'0')+'</small>'+esc(t.name)+'</button>').join('');
@@ -134,7 +137,7 @@ window.study=(()=>{
   if(!t)return '';
   return '<details class="l2-guide"><summary>조건 비교 · '+esc(t.name)+'</summary><h3>기본 상황</h3><p>'+esc(t.levels[1].summary)+'</p><h3>'+esc(t.contrast.label)+'</h3><p>'+esc(t.contrast.summary)+'</p><details><summary>'+esc(t.quiz)+'</summary><p>'+esc(t.answer)+'</p></details></details>';
  }
- return {extra,labels,resolve,alias,nav,header,mount,contextDetail,depth,entry,start:'SYS',state:()=>state,
+ return {extra,labels,resolve,alias,nav,header,mount,contextDetail,depth,entry,start:'C1-01',state:()=>state,
   up(){const n=state.path.indexOf(view.id);if(n>0)depth(n);return n>=0},
   get anchor(){return state.anchor}};
 })();

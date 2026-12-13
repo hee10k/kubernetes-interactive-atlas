@@ -11,7 +11,7 @@
         "labelKo": "도메인 조회",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "explanation": "고객 측 resolver가 공개 도메인을 조회해 고객 진입 주소를 얻습니다. 실제 HTTPS 연결은 DNS를 경유하지 않습니다."
+        "explanation": "클라이언트 측 resolver가 공개 도메인을 조회해 클라이언트 진입 주소를 얻습니다. 실제 HTTPS 연결은 DNS를 경유하지 않습니다."
       },
       {
         "id": "C1-01:1",
@@ -21,7 +21,7 @@
         "labelKo": "HTTPS :443",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "explanation": "고객 브라우저가 DNS로 얻은 공인 IP(203.0.113.10:443)로 HTTPS(TCP/TLS) 연결을 맺습니다. 이 경로는 관리 API(6443)와 완전히 분리됩니다."
+        "explanation": "클라이언트 브라우저가 DNS로 얻은 공인 IP(203.0.113.10:443)로 HTTPS(TCP/TLS) 연결을 맺습니다. 이 경로는 관리 API(6443)와 완전히 분리됩니다."
       },
       {
         "id": "C1-01:2",
@@ -46,12 +46,12 @@
       {
         "id": "C1-01:4",
         "source": "gwd",
-        "target": "shop",
+        "target": "lab",
         "label": "HTTP 라우팅",
         "labelKo": "HTTP 라우팅",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "explanation": "Gateway Proxy가 HTTPS 암호화(TLS)를 풀고 도메인·URL 경로(예: / → Web Service, /api → API Service)를 읽어 알맞은 내부 쇼핑몰 Pod로 HTTP 요청을 분기합니다."
+        "explanation": "Gateway Proxy가 HTTPS 암호화(TLS)를 풀고 도메인·URL 경로(예: / → Web Service, /api → API Service)를 읽어 알맞은 내부 웹 앱 Pod로 HTTP 요청을 분기합니다."
       },
       {
         "id": "C1-01:5",
@@ -61,7 +61,7 @@
         "labelKo": "관리 API :6443",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
-        "explanation": "운영자(kubectl)가 고객 서비스 LB(443)가 아니라 보안이 격리된 관리 전용 API LB(6443)로 HTTPS 관리 요청을 보냅니다."
+        "explanation": "운영자(kubectl)가 클라이언트 서비스 LB(443)가 아니라 보안이 격리된 관리 전용 API LB(6443)로 HTTPS 관리 요청을 보냅니다."
       },
       {
         "id": "C1-01:6",
@@ -71,17 +71,17 @@
         "labelKo": "관리 요청 전달",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
-        "explanation": "API LB는 정상 API Server로 관리 요청을 전달합니다. 관리 API 접속 허용 범위는 고객 공개 포트와 분리합니다."
+        "explanation": "API LB는 정상 API Server로 관리 요청을 전달합니다. 관리 API 접속 허용 범위는 클라이언트 공개 포트와 분리합니다."
       },
       {
         "id": "C1-01:7",
         "source": "k8s",
-        "target": "shop",
+        "target": "lab",
         "label": "배포 · 복제 · 복구",
         "labelKo": "배포 · 복제 · 복구",
         "kind": "의존·물리 배치",
         "kindCode": "P",
-        "explanation": "쇼핑몰의 Nginx, Java API, PostgreSQL이 Kubernetes 클러스터에서 실행됩니다. 제어 프로그램이 선언된 목표 상태를 관리하며 고객 요청을 전달하는 경로가 아닙니다."
+        "explanation": "웹 앱의 Nginx, Java API, PostgreSQL이 Kubernetes 클러스터에서 실행됩니다. 제어 프로그램이 선언된 목표 상태를 관리하며 클라이언트 요청을 전달하는 경로가 아닙니다."
       },
       {
         "id": "C1-01:8",
@@ -105,7 +105,7 @@
       },
       {
         "id": "C1-01:10",
-        "source": "shop",
+        "source": "lab",
         "target": "store",
         "label": "영속 볼륨 I/O",
         "labelKo": "영속 볼륨 I/O",
@@ -131,11 +131,11 @@
         "labelKo": "배포 선언",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
-        "explanation": "CD는 허용된 관리망에서 API LB를 통해 매니페스트를 적용합니다. 고객 서비스 LB를 사용하지 않습니다."
+        "explanation": "CD는 허용된 관리망에서 API LB를 통해 매니페스트를 적용합니다. 클라이언트 서비스 LB를 사용하지 않습니다."
       },
       {
         "id": "C1-01:13",
-        "source": "shop",
+        "source": "lab",
         "target": "backup",
         "label": "DB 백업",
         "labelKo": "DB 백업",
@@ -153,7 +153,7 @@
         "labelKo": "① DNS 조회",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "explanation": "DNS는 공개 접속 주소를 반환할 뿐 고객 HTTPS 패킷을 중계하지 않습니다."
+        "explanation": "DNS는 공개 접속 주소를 반환할 뿐 클라이언트 HTTPS 패킷을 중계하지 않습니다."
       },
       {
         "id": "C1-02:1",
@@ -163,7 +163,7 @@
         "labelKo": "② 공인 IP:443",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "explanation": "고객은 DNS가 반환한 203.0.113.10의 TCP 443에 연결합니다."
+        "explanation": "클라이언트는 DNS가 반환한 203.0.113.10의 TCP 443에 연결합니다."
       },
       {
         "id": "C1-02:2",
@@ -188,12 +188,12 @@
       {
         "id": "C1-02:4",
         "source": "k8s",
-        "target": "shop",
+        "target": "lab",
         "label": "배포 · 실행 관리",
         "labelKo": "배포 · 실행 관리",
         "kind": "의존·물리 배치",
         "kindCode": "P",
-        "explanation": "쇼핑몰 Web/API/DB는 shop Namespace에 배포됩니다. Control Plane은 고객 트래픽 경유지가 아닙니다."
+        "explanation": "웹 앱 Web/API/DB는 lab Namespace에 배포됩니다. Control Plane은 클라이언트 트래픽 경유지가 아닙니다."
       },
       {
         "id": "C1-02:5",
@@ -255,7 +255,7 @@
         "labelKo": "DNS → 203.0.113.10",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "explanation": "DNS는 공개 접속 주소를 반환할 뿐 고객 HTTPS 패킷을 중계하지 않습니다."
+        "explanation": "DNS는 공개 접속 주소를 반환할 뿐 클라이언트 HTTPS 패킷을 중계하지 않습니다."
       },
       {
         "id": "SL-01:1",
@@ -290,12 +290,12 @@
       {
         "id": "SL-01:4",
         "source": "gwd",
-        "target": "shop",
+        "target": "lab",
         "label": "HTTP 라우팅",
         "labelKo": "HTTP 라우팅",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "explanation": "기준 예시에서 Gateway가 TLS를 종료하고 Web Service를 통해 쇼핑몰 Nginx로 요청을 전달합니다."
+        "explanation": "기준 예시에서 Gateway가 TLS를 종료하고 Web Service를 통해 웹 앱 Nginx로 요청을 전달합니다."
       },
       {
         "id": "SL-01:5",
@@ -305,7 +305,7 @@
         "labelKo": "관리 API :6443",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
-        "explanation": "운영자는 고객 요청과 별개의 관리 경로로 API LB에 접속합니다."
+        "explanation": "운영자는 클라이언트 요청과 별개의 관리 경로로 API LB에 접속합니다."
       },
       {
         "id": "SL-01:6",
@@ -315,17 +315,17 @@
         "labelKo": "관리 요청 전달",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
-        "explanation": "API LB는 정상 API Server로 관리 요청을 전달합니다. 관리 API 접속 허용 범위는 고객 공개 포트와 분리합니다."
+        "explanation": "API LB는 정상 API Server로 관리 요청을 전달합니다. 관리 API 접속 허용 범위는 클라이언트 공개 포트와 분리합니다."
       },
       {
         "id": "SL-01:7",
         "source": "k8s",
-        "target": "shop",
+        "target": "lab",
         "label": "배포 · 복제 · 복구",
         "labelKo": "배포 · 복제 · 복구",
         "kind": "의존·물리 배치",
         "kindCode": "P",
-        "explanation": "쇼핑몰의 Nginx, Java API, PostgreSQL이 Kubernetes 클러스터에서 실행됩니다. 제어 프로그램이 선언된 목표 상태를 관리하며 고객 요청을 전달하는 경로가 아닙니다."
+        "explanation": "웹 앱의 Nginx, Java API, PostgreSQL이 Kubernetes 클러스터에서 실행됩니다. 제어 프로그램이 선언된 목표 상태를 관리하며 클라이언트 요청을 전달하는 경로가 아닙니다."
       },
       {
         "id": "SL-01:8",
@@ -349,7 +349,7 @@
       },
       {
         "id": "SL-01:10",
-        "source": "shop",
+        "source": "lab",
         "target": "store",
         "label": "영속 볼륨 I/O",
         "labelKo": "영속 볼륨 I/O",
@@ -375,11 +375,11 @@
         "labelKo": "배포 선언",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
-        "explanation": "CD는 허용된 관리망에서 API LB를 통해 매니페스트를 적용합니다. 고객 서비스 LB를 사용하지 않습니다."
+        "explanation": "CD는 허용된 관리망에서 API LB를 통해 매니페스트를 적용합니다. 클라이언트 서비스 LB를 사용하지 않습니다."
       },
       {
         "id": "SL-01:13",
-        "source": "shop",
+        "source": "lab",
         "target": "backup",
         "label": "DB 백업",
         "labelKo": "DB 백업",
@@ -514,7 +514,7 @@
         "source": "gwc",
         "target": "api",
         "label": "Watch routes",
-        "explanation": "운영자가 kubectl로 등록한 Gateway·HTTPRoute 라우팅 규칙과 TLS Secret, 백엔드 EndpointSlice가 API Server에 저장되어 있으므로 Gateway Controller가 이를 감시(Watch)해 읽어 옵니다. 고객의 실제 HTTP 트래픽이 API Server로 흐르는 선이 아닙니다.",
+        "explanation": "운영자가 kubectl로 등록한 Gateway·HTTPRoute 라우팅 규칙과 TLS Secret, 백엔드 EndpointSlice가 API Server에 저장되어 있으므로 Gateway Controller가 이를 감시(Watch)해 읽어 옵니다. 클라이언트의 실제 HTTP 트래픽이 API Server로 흐르는 선이 아닙니다.",
         "kind": "상태 관측",
         "kindCode": "O",
         "labelKo": "Gateway 설정 관측"
@@ -524,7 +524,7 @@
         "source": "gwc",
         "target": "gwd",
         "label": "Configure proxy [implementation API]",
-        "explanation": "Gateway Controller가 API Server에서 읽은 선언형 도메인·경로 규칙을 실제 트래픽 처리용 Gateway Proxy(Envoy/Nginx Pod)의 실행 설정으로 번역해 반영합니다. 외부 고객 요청은 이 Gateway Proxy만 통과합니다.",
+        "explanation": "Gateway Controller가 API Server에서 읽은 선언형 도메인·경로 규칙을 실제 트래픽 처리용 Gateway Proxy(Envoy/Nginx Pod)의 실행 설정으로 번역해 반영합니다. 외부 클라이언트 요청은 이 Gateway Proxy만 통과합니다.",
         "kind": "실행·설정",
         "kindCode": "C",
         "labelKo": "프록시 설정 적용"
@@ -907,7 +907,7 @@
         "labelKo": "화면 조작",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "explanation": "고객이 자신의 PC나 휴대폰 브라우저로 서비스를 사용합니다."
+        "explanation": "클라이언트가 자신의 PC나 휴대폰 브라우저로 서비스를 사용합니다."
       },
       {
         "id": "C2-06:1",
@@ -2752,7 +2752,7 @@
         "source": "0",
         "target": "1",
         "label": "DNS query :53",
-        "explanation": "Pod가 /etc/resolv.conf에 적힌 DNS Service IP(예: 10.96.0.10)의 53번 포트로 이름 질의를 보냅니다. 짧은 이름(shop-api)은 search 도메인으로 자동 확장됩니다.",
+        "explanation": "Pod가 /etc/resolv.conf에 적힌 DNS Service IP(예: 10.96.0.10)의 53번 포트로 이름 질의를 보냅니다. 짧은 이름(web)은 search 도메인으로 자동 확장됩니다.",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
         "labelKo": "DNS 질의 53"
@@ -2782,7 +2782,7 @@
         "source": "2",
         "target": "2",
         "label": "Resolve from local state / cache",
-        "explanation": "CoreDNS의 kubernetes 플러그인이 클러스터 내부 Service 이름(shop-api.cka-shop.svc.cluster.local)을 찾아 ClusterIP(Headless면 Pod IP 목록)로 해석합니다.",
+        "explanation": "CoreDNS의 kubernetes 플러그인이 클러스터 내부 Service 이름(web.lab.svc.cluster.local)을 찾아 ClusterIP(Headless면 Pod IP 목록)로 해석합니다.",
         "kind": "내부 처리·상태 전이",
         "kindCode": "I",
         "labelKo": "로컬 이름 해석"
@@ -2895,8 +2895,8 @@
         "id": "DYN-10:0",
         "source": "0",
         "target": "1",
-        "label": "DNS: shop.example.test",
-        "labelKo": "DNS: shop.example.test",
+        "label": "DNS: lab.example.test",
+        "labelKo": "DNS: lab.example.test",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
         "explanation": "브라우저 측 DNS 리졸버가 공개 도메인의 A 레코드를 질의합니다."
@@ -2909,7 +2909,7 @@
         "labelKo": "A → 203.0.113.10",
         "kind": "응답",
         "kindCode": "R",
-        "explanation": "DNS는 공개 접속 주소를 반환할 뿐 고객 HTTPS 패킷을 중계하지 않습니다. 이 주소는 방화벽에서 수신하는 문서용 공개 주소 예시입니다."
+        "explanation": "DNS는 공개 접속 주소를 반환할 뿐 클라이언트 HTTPS 패킷을 중계하지 않습니다. 이 주소는 방화벽에서 수신하는 문서용 공개 주소 예시입니다."
       },
       {
         "id": "DYN-10:2",
@@ -2999,7 +2999,7 @@
         "labelKo": "HTTP 201",
         "kind": "응답",
         "kindCode": "R",
-        "explanation": "Java API가 주문 성공 결과를 Nginx로 반환합니다."
+        "explanation": "Java API가 요청 성공 결과를 Nginx로 반환합니다."
       },
       {
         "id": "DYN-10:11",
@@ -3019,7 +3019,7 @@
         "labelKo": "TLS 응답 패킷",
         "kind": "응답",
         "kindCode": "R",
-        "explanation": "Gateway가 고객 TLS 연결에 응답합니다. 커널·conntrack이 Service 경로의 필요한 역변환을 수행합니다."
+        "explanation": "Gateway가 클라이언트 TLS 연결에 응답합니다. 커널·conntrack이 Service 경로의 필요한 역변환을 수행합니다."
       },
       {
         "id": "DYN-10:13",
@@ -3045,8 +3045,8 @@
         "id": "DYN-10:15",
         "source": "2",
         "target": "0",
-        "label": "공인 IP:443 → 고객",
-        "labelKo": "공인 IP:443 → 고객",
+        "label": "공인 IP:443 → 클라이언트",
+        "labelKo": "공인 IP:443 → 클라이언트",
         "kind": "응답",
         "kindCode": "R",
         "explanation": "방화벽의 연결 추적이 DNAT의 역변환을 수행하여 브라우저가 공개 주소에 연결한 TCP/TLS 세션의 응답을 받습니다."
@@ -3948,9 +3948,9 @@
       {
         "id": "AUX-02:3",
         "source": "AUX-02_cluster",
-        "target": "AUX-02_shopns",
+        "target": "AUX-02_labns",
         "label": "contains namespace",
-        "explanation": "업무용 Namespace(예: shop·cka-shop) 안에 Deployment·Service·PVC·ConfigMap·Secret·Role을 묶어 이름과 권한 범위를 분리합니다.",
+        "explanation": "업무용 Namespace(예: lab·lab) 안에 Deployment·Service·PVC·ConfigMap·Secret·Role을 묶어 이름과 권한 범위를 분리합니다.",
         "kind": "논리 관계",
         "kindCode": "L",
         "labelKo": "업무 이름 공간"
@@ -4034,7 +4034,7 @@
         "source": "AUX-04_sel",
         "target": "AUX-04_p1",
         "label": "matches label",
-        "explanation": "Pod A의 라벨(app: shop-api)이 Service selector와 일치하고 Ready=True이므로 실제 트래픽을 받는 정상 백엔드로 포함됩니다.",
+        "explanation": "Pod A의 라벨(app: web)이 Service selector와 일치하고 Ready=True이므로 실제 트래픽을 받는 정상 백엔드로 포함됩니다.",
         "kind": "논리 관계",
         "kindCode": "L",
         "labelKo": "라벨 일치"
@@ -4044,7 +4044,7 @@
         "source": "AUX-04_sel",
         "target": "AUX-04_p2",
         "label": "matches label",
-        "explanation": "Pod B도 라벨(app: shop-api)은 Service selector와 일치하지만 Ready=False이므로 트래픽 분배 대상에서는 자동 제외됩니다.",
+        "explanation": "Pod B도 라벨(app: web)은 Service selector와 일치하지만 Ready=False이므로 트래픽 분배 대상에서는 자동 제외됩니다.",
         "kind": "논리 관계",
         "kindCode": "L",
         "labelKo": "라벨 일치"
@@ -4584,7 +4584,7 @@
         "source": "AUX-14_edge",
         "target": "AUX-14_svc",
         "label": "Entry must work",
-        "explanation": "고객이 서비스에 접근하려면 외부 진입점이 동작해야 합니다.",
+        "explanation": "클라이언트가 서비스에 접근하려면 외부 진입점이 동작해야 합니다.",
         "kind": "의존·물리 배치",
         "kindCode": "P",
         "labelKo": "진입점 정상 필요"
@@ -4604,7 +4604,7 @@
         "source": "AUX-14_db",
         "target": "AUX-14_svc",
         "label": "Transaction must succeed",
-        "explanation": "주문 서비스는 정상적인 DB 트랜잭션을 필요로 합니다.",
+        "explanation": "요청 서비스는 정상적인 DB 트랜잭션을 필요로 합니다.",
         "kind": "의존·물리 배치",
         "kindCode": "P",
         "labelKo": "DB 트랜잭션 필요"
@@ -4629,7 +4629,7 @@
         "labelKo": "DNS 조회",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "explanation": "고객 브라우저가 공개 DNS에 shop.example.test를 질의해 외부 진입용 공인 IP(203.0.113.10) A 레코드를 얻습니다."
+        "explanation": "클라이언트 브라우저가 공개 DNS에 lab.example.test를 질의해 외부 진입용 공인 IP(203.0.113.10) A 레코드를 얻습니다."
       },
       {
         "id": "DEP-13:1",
@@ -4639,7 +4639,7 @@
         "labelKo": "203.0.113.10:443",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "explanation": "고객 브라우저가 DNS로 얻은 공인 IP 203.0.113.10의 443 포트로 HTTPS(TCP/TLS) 연결을 시작해 외부 방화벽에 도달합니다."
+        "explanation": "클라이언트 브라우저가 DNS로 얻은 공인 IP 203.0.113.10의 443 포트로 HTTPS(TCP/TLS) 연결을 시작해 외부 방화벽에 도달합니다."
       },
       {
         "id": "DEP-13:2",
@@ -4679,7 +4679,7 @@
         "labelKo": "규칙 설치",
         "kind": "실행·설정",
         "kindCode": "C",
-        "explanation": "kube-proxy는 API의 Service·EndpointSlice를 관측하여 규칙을 구성합니다. 고객 패킷이 kube-proxy 프로세스를 통과하지 않습니다."
+        "explanation": "kube-proxy는 API의 Service·EndpointSlice를 관측하여 규칙을 구성합니다. 클라이언트 패킷이 kube-proxy 프로세스를 통과하지 않습니다."
       },
       {
         "id": "DEP-13:6",
@@ -4694,7 +4694,7 @@
       {
         "id": "DEP-13:7",
         "source": "gwd",
-        "target": "shop",
+        "target": "lab",
         "label": "HTTP · Web Service",
         "labelKo": "HTTP · Web Service",
         "kind": "업무 데이터 통신",
@@ -4711,7 +4711,7 @@
         "labelKo": "DNS 조회",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "explanation": "DNS는 공개 접속 주소를 반환할 뿐 고객 HTTPS 패킷을 중계하지 않습니다."
+        "explanation": "DNS는 공개 접속 주소를 반환할 뿐 클라이언트 HTTPS 패킷을 중계하지 않습니다."
       },
       {
         "id": "DEP-14:1",
@@ -4721,7 +4721,7 @@
         "labelKo": "공인 IP:443",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "explanation": "고객은 DNS에서 반환받은 공인 주소로 연결합니다."
+        "explanation": "클라이언트는 DNS에서 반환받은 공인 주소로 연결합니다."
       },
       {
         "id": "DEP-14:2",
@@ -4826,7 +4826,7 @@
       {
         "id": "DEP-14:12",
         "source": "gwd",
-        "target": "shop",
+        "target": "lab",
         "label": "HTTP · Web Service",
         "labelKo": "HTTP · Web Service",
         "kind": "업무 데이터 통신",
@@ -4843,7 +4843,7 @@
         "labelKo": "DNS 조회",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "explanation": "DNS는 공개 접속 주소를 반환할 뿐 고객 HTTPS 패킷을 중계하지 않습니다."
+        "explanation": "DNS는 공개 접속 주소를 반환할 뿐 클라이언트 HTTPS 패킷을 중계하지 않습니다."
       },
       {
         "id": "DEP-15:1",
@@ -4853,7 +4853,7 @@
         "labelKo": "공인 IP:443",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "explanation": "고객은 DNS에서 반환받은 공인 주소로 연결합니다."
+        "explanation": "클라이언트는 DNS에서 반환받은 공인 주소로 연결합니다."
       },
       {
         "id": "DEP-15:2",
@@ -4923,7 +4923,7 @@
         "labelKo": "BGP VIP 광고",
         "kind": "상태 관측",
         "kindCode": "O",
-        "explanation": "WK-04 Speaker가 BGP 세션을 통해 VIP 경로를 광고합니다. TCP 179는 BGP 제어 세션이며 고객 TCP 443과 구분합니다."
+        "explanation": "WK-04 Speaker가 BGP 세션을 통해 VIP 경로를 광고합니다. TCP 179는 BGP 제어 세션이며 클라이언트 TCP 443과 구분합니다."
       },
       {
         "id": "DEP-15:9",
@@ -4988,7 +4988,7 @@
       {
         "id": "DEP-15:15",
         "source": "gwd",
-        "target": "shop",
+        "target": "lab",
         "label": "HTTP · Web Service",
         "labelKo": "HTTP · Web Service",
         "kind": "업무 데이터 통신",
@@ -5100,7 +5100,7 @@
       {
         "id": "DEP-16:10",
         "source": "gwd",
-        "target": "shop",
+        "target": "lab",
         "label": "HTTP 요청",
         "labelKo": "HTTP 요청",
         "kind": "업무 데이터 통신",
@@ -5199,7 +5199,7 @@
         "labelKo": "DNS 조회",
         "kind": "네트워크 데이터 전달",
         "kindCode": "N",
-        "explanation": "DNS는 공개 접속 주소를 반환할 뿐 고객 HTTPS 패킷을 중계하지 않습니다."
+        "explanation": "DNS는 공개 접속 주소를 반환할 뿐 클라이언트 HTTPS 패킷을 중계하지 않습니다."
       },
       {
         "id": "DEP-12:1",
@@ -5209,7 +5209,7 @@
         "labelKo": "공인 IP:443",
         "kind": "업무 데이터 통신",
         "kindCode": "D",
-        "explanation": "고객은 공개 주소로 HTTPS 연결을 시작합니다."
+        "explanation": "클라이언트는 공개 주소로 HTTPS 연결을 시작합니다."
       },
       {
         "id": "DEP-12:2",
@@ -5239,7 +5239,7 @@
         "labelKo": "관리 :6443",
         "kind": "관리 API 요청·변경",
         "kindCode": "A",
-        "explanation": "운영자는 허용된 관리망으로 API LB에 연결합니다. 고객 공개 주소와 다릅니다."
+        "explanation": "운영자는 허용된 관리망으로 API LB에 연결합니다. 클라이언트 공개 주소와 다릅니다."
       },
       {
         "id": "DEP-12:5",
@@ -5264,7 +5264,7 @@
       {
         "id": "DEP-12:7",
         "source": "gwd",
-        "target": "shop",
+        "target": "lab",
         "label": "HTTP",
         "labelKo": "HTTP",
         "kind": "업무 데이터 통신",
@@ -5273,7 +5273,7 @@
       },
       {
         "id": "DEP-12:8",
-        "source": "shop",
+        "source": "lab",
         "target": "store",
         "label": "볼륨 I/O · 백업",
         "labelKo": "볼륨 I/O · 백업",
