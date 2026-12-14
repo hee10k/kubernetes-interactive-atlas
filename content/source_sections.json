@@ -1,0 +1,274 @@
+{
+  "https://kubernetes.io/docs/concepts/architecture/": [
+    "control-plane-components",
+    "Control plane components"
+  ],
+  "https://kubernetes.io/docs/concepts/architecture/controller/": [
+    "control-via-api-server",
+    "Control via API server"
+  ],
+  "https://kubernetes.io/docs/concepts/architecture/garbage-collection/": [
+    "owners-dependents",
+    "Owners and dependents"
+  ],
+  "https://kubernetes.io/docs/concepts/architecture/leases/": [
+    "node-heart-beats",
+    "Node heartbeats"
+  ],
+  "https://kubernetes.io/docs/concepts/architecture/nodes/": [
+    "node-controller",
+    "Node controller"
+  ],
+  "https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/": [
+    "provisioning",
+    "Node provisioning"
+  ],
+  "https://kubernetes.io/docs/concepts/cluster-administration/observability/": [
+    "metrics",
+    "Metrics"
+  ],
+  "https://kubernetes.io/docs/concepts/configuration/configmap/": [
+    "mounted-configmaps-are-updated-automatically",
+    "Mounted ConfigMaps are updated automatically"
+  ],
+  "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/": [
+    "requests-and-limits",
+    "Requests and limits"
+  ],
+  "https://kubernetes.io/docs/concepts/configuration/secret/": [
+    "uses-for-secrets",
+    "Uses for Secrets"
+  ],
+  "https://kubernetes.io/docs/concepts/containers/": [
+    "container-images",
+    "Container images"
+  ],
+  "https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/apiserver-aggregation/": [
+    "aggregation-layer",
+    "Aggregation layer"
+  ],
+  "https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/custom-resources/": [
+    "custom-controllers",
+    "Custom controllers"
+  ],
+  "https://kubernetes.io/docs/concepts/extend-kubernetes/operator/": [
+    "operators-in-kubernetes",
+    "Operators in Kubernetes"
+  ],
+  "https://kubernetes.io/docs/concepts/overview/": [
+    "why-you-need-kubernetes-and-what-can-it-do",
+    "Why you need Kubernetes and what it can do"
+  ],
+  "https://kubernetes.io/docs/concepts/overview/working-with-objects/": [
+    "object-spec-and-status",
+    "Object spec and status"
+  ],
+  "https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/": [
+    "how-finalizers-work",
+    "How finalizers work"
+  ],
+  "https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/": [
+    "label-selectors",
+    "Label selectors"
+  ],
+  "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/": [
+    "when-to-use-multiple-namespaces",
+    "When to Use Multiple Namespaces"
+  ],
+  "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/": [
+    "node-affinity",
+    "Node affinity"
+  ],
+  "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/": [
+    "scheduling",
+    "Scheduling overview"
+  ],
+  "https://kubernetes.io/docs/concepts/scheduling-eviction/scheduling-framework/": [
+    "scheduling-cycle-binding-cycle",
+    "Scheduling cycle & binding cycle"
+  ],
+  "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/": [
+    "concepts",
+    "Concepts"
+  ],
+  "https://kubernetes.io/docs/concepts/scheduling-eviction/topology-spread-constraints/": [
+    "topologyspreadconstraints-field",
+    "topologySpreadConstraints field"
+  ],
+  "https://kubernetes.io/docs/concepts/security/controlling-access/": [
+    "authorization",
+    "Authorization"
+  ],
+  "https://kubernetes.io/docs/concepts/services-networking/": [
+    "the-kubernetes-network-model",
+    "The Kubernetes network model"
+  ],
+  "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/": [
+    "dns-records",
+    "DNS Records"
+  ],
+  "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/": [
+    "conditions",
+    "Conditions"
+  ],
+  "https://kubernetes.io/docs/concepts/services-networking/gateway/": [
+    "resource-model",
+    "Resource model"
+  ],
+  "https://kubernetes.io/docs/concepts/services-networking/ingress/": [
+    "ingress-rules",
+    "Ingress rules"
+  ],
+  "https://kubernetes.io/docs/concepts/services-networking/network-policies/": [
+    "the-two-sorts-of-pod-isolation",
+    "The two sorts of pod isolation"
+  ],
+  "https://kubernetes.io/docs/concepts/services-networking/service/": [
+    "endpointslices",
+    "EndpointSlices"
+  ],
+  "https://kubernetes.io/docs/concepts/storage/persistent-volumes/": [
+    "binding",
+    "Binding"
+  ],
+  "https://kubernetes.io/docs/concepts/storage/storage-classes/": [
+    "volume-binding-mode",
+    "Volume binding mode"
+  ],
+  "https://kubernetes.io/docs/concepts/storage/volume-snapshots/": [
+    "lifecycle-of-a-volume-snapshot-and-volume-snapshot-content",
+    "Lifecycle of a volume snapshot and volume snapshot content"
+  ],
+  "https://kubernetes.io/docs/concepts/storage/volumes/": [
+    "why-volumes-are-important",
+    "Why volumes are important"
+  ],
+  "https://kubernetes.io/docs/concepts/workloads/autoscaling/": [
+    "scaling-workloads-automatically",
+    "Scaling workloads automatically"
+  ],
+  "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/": [
+    "algorithm-details",
+    "Algorithm details"
+  ],
+  "https://kubernetes.io/docs/concepts/workloads/controllers/": [
+    "",
+    "Workload Management"
+  ],
+  "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/": [
+    "writing-a-cronjob-spec",
+    "Writing a CronJob spec"
+  ],
+  "https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/": [
+    "writing-a-daemonset-spec",
+    "Writing a DaemonSet Spec"
+  ],
+  "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/": [
+    "updating-a-deployment",
+    "Updating a Deployment"
+  ],
+  "https://kubernetes.io/docs/concepts/workloads/controllers/job/": [
+    "running-an-example-job",
+    "Running an example Job"
+  ],
+  "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/": [
+    "how-a-replicaset-works",
+    "How a ReplicaSet works"
+  ],
+  "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/": [
+    "using-statefulsets",
+    "Using StatefulSets"
+  ],
+  "https://kubernetes.io/docs/concepts/workloads/pods/": [
+    "what-is-a-pod",
+    "What is a Pod?"
+  ],
+  "https://kubernetes.io/docs/concepts/workloads/pods/disruptions/": [
+    "voluntary-and-involuntary-disruptions",
+    "Voluntary and involuntary disruptions"
+  ],
+  "https://kubernetes.io/docs/concepts/workloads/pods/init-containers/": [
+    "understanding-init-containers",
+    "Understanding init containers"
+  ],
+  "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/": [
+    "pod-phase",
+    "Pod phase"
+  ],
+  "https://kubernetes.io/docs/concepts/workloads/pods/pod-qos/": [
+    "quality-of-service-classes",
+    "Quality of Service classes"
+  ],
+  "https://kubernetes.io/docs/concepts/workloads/pods/probes/": [
+    "readiness-probe",
+    "Readiness probe"
+  ],
+  "https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/": [
+    "pod-sidecar-containers",
+    "Sidecar containers in Kubernetes"
+  ],
+  "https://kubernetes.io/docs/reference/access-authn-authz/admission-controllers/": [
+    "what-are-they",
+    "What are they?"
+  ],
+  "https://kubernetes.io/docs/reference/access-authn-authz/authentication/": [
+    "users-in-kubernetes",
+    "Users in Kubernetes"
+  ],
+  "https://kubernetes.io/docs/reference/access-authn-authz/authorization/": [
+    "determine-whether-a-request-is-allowed-or-denied",
+    "Authorization verdicts"
+  ],
+  "https://kubernetes.io/docs/reference/access-authn-authz/rbac/": [
+    "role-and-clusterrole",
+    "Role and ClusterRole"
+  ],
+  "https://kubernetes.io/docs/reference/networking/virtual-ips/": [
+    "proxy-mode-iptables",
+    "iptables proxy mode"
+  ],
+  "https://kubernetes.io/docs/reference/setup-tools/kubeadm/implementation-details/": [
+    "kubeadm-init-workflow-internal-design",
+    "kubeadm init workflow internal design"
+  ],
+  "https://kubernetes.io/docs/reference/using-api/api-concepts/": [
+    "efficient-detection-of-changes",
+    "Efficient detection of changes"
+  ],
+  "https://kubernetes.io/docs/reference/using-api/server-side-apply/": [
+    "field-management",
+    "Field management"
+  ],
+  "https://kubernetes.io/docs/setup/production-environment/container-runtimes/": [
+    "install-and-configure-prerequisites",
+    "Install and configure prerequisites"
+  ],
+  "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/": [
+    "initializing-your-control-plane-node",
+    "Initializing your control-plane node"
+  ],
+  "https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/high-availability/": [
+    "stacked-control-plane-and-etcd-nodes",
+    "Stacked control plane and etcd nodes"
+  ],
+  "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/": [
+    "restoring-an-etcd-cluster",
+    "Restoring an etcd cluster"
+  ],
+  "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-certs/": [
+    "check-certificate-expiration",
+    "Certificate expiry and management"
+  ],
+  "https://kubernetes.io/docs/tasks/administer-cluster/kubeadm/kubeadm-upgrade/": [
+    "upgrading-control-plane-nodes",
+    "Upgrading control plane nodes"
+  ],
+  "https://kubernetes.io/docs/tasks/debug/": [
+    "getting-help",
+    "Getting help"
+  ],
+  "https://kubernetes.io/docs/tasks/debug/debug-cluster/resource-metrics-pipeline/": [
+    "metrics-server",
+    "Metrics Server"
+  ]
+}

@@ -9,11 +9,25 @@ const mechanisms=(()=>{
    '<button data-platform-zoom>L2 실행 구조 보기 →</button></div>';
  }
  intro.addEventListener('click',e=>{if(e.target.closest('[data-platform-zoom]'))chapterScenes.move('runtime')});
+ function reference(){
+  intro.hidden=true;document.body.classList.remove('platform-home');
+  const cta=$('mobile-read-cta');if(cta)canvas.append(cta);
+  requestAnimationFrame(()=>fit());
+ }
+ intro.addEventListener('click',e=>{
+  if(e.target.closest('[data-open-scene=inside]'))chapterScenes.move('inside');
+  if(e.target.closest('[data-show-ref]'))reference();
+ });
  function mount(id,manual=false){
   if(!manual)modes.network=+!!selected;
-  intro.hidden=id!=='C1-01'||!!selected||modes.network===1;
+  const c=M.chapters[id],guided=c&&['concept','deployment'].includes(c.primary)&&!serverView(id)&&study.anchor===id&&!$('lesson-tools').hidden;
+  intro.hidden=(!guided&&id!=='C1-01')||!!selected||modes.network===1;
   document.body.classList.toggle('platform-home',!intro.hidden);
-  if(!intro.hidden)overview();
+  if(!intro.hidden){
+   intro.scrollTop=0;
+   if(guided)intro.innerHTML='<div><small>L2 · 실행 구조</small><h2>'+esc(M.course[id].focus)+'</h2>'+architecture.runtime(c,id)+'<button data-show-ref>'+esc(c.primary==='concept'?'객체 관계와 세부 그림':'실제 배치도')+' 보기</button></div>';
+   else overview();
+  }
   const cta=$('mobile-read-cta');
   if(cta)(intro.hidden?canvas:intro).append(cta);
  }
@@ -72,6 +86,19 @@ const mechanisms=(()=>{
  });
  function supplemental(id,i){
   switch(id){
+   case 'C1-01':return opt('apiLoss',['정상','관리 API 중단'])+row('개발자 → 관리 API',modes.apiLoss?'변경 요청 실패 · 새 상태 조회 불가':'변경·조회 가능')+row('사용자 → 기존 앱','이미 설정된 경로와 앱이 정상이면 접속 가능')+'<small>위 복제 수는 관측에 성공한 시점의 예시입니다.</small>';
+   case 'C2-03':return opt('interface',['CRI','CNI','CSI'])+row('경계',['kubelet → 런타임','런타임 → 네트워크 플러그인','kubelet → 스토리지 드라이버'][modes.interface||0])+row('먼저 확인',['컨테이너 실행 요청','샌드박스 주소 할당','볼륨 게시와 마운트'][modes.interface||0]);
+   case 'C2-05':return opt('binding',['Immediate','WaitForFirstConsumer'])+row('공급 시점',modes.binding?'첫 소비자의 배치 조건이 결정될 때까지 대기 가능':'클레임 생성 후 공급 시작')+row('확인','StorageClass의 volumeBindingMode와 PVC 이벤트');
+   case 'C2-07':return row('설치 도구','Helm 또는 Kustomize로 배포 정의 구성')+row('관측','kubectl top nodes · 실제 수집 시각은 Metrics API에서 확인');
+   case 'DYN-13':return opt('rollback',['업데이트 관찰','이전 리비전 선택'])+row('배포 기록',modes.rollback?'이전 Pod 템플릿으로 새 롤아웃 · 완료는 별도 확인':'새 버전의 준비와 가용 수 비교')+row('검증','kubectl rollout history deployment/demo · kubectl rollout status deployment/demo');
+   case 'DYN-06':return opt('pull',['인증 정상','레지스트리 인증 실패'])+row('이미지 확보',modes.pull?'새 이미지 필요 · ErrImagePull → ImagePullBackOff · 앱 시작 대기':'가져온 이미지로 초기화와 시작 가능');
+   case 'C3-13':return opt('routeAccept',['연결 허용','연결 거절'])+row('HTTPRoute · 부모별',modes.routeAccept?'Accepted=False · 연결 조건과 allowedRoutes 확인':'Accepted=True · 백엔드 참조는 ResolvedRefs로 별도 확인')+row('Gateway','Programmed와 실제 요청 성공을 구분');
+   case 'AUX-21':return opt('snap',['스냅샷 보존','스냅샷 삭제'])+row('별도 스냅샷 정책',modes.snap?'Delete · 스냅샷 객체 삭제 시 백엔드 스냅샷도 정리':'Retain · 객체 삭제 후에도 스냅샷 콘텐츠와 실데이터 보존')+'<small>스냅샷 지원 드라이버와 컨트롤러가 필요합니다. PV 회수 정책과 독립적입니다.</small>';
+   case 'AUX-26':return opt('cert',['유효 기간 충분','만료 임박'])+row('인증서 확인','kubeadm certs check-expiration')+row('운영 판단',modes.cert?'관리 주체·갱신 계획 및 재시작 영향 확인':'버전 호환성과 노드별 여유 용량 확인');
+   case 'DYN-03':return opt('schema',['유효한 명세','잘못된 필드 형식'])+row('검증 결과',modes.schema?'형식 오류로 거부 · 새로운 목표가 기록되지 않음':'요청이 허용되면 저장 · 준비 상태는 별도 조회');
+   case 'DYN-01':return opt('addon',['네트워크 설치 전','네트워크 설치 후'])+row('네트워크',modes.addon?'노드 Ready와 CoreDNS 준비 상태 확인':'일반적인 kubeadm 구성에서는 네트워크 추가 기능이 없어 CoreDNS가 대기할 수 있음')+row('설치 실습','연결 실습에서 Helm과 Kustomize의 배포 결과 비교');
+   case 'AUX-19':return opt('entry',['Ingress','Gateway API'])+row('HTTP 전달',modes.entry?'GatewayClass → Gateway ← HTTPRoute → Service':'IngressClass · Ingress → Service')+row('구현체','리소스만 등록해도 트래픽을 전달하는 프록시가 자동으로 생긴다고 가정하지 않습니다.');
+
    case 'AUX-12':return '<label for="cpu-demand">다른 요청량으로 계산　<output id="cpu-label">'+cpu+'m</output></label><input type="range" min="50" max="1200" step="50" id="cpu-demand" value="'+cpu+'"><div id="cpu-out" aria-live="polite">'+cpuResult()+'</div><small>위 표는 600m 기준입니다. 아래 계산은 CPU 요청량만 비교합니다.</small>';
    case 'AUX-01':return row('선언 · spec','replicas: '+(i?3:2))+row('관찰 · status','readyReplicas: '+(i===2?3:2))+'<small>조회 결과에는 사용자가 제출한 spec과 별도 주체가 보고한 status가 함께 있습니다.</small>';
    case 'AUX-02':return opt('identity',['처음','라벨만 변경','같은 이름으로 재생성'])+row('이름 / UID','web / '+(modes.identity===2?'B':'A'))+row('app=web 선택자',modes.identity===1?'app=api · 제외':'app=web · 일치');
@@ -131,5 +158,5 @@ const mechanisms=(()=>{
   }
   document.querySelector('[data-model="'+key+'"][aria-pressed=true]')?.focus({preventScroll:true});
  });
- return {actions,mount,inside,experiment,topology,reset(id){modes.layout=id==='DEP-09'?3:0;modes.ext=+(id==='DEP-13');modes.hop=0;Object.assign(modes,{down:0,workers:0,etcd:0})}};
+ return {actions,mount,reference,inside,experiment,topology,reset(id){modes.layout=id==='DEP-09'?3:0;modes.ext=+(id==='DEP-13');modes.hop=0;Object.assign(modes,{down:0,workers:0,etcd:0})}};
 })();

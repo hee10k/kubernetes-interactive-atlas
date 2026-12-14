@@ -55,7 +55,7 @@ def build(experimental=False):
                 not all(key.startswith(prefix) for key, prefix in zip(path, ('C2-', 'C3-', 'DYN-')))):
             raise ValueError(t['key'])
     chapters = model['chapters'] = load('content/chapters.json')
-    for name in ('course','contexts','structures','skills','tasks','basics','exams'):
+    for name in ('course','contexts','structures','skills','tasks','basics','exams','storyboards','source_sections'):
         model[name] = load('content/'+name+'.json')
     course = model['course']
     order = list(course)
@@ -71,6 +71,8 @@ def build(experimental=False):
             view['summary']='개발자와 배포 도구가 원하는 앱의 상태를 전달하면 Kubernetes가 서버에 앱을 배치하고 실행 상태를 유지합니다. 운영자는 자원과 권한을 관리하고 최종 사용자는 배포된 앱에 접속합니다.'
         if key=='DEP-02':
             view['part']=course['DEP-01']['part']
+    from validate_storyboards import validate as validate_stories
+    validate_stories(model)
     from validate_training import check
     check(model,labs)
     if list(chapters) != order:
@@ -88,8 +90,8 @@ def build(experimental=False):
                 or not all(item['parts']) or not item['parts'] or not item['fields']
                 or len(item['states']) < 2 or any(len(row)!=1+len(item['fields']) or not all(row) for row in item['states'])):
             raise ValueError(key)
-    styles = ['style.css','atlas-v3.css','atlas-learning.css','course.css','engine/style.css','chapters.css','practice.css']
-    scripts = ['engine/atlas-c4.js','atlas-v3.js','server.js','atlas-topics.js','architecture.js','mechanisms.js','chapters.js','atlas-learning.js','practice.js']
+    styles = ['style.css','atlas-v3.css','atlas-learning.css','course.css','engine/style.css','chapters.css','practice.css','story.css']
+    scripts = ['engine/atlas-c4.js','atlas-v3.js','server.js','atlas-topics.js','architecture.js','mechanisms.js','observations.js','chapters.js','atlas-learning.js','practice.js']
     if experimental:
         styles.append('atlas-experimental.css')
         scripts.append('atlas-experimental.js')

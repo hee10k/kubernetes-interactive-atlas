@@ -4,9 +4,13 @@
 
 공식 Kubernetes 개념을 따라가는 **8부 57개 본문**입니다. 개발자·운영자·최종 사용자와 Kubernetes의 관계를 살펴본 뒤 이미지와 실행 환경, API와 워크로드, 배치, 네트워크, 스토리지, 보안, 운영, 장애 진단으로 이어집니다. #SYS는 첫 장 #C1-01로 연결됩니다. DEP-01과 DEP-02는 한 장에서 실행 방식을 비교하며 진도를 공유합니다.
 
+[전면 재작업 계획](docs/2026-12-14-atlas-full-redesign-plan.md) · [57장 검수표](docs/2026-12-14-review.md)
+
 ## 학습 순서와 구조 탐색
 
-- [학습 순서와 장별 공식 자료](content/course.json), [장별 구조와 실험](content/chapters.json), [심화 자료 연결](content/structures.json)에 57장의 질문과 182개 관찰 조건을 정리했습니다. 구조 보기에서 실행 단위와 내부 기능을 선택하면 동작 실험으로 이어집니다.
+- [장별 설계](content/storyboards.json)에서 요청 주체, 외부 관계, 내부 구성의 연결, 실험 유형과 예측 질문을 정의합니다. [공식 문서 위치](content/source_sections.json)는 조건 실험의 참고 자료에 사용합니다. 원본 도식은 기존 주소와 상세 보기에 남아 있습니다.
+
+- [학습 순서와 장별 공식 자료](content/course.json), [장별 구조와 실험](content/chapters.json), [심화 자료 연결](content/structures.json)에 57장의 질문과 185개 관찰 조건을 정리했습니다. 구조 보기에서 실행 단위와 내부 기능을 선택하면 동작 실험으로 이어집니다.
 - 상단 화살표로 각 장의 L1 시스템 맥락 → L2 실행 구조 → L3 내부 구성 → L4 동작 원리를 따라갑니다. L4 다음에는 다음 장의 L1이 열립니다. 목차에서 직접 열면 해당 도식의 위치로 이동합니다. 배치도와 객체 개념도는 별도 참고 그림입니다.
 - [선언적 제어와 조정 루프](https://hee10k.github.io/kubernetes-interactive-atlas/#C2-01)는 L2에서 시작합니다. L3에서 컨트롤러 관리자의 내부를 펼치고 L4에서 복제본 조정 과정을 살펴보세요.
 - 학습 목차의 이전 장·다음 장과 대괄호 키는 본문 순서를 따릅니다. 도입 질문 10개는 별도 진도 없이 볼 수 있습니다. 주제별 탭은 16개 바로가기입니다.
@@ -37,12 +41,16 @@ git diff --exit-code -- index.html
 python tests/test_abstractions.py
 python tests/test_chapter_scenes.py
 python tests/test_course_flow.py
+python tests/test_story_integrity.py
+python tests/test_storyboards.py
 python tests/test_training.py
 python tests/test_learning_atlas.py
 python scripts/build_learning.py --experimental
 python tests/test_experimental_atlas.py
 python scripts/build_learning.py
 ```
+
+화면 검수 자료를 다시 만들려면 `ATLAS_CAPTURE=/tmp/atlas-scenes python tests/test_storyboards.py`를 실행하세요. 네 가지 화면 크기에서 각 장의 네 단계가 저장됩니다. 시퀀스가 있는 장은 L4에서 조건 실험도 함께 검사합니다.
 
 실험판은 로컬 비교용입니다. 공개 기본 빌드에 실험 탭이 포함되지 않습니다. 브라우저 회귀 검사와 실제 Kubernetes 실습, 학습자 평가, 접근성 감사를 구분합니다.
 

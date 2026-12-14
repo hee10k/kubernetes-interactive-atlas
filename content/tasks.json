@@ -45,7 +45,7 @@
     "proof": "한 멤버가 없어도 ok=true가 읽히며 복귀 후 etcd 전체 멤버가 정상이다."
   },
   "P06": {
-    "view": "C2-07",
+    "view": "DYN-01",
     "title": "Helm·Kustomize 설치",
     "skill": "A6",
     "env": "독립 클러스터 2개 · Helm과 동일 버전의 Metrics Server 매니페스트",

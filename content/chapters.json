@@ -1,30 +1,29 @@
 {
   "C1-01": {
-    "question": "목표는 3개, 준비된 Pod는 2개입니다. 새 Pod가 필요할까요?",
+    "question": "배포 실패와 앱 접속 실패를 어떻게 구별할까요?",
     "actor": [
       "관리자 · 배포 도구",
       "목표 상태 선언"
     ],
     "system": [
       "Kubernetes",
-      "컨테이너화된 워크로드와 서비스 관리"
+      "관리 요청의 접점"
     ],
     "caller": [
-      "API 서버",
-      "목표와 관측 상태 구독"
+      "kubectl",
+      "목표 제출"
     ],
-    "unit": "kube-controller-manager",
+    "unit": "API 서버",
     "peer": [
-      "API 서버",
-      "Pod 생성 요청"
+      "etcd",
+      "상태 저장·조회"
     ],
     "parts": [
-      "변경 감시기",
-      "소유 관계 인덱스",
-      "ReplicaSet 조정기",
-      "Pod 제어 클라이언트"
+      "요청 처리기",
+      "저장 계층",
+      "변경 구독 처리기"
     ],
-    "experiment": "복제 수 판단",
+    "experiment": "관리 경로와 앱 상태",
     "fields": [
       "목표",
       "활성",
@@ -50,33 +49,32 @@
         "3"
       ]
     ],
-    "answer": "안정된 단일 ReplicaSet에서 삭제와 롤아웃이 없다고 가정합니다. 활성 수가 부족하면 생성을 요청합니다. 준비 중인 Pod도 활성 수에 포함됩니다.",
-    "inputDirection": "out",
-    "insideNote": "ReplicaSet 컨트롤러가 활성 Pod를 셉니다. 배정된 Pod를 실제로 실행하고 준비 상태를 보고하는 역할은 각 노드의 kubelet이 맡습니다.",
+    "answer": "조회할 수 없는 상태와 실제 실행 중단은 다릅니다. 아래 복제 수는 정상적으로 관측할 수 있을 때의 별도 예시입니다. 한 ReplicaSet에서 삭제와 롤아웃이 없을 때 준비 중인 Pod도 활성 수에 포함됩니다.",
+    "inputDirection": "in",
+    "insideNote": "앱 접속 경로는 관리 API와 분리됩니다. 실행 상태를 조정하는 컨트롤러는 별도 프로그램입니다.",
     "visual": "comparison",
     "trace": [
-      2,
-      1,
       0,
-      0
+      1,
+      2
     ],
-    "goal": "사용자는 실행할 복제 수를 정합니다. 플랫폼은 부족한 복제본을 보충하지만 준비 여부는 별도로 보고합니다.",
+    "goal": "관리 API가 잠시 응답하지 않아도 이미 실행 중인 앱에 대한 요청은 성공할 수 있습니다.",
     "responsibilities": [
-      "객체 변경을 구독한다",
-      "같은 ReplicaSet이 소유한 활성 Pod를 센다",
-      "목표에서 활성 수를 뺀다",
-      "부족분만큼 Pod 생성을 요청한다"
+      "관리 요청의 대상을 확인한다",
+      "허용된 객체를 기록하거나 읽는다",
+      "관찰 중인 클라이언트에 변경을 전달한다"
     ],
     "signals": [
-      3,
+      2,
       2,
       1
     ],
     "context": 0,
-    "primary": "context"
+    "primary": "context",
+    "entry": "context"
   },
   "DEP-01": {
-    "question": "이미지 하나를 두 번 실행하면 무엇을 공유할까요?",
+    "question": "A가 만든 파일이 B에서도 보일까요?",
     "actor": [
       "운영자",
       "이미지 실행 요청"
@@ -129,7 +127,7 @@
     "inputDirection": "in",
     "insideNote": "이미지 레이어 위에 인스턴스별 스냅샷을 준비합니다. 실행 태스크와 보관 중인 이미지는 수명이 다릅니다.",
     "visual": "comparison",
-    "goal": "하나의 이미지를 여러 번 실행해도 각 인스턴스가 쓴 파일은 따로 관리됩니다.",
+    "goal": "원본 이미지는 그대로 두고 인스턴스별 변경을 따로 기록합니다.",
     "responsibilities": [
       "이미지 참조를 레이어로 해석한다",
       "인스턴스별 쓰기 계층을 만든다",
@@ -141,10 +139,11 @@
       2
     ],
     "context": 1,
-    "primary": "deployment"
+    "primary": "deployment",
+    "entry": "runtime"
   },
   "DEP-03": {
-    "question": "운영자가 앱 실행을 맡기면 무엇이 달라지나?",
+    "question": "서버 전체가 멈춰도 그 안의 관리 기능이 동작할까요?",
     "actor": [
       "운영자",
       "앱 실행 위임"
@@ -155,7 +154,7 @@
     ],
     "caller": [
       "API 서버",
-      "배정 정보"
+      "배정 관측"
     ],
     "unit": "kubelet",
     "peer": [
@@ -200,7 +199,7 @@
     ],
     "inputDirection": "out",
     "visual": "comparison",
-    "goal": "하나의 노드에서 실행 중인 프로그램이 멈추면 다시 시작할 수 있습니다. 노드 자체가 멈추면 대신 실행할 다른 노드가 필요합니다.",
+    "goal": "노드와 클러스터는 서버가 한 대일 때에도 역할이 다릅니다.",
     "responsibilities": [
       "이 노드에 배정된 Pod를 확인한다",
       "실행 상태와 재시작 정책을 대조한다",
@@ -212,10 +211,11 @@
       0
     ],
     "context": 1,
-    "primary": "deployment"
+    "primary": "deployment",
+    "entry": "runtime"
   },
   "C2-01": {
-    "question": "운영자가 앱 수를 지정하면 누가 맞추나?",
+    "question": "두 개만 준비됐다는 사실로 생성 필요성을 알 수 있을까요?",
     "actor": [
       "운영자",
       "앱 3개 요청"
@@ -242,26 +242,37 @@
     "fields": [
       "목표",
       "활성",
-      "부족"
+      "부족",
+      "준비"
     ],
     "states": [
       [
         "평형",
         "3",
         "3",
-        "0"
+        "0",
+        "3"
       ],
       [
         "한 개 손실",
         "3",
         "2",
-        "1"
+        "1",
+        "2"
       ],
       [
         "생성 후",
         "3",
         "3",
-        "0"
+        "0",
+        "2"
+      ],
+      [
+        "준비 완료",
+        "3",
+        "3",
+        "0",
+        "3"
       ]
     ],
     "answer": "컨트롤러가 차이를 줄입니다. 활성 Pod 수가 목표와 같아도 모두 준비됐다는 뜻은 아닙니다.",
@@ -270,22 +281,29 @@
     ],
     "inputDirection": "out",
     "visual": "progression",
-    "goal": "사용자는 복제 수를 선언합니다. 플랫폼은 상태가 바뀔 때마다 차이를 다시 확인합니다.",
+    "goal": "조정기는 과거 사건을 그대로 재현하지 않고 다시 읽은 현재 상태를 기준으로 부족분을 판단합니다.",
     "responsibilities": [
       "구독한 객체의 사본을 유지한다",
       "다시 검사할 객체 키를 모은다",
       "필요한 만큼만 생성 또는 삭제를 요청한다"
     ],
     "signals": [
-      0,
-      1,
+      2,
+      2,
+      2,
       2
     ],
     "context": 0,
-    "primary": "runtime"
+    "primary": "runtime",
+    "trace": [
+      1,
+      1,
+      2
+    ],
+    "entry": "runtime"
   },
   "AUX-01": {
-    "question": "운영자가 쓴 목표와 관측 결과는 어디에 있나?",
+    "question": "선언 직후 준비 수는 얼마일까요?",
     "actor": [
       "운영자",
       "목표 수정"
@@ -340,7 +358,7 @@
     ],
     "inputDirection": "in",
     "visual": "progression",
-    "goal": "사용자가 선언한 값과 플랫폼이 보고한 값은 동시에 바뀌지 않을 수 있습니다.",
+    "goal": "요청이 저장되는 시점과 앱이 준비되는 시점 사이에는 간격이 있습니다.",
     "responsibilities": [
       "필드의 형식과 제약을 검사한다",
       "요청한 리소스와 동사를 해석한다",
@@ -352,10 +370,11 @@
       2
     ],
     "context": 0,
-    "primary": "concept"
+    "primary": "concept",
+    "entry": "runtime"
   },
   "AUX-02": {
-    "question": "두 팀이 같은 이름을 쓸 수 있나?",
+    "question": "두 팀이 같은 이름의 앱을 만들 수 있을까요?",
     "actor": [
       "개발팀",
       "같은 이름 등록"
@@ -374,9 +393,9 @@
       "키 저장"
     ],
     "parts": [
-      "요청 정보 해석기",
-      "범위 검사기",
-      "저장 키 생성기"
+      "요청 경로 해석",
+      "이름과 범위 확인",
+      "저장 키 구성"
     ],
     "experiment": "이름 충돌",
     "fields": [
@@ -410,7 +429,7 @@
     ],
     "inputDirection": "in",
     "visual": "comparison",
-    "goal": "팀마다 같은 리소스 이름을 쓸 수 있는 범위가 다릅니다. 라벨은 객체의 신원을 바꾸지 않습니다.",
+    "goal": "이름은 하나의 객체를 식별하고 라벨은 여러 객체를 고릅니다. 범위를 먼저 결정합니다.",
     "responsibilities": [
       "URL에서 리소스 종류와 이름을 읽는다",
       "네임스페이스가 필요한 종류인지 판단한다",
@@ -422,10 +441,11 @@
       1
     ],
     "context": 0,
-    "primary": "concept"
+    "primary": "concept",
+    "entry": "runtime"
   },
   "AUX-16": {
-    "question": "앱은 초기 준비를 언제 끝내나?",
+    "question": "초기화 작업과 계속 실행할 보조 기능의 차이는 무엇인가요?",
     "actor": [
       "개발자",
       "기동 순서 지정"
@@ -436,7 +456,7 @@
     ],
     "caller": [
       "API 서버",
-      "Pod 명세"
+      "명세 조회"
     ],
     "unit": "kubelet",
     "peer": [
@@ -480,7 +500,7 @@
     ],
     "inputDirection": "out",
     "visual": "progression",
-    "goal": "여러 컨테이너를 한 Pod에 넣으면 함께 배치되고 네트워크를 공유합니다. 시작 시점은 역할에 따라 달라집니다.",
+    "goal": "같은 Pod의 컨테이너는 네트워크를 공유합니다. 파일 공유에는 공통 볼륨을 마운트합니다.",
     "responsibilities": [
       "일반 초기화 컨테이너의 완료를 기다린다",
       "재시작 가능한 초기화 컨테이너의 시작을 확인한다",
@@ -492,10 +512,94 @@
       2
     ],
     "context": 1,
-    "primary": "concept"
+    "primary": "concept",
+    "entry": "runtime"
+  },
+  "AUX-15": {
+    "question": "서버를 추가할 때 자동으로 한 개 더 생겨야 하는 작업은 무엇인가요?",
+    "actor": [
+      "개발자",
+      "작업 특성 지정"
+    ],
+    "system": [
+      "Kubernetes",
+      "워크로드 관리"
+    ],
+    "caller": [
+      "API 서버",
+      "작업 명세 관측"
+    ],
+    "unit": "kube-controller-manager",
+    "peer": [
+      "API 서버",
+      "하위 객체 조정"
+    ],
+    "parts": [
+      "리소스 감시기",
+      "워크로드별 조정기",
+      "API 클라이언트"
+    ],
+    "experiment": "유형 선택",
+    "fields": [
+      "관리 대상",
+      "유지 기준",
+      "사용 사례"
+    ],
+    "states": [
+      [
+        "Deployment",
+        "ReplicaSet",
+        "복제 수",
+        "웹"
+      ],
+      [
+        "StatefulSet",
+        "Pod",
+        "순서와 식별자",
+        "DB"
+      ],
+      [
+        "DaemonSet",
+        "노드별 Pod",
+        "대상 노드",
+        "에이전트"
+      ],
+      [
+        "Job",
+        "실행 작업",
+        "완료 횟수",
+        "일괄 처리"
+      ],
+      [
+        "CronJob",
+        "Job",
+        "예약 시각",
+        "정기 작업"
+      ]
+    ],
+    "answer": "필요한 보장에 따라 담당 컨트롤러가 달라집니다. StatefulSet만으로 데이터 복제까지 보장되지는 않습니다.",
+    "inputDirection": "out",
+    "insideNote": "CronJob은 일정에 따라 Job을 생성하고, Job은 완료 조건을 충족할 때까지 Pod를 관리합니다.",
+    "visual": "comparison",
+    "goal": "원하는 결과가 완료인지, 일정 수 유지인지, 노드마다 하나인지부터 고릅니다.",
+    "responsibilities": [
+      "해당 종류의 객체와 하위 상태를 읽는다",
+      "종류별로 필요한 수와 완료 조건을 계산한다",
+      "해당 컨트롤러가 필요한 생성을 요청한다"
+    ],
+    "signals": [
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "context": 0,
+    "primary": "concept",
+    "entry": "runtime"
   },
   "AUX-03": {
-    "question": "앱 세 개를 유지하는 주체는 누구인가?",
+    "question": "한 개가 사라지면 어느 소유자가 보충하나요?",
     "actor": [
       "운영자",
       "복제본 세 개 선언"
@@ -568,7 +672,7 @@
       1,
       2
     ],
-    "goal": "배포 목표를 유지하면서 사라진 실행 단위를 대체합니다. 사용자가 개별 복제본을 다시 만들 필요가 없습니다.",
+    "goal": "버전별 집합과 각 집합의 복제 수를 나누어 관리합니다.",
     "responsibilities": [
       "배포 목표를 ReplicaSet에 반영한다",
       "활성 Pod와 목표 복제 수를 비교한다",
@@ -582,10 +686,11 @@
       0
     ],
     "context": 0,
-    "primary": "concept"
+    "primary": "concept",
+    "entry": "runtime"
   },
   "AUX-17": {
-    "question": "운영자가 설정을 바꿔도 앱이 모르는 이유는?",
+    "question": "재시작 없이 새 값을 볼 수 있는 경로는 어디인가요?",
     "actor": [
       "운영자",
       "설정 변경"
@@ -600,8 +705,8 @@
     ],
     "unit": "kubelet",
     "peer": [
-      "앱 컨테이너",
-      "환경 변수·파일"
+      "앱 프로세스",
+      "환경 변수·파일 제공"
     ],
     "parts": [
       "설정 관리자",
@@ -651,7 +756,7 @@
       1,
       2
     ],
-    "goal": "앱 이미지를 다시 만들지 않아도 설정을 교체할 수 있습니다. 실행 중인 앱이 새 값을 보는 시점은 전달 방식에 달려 있습니다.",
+    "goal": "원본이 바뀌어도 이미 시작한 프로세스의 환경 변수는 자동으로 다시 설정되지 않습니다.",
     "responsibilities": [
       "참조한 설정과 비밀 값을 읽는다",
       "컨테이너가 시작할 때 환경을 만든다",
@@ -664,10 +769,12 @@
       1
     ],
     "context": 1,
-    "primary": "concept"
+    "primary": "concept",
+    "insideNote": "환경 변수는 프로세스 시작 시 결정됩니다. 일반 투영 볼륨은 나중에 갱신될 수 있습니다. subPath 마운트에는 이 자동 갱신이 적용되지 않습니다.",
+    "entry": "runtime"
   },
   "AUX-18": {
-    "question": "배치 성공 후에도 앱이 종료되는 이유는?",
+    "question": "CPU와 메모리의 상한을 넘으면 같은 일이 생길까요?",
     "actor": [
       "개발자",
       "자원 제한 지정"
@@ -688,7 +795,7 @@
     "parts": [
       "cgroup 계측",
       "자원 컨트롤러",
-      "스케줄러와 메모리 회수기"
+      "CPU 시간 제한과 메모리 회수"
     ],
     "experiment": "자원 상한",
     "fields": [
@@ -720,7 +827,7 @@
     "inputDirection": "in",
     "insideNote": "CPU가 제한을 넘으면 실행 시간이 제한될 수 있습니다. 메모리의 경우 회수에 실패하면 커널이 프로세스를 종료할 수 있어 종료 이유와 이벤트를 함께 확인합니다.",
     "visual": "comparison",
-    "goal": "배치에 필요한 자원량과 실행 중 허용할 상한을 따로 정합니다. CPU와 메모리는 제한 방식도 다릅니다.",
+    "goal": "배치에는 요청량을 사용합니다. 실행 중 CPU 제한과 메모리 압박의 결과는 다릅니다.",
     "responsibilities": [
       "cgroup별 사용량을 집계한다",
       "허용된 CPU 시간과 메모리 한도를 비교한다",
@@ -732,10 +839,11 @@
       2
     ],
     "context": 2,
-    "primary": "concept"
+    "primary": "concept",
+    "entry": "runtime"
   },
   "C2-02": {
-    "question": "여러 관리 프로그램은 상태를 어떻게 공유하나?",
+    "question": "저장 직후 캐시가 예전 값을 보여도 될까요?",
     "actor": [
       "배포 도구",
       "설정 변경"
@@ -790,7 +898,7 @@
     ],
     "inputDirection": "in",
     "visual": "progression",
-    "goal": "배포 도구가 보낸 변경은 먼저 기록됩니다. 변경을 구독한 프로그램이 각자 필요한 후속 작업을 수행합니다.",
+    "goal": "한 프로그램의 쓰기 완료가 다른 프로그램의 관측 완료까지 보장하지는 않습니다.",
     "responsibilities": [
       "요청 주체와 리소스 변경을 검증한다",
       "저장소에 변경된 버전을 기록한다",
@@ -802,10 +910,11 @@
       2
     ],
     "context": 0,
-    "primary": "runtime"
+    "primary": "runtime",
+    "entry": "runtime"
   },
   "DYN-03": {
-    "question": "관리자의 선언은 언제 받아들여지나?",
+    "question": "성공 응답만으로 앱이 준비됐다고 할 수 있나요?",
     "actor": [
       "운영자",
       "매니페스트 적용"
@@ -865,7 +974,7 @@
       0,
       1
     ],
-    "goal": "매니페스트 적용 성공은 변경 요청이 처리됐다는 뜻입니다. 실제 앱이 준비되었는지는 별도로 확인합니다.",
+    "goal": "성공 응답은 요청 처리가 끝났음을 뜻합니다. 이후의 실행 결과는 다시 조회합니다.",
     "responsibilities": [
       "신원과 요청 권한을 확인한다",
       "변경에 적용되는 정책을 처리한다",
@@ -877,10 +986,11 @@
       2
     ],
     "context": 0,
-    "primary": "sequence"
+    "primary": "sequence",
+    "entry": "experiment"
   },
   "DYN-04": {
-    "question": "선언 직후 누가 Pod를 만드나?",
+    "question": "아직 실행 서버를 고르지 않아도 생성할 수 있는 객체는 무엇인가요?",
     "actor": [
       "배포 도구",
       "신규 배포"
@@ -941,7 +1051,7 @@
       1,
       2
     ],
-    "goal": "하나의 배포 선언으로 여러 복제본이 생깁니다. 소유 관계를 따라 각 생성 요청의 책임을 찾을 수 있습니다.",
+    "goal": "상위 객체를 기록하면 독립적인 관측과 조정으로 하위 객체가 생깁니다.",
     "responsibilities": [
       "배포에 필요한 ReplicaSet을 결정한다",
       "상태가 바뀐 ReplicaSet을 다시 검사한다",
@@ -953,10 +1063,159 @@
       2
     ],
     "context": 0,
-    "primary": "sequence"
+    "primary": "sequence",
+    "entry": "experiment"
+  },
+  "AUX-12": {
+    "question": "기존 요청을 빼면 어느 서버에 들어갈까요?",
+    "actor": [
+      "운영자",
+      "CPU 600m 요청"
+    ],
+    "system": [
+      "Kubernetes",
+      "후보 선별"
+    ],
+    "caller": [
+      "API 서버",
+      "요청량 조회"
+    ],
+    "unit": "kube-scheduler",
+    "peer": [
+      "API 서버",
+      "배정 결과 기록"
+    ],
+    "parts": [
+      "노드 캐시",
+      "NodeResourcesFit",
+      "후보 필터"
+    ],
+    "experiment": "CPU 판정",
+    "fields": [
+      "할당 가능량",
+      "기존 요청 합",
+      "남은 양"
+    ],
+    "states": [
+      [
+        "노드 A",
+        "2000m",
+        "1600m",
+        "400m · 탈락"
+      ],
+      [
+        "노드 B",
+        "2000m",
+        "1400m",
+        "600m · 통과"
+      ],
+      [
+        "노드 C",
+        "2000m",
+        "900m",
+        "1100m · 통과"
+      ]
+    ],
+    "answer": "CPU 조건만 비교합니다. 현재 사용률이 낮아도 요청량의 합이 한도를 넘으면 배치할 수 없습니다.",
+    "details": [
+      "C3-05_filter"
+    ],
+    "inputDirection": "out",
+    "visual": "comparison",
+    "goal": "실제 사용률이 낮아도 이미 예약된 자원 때문에 새 앱이 대기할 수 있습니다.",
+    "responsibilities": [
+      "할당 가능량과 배정된 요청량을 모은다",
+      "새 요청까지 포함해 여유를 계산한다",
+      "적합한 후보를 다음 단계에 넘긴다"
+    ],
+    "signals": [
+      1,
+      1,
+      2
+    ],
+    "context": 2,
+    "primary": "concept",
+    "entry": "runtime"
+  },
+  "AUX-20": {
+    "question": "허용 조건만 맞고 라벨이 다르면 어떻게 되나요?",
+    "actor": [
+      "운영자",
+      "전용 노드 지정"
+    ],
+    "system": [
+      "Kubernetes",
+      "배치 정책 적용"
+    ],
+    "caller": [
+      "API 서버",
+      "배치 정보 조회"
+    ],
+    "unit": "kube-scheduler",
+    "peer": [
+      "API 서버",
+      "배정 또는 이벤트"
+    ],
+    "parts": [
+      "TaintToleration",
+      "NodeAffinity 필터",
+      "선호 점수 플러그인"
+    ],
+    "experiment": "배치 규칙",
+    "fields": [
+      "NoSchedule 허용",
+      "필수 라벨",
+      "결과"
+    ],
+    "states": [
+      [
+        "미허용",
+        "아니요",
+        "일치",
+        "탈락"
+      ],
+      [
+        "라벨 불일치",
+        "예",
+        "불일치",
+        "탈락"
+      ],
+      [
+        "조건 충족",
+        "예",
+        "일치",
+        "점수 평가"
+      ]
+    ],
+    "answer": "Toleration은 해당 테인트를 허용합니다. 특정 노드에 배치하려면 다른 필수 조건도 충족해야 합니다.",
+    "details": [
+      "C3-05_filter",
+      "C3-05_score"
+    ],
+    "inputDirection": "out",
+    "visual": "comparison",
+    "trace": [
+      0,
+      1,
+      2
+    ],
+    "goal": "전용 서버를 사용할 권한이 있어도 해당 서버로 반드시 배정되는 것은 아닙니다.",
+    "responsibilities": [
+      "허용하지 않은 배치 금지 테인트를 검사한다",
+      "요구한 노드 라벨과 대조한다",
+      "남은 후보에 선호 가중치를 적용한다"
+    ],
+    "signals": [
+      0,
+      1,
+      2
+    ],
+    "context": 2,
+    "primary": "concept",
+    "entry": "runtime"
   },
   "DYN-05": {
-    "question": "여러 후보 중 어느 노드가 선택되나?",
+    "question": "요청량을 올리면 언제 후보가 사라질까요?",
     "actor": [
       "운영자",
       "새 앱 배치"
@@ -1020,7 +1279,7 @@
       0,
       1
     ],
-    "goal": "사용자가 배포를 요청하면 플랫폼이 실행 가능한 노드를 고릅니다. 적합한 노드가 없으면 배정을 보류합니다.",
+    "goal": "모든 필수 조건을 통과한 후보만 순위를 비교합니다. 최종 배정은 별도 기록입니다.",
     "responsibilities": [
       "미배정 Pod와 노드 정보를 모은다",
       "필수 조건에 맞지 않는 노드를 제외한다",
@@ -1033,308 +1292,11 @@
       1
     ],
     "context": 2,
-    "primary": "sequence"
-  },
-  "DYN-06": {
-    "question": "배정된 앱은 언제 실행되나?",
-    "actor": [
-      "운영자",
-      "노드에 앱 실행"
-    ],
-    "system": [
-      "Kubernetes",
-      "실행 환경 준비"
-    ],
-    "caller": [
-      "API 서버",
-      "배정 관측"
-    ],
-    "unit": "kubelet",
-    "peer": [
-      "containerd",
-      "CRI 호출"
-    ],
-    "parts": [
-      "Pod 작업자",
-      "샌드박스 관리자",
-      "컨테이너 관리자"
-    ],
-    "experiment": "시작 순서",
-    "fields": [
-      "Sandbox",
-      "Pod 네트워크",
-      "앱"
-    ],
-    "states": [
-      [
-        "배정 직후",
-        "없음",
-        "미설정",
-        "대기"
-      ],
-      [
-        "일반 Pod 준비",
-        "생성",
-        "설정 완료",
-        "대기"
-      ],
-      [
-        "시작",
-        "유지",
-        "사용 가능",
-        "실행"
-      ]
-    ],
-    "answer": "일반적인 Linux Pod 예시입니다. 앱 컨테이너 실행 전에 런타임이 Pod의 네트워크 환경을 준비합니다.",
-    "details": [
-      "C3-06_runtime"
-    ],
-    "inputDirection": "out",
-    "visual": "progression",
-    "trace": [
-      0,
-      1,
-      2
-    ],
-    "goal": "배정된 Pod를 실행하려면 네트워크와 실행 환경이 준비되어야 합니다.",
-    "responsibilities": [
-      "배정된 Pod별로 실행 작업을 조정한다",
-      "런타임에 Pod 샌드박스를 요청한다",
-      "필요한 이미지를 확인하고 프로세스를 시작한다"
-    ],
-    "signals": [
-      0,
-      1,
-      2
-    ],
-    "context": 1,
-    "primary": "sequence"
-  },
-  "AUX-05": {
-    "question": "클라이언트가 Running인 앱에 항상 접근할 수 있나?",
-    "actor": [
-      "클라이언트",
-      "서비스 요청"
-    ],
-    "system": [
-      "Kubernetes",
-      "준비 상태 전달"
-    ],
-    "caller": [
-      "앱 컨테이너",
-      "검사 응답"
-    ],
-    "unit": "kubelet",
-    "peer": [
-      "API 서버",
-      "상태 보고"
-    ],
-    "parts": [
-      "프로브 관리자",
-      "조건 계산기",
-      "상태 관리자"
-    ],
-    "experiment": "준비 상태",
-    "fields": [
-      "Phase",
-      "Ready",
-      "새 트래픽 대상"
-    ],
-    "states": [
-      [
-        "기동 직후",
-        "Running",
-        "False",
-        "제외"
-      ],
-      [
-        "검사 통과",
-        "Running",
-        "True",
-        "포함"
-      ],
-      [
-        "검사 실패",
-        "Running",
-        "False",
-        "제외"
-      ]
-    ],
-    "answer": "일반적인 Service의 준비 조건을 가정합니다. Running과 요청을 받을 준비가 된 상태는 다릅니다.",
-    "details": [
-      "C3-06_probe",
-      "C3-06_status"
-    ],
-    "inputDirection": "in",
-    "visual": "progression",
-    "trace": [
-      0,
-      2,
-      1
-    ],
-    "goal": "실행 중인 앱이 아직 요청을 받을 수 없는 상태일 수 있습니다.",
-    "responsibilities": [
-      "설정한 경로에서 검사 결과를 얻는다",
-      "컨테이너 준비 결과와 추가 조건을 모은다",
-      "Pod의 상태와 조건을 API에 보고한다"
-    ],
-    "signals": [
-      0,
-      1,
-      2
-    ],
-    "context": 1,
-    "primary": "concept"
-  },
-  "AUX-06": {
-    "question": "종료된 앱은 누가 다시 띄우나?",
-    "actor": [
-      "운영자",
-      "앱 복원 요청"
-    ],
-    "system": [
-      "Kubernetes",
-      "재시작 관리"
-    ],
-    "caller": [
-      "런타임",
-      "종료 상태"
-    ],
-    "unit": "kubelet",
-    "peer": [
-      "런타임",
-      "재시작 요청"
-    ],
-    "parts": [
-      "런타임 상태 캐시",
-      "재시작 정책 판정기",
-      "백오프 관리자"
-    ],
-    "experiment": "재시작 정책",
-    "fields": [
-      "종료 코드",
-      "정책",
-      "결과"
-    ],
-    "states": [
-      [
-        "성공",
-        "0",
-        "OnFailure",
-        "종료 유지"
-      ],
-      [
-        "오류",
-        "1",
-        "OnFailure",
-        "재시작 시도"
-      ],
-      [
-        "반복 오류",
-        "1",
-        "Always",
-        "재시도 지연"
-      ],
-      [
-        "일회 실행",
-        "1",
-        "Never",
-        "종료 유지"
-      ]
-    ],
-    "answer": "같은 Pod 안에서 컨테이너를 다시 시작하면 Pod UID는 유지됩니다. 반복 실패에는 대기 시간이 생깁니다.",
-    "details": [
-      "C3-06_worker"
-    ],
-    "inputDirection": "in",
-    "visual": "comparison",
-    "goal": "프로세스가 종료되면 정책에 따라 같은 Pod 안에서 다시 실행할 수 있습니다.",
-    "responsibilities": [
-      "종료 사유와 코드를 읽는다",
-      "재시작 정책과 대조한다",
-      "반복 실패 시 다음 시도를 늦춘다"
-    ],
-    "signals": [
-      0,
-      1,
-      2,
-      1
-    ],
-    "context": 1,
-    "primary": "concept"
-  },
-  "DYN-14": {
-    "question": "Pod 삭제 후 왜 다시 생기나?",
-    "actor": [
-      "운영자",
-      "Pod 삭제"
-    ],
-    "system": [
-      "Kubernetes",
-      "목표 수 유지"
-    ],
-    "caller": [
-      "API 서버",
-      "삭제 변경 관측"
-    ],
-    "unit": "kube-controller-manager",
-    "peer": [
-      "API 서버",
-      "생성 요청"
-    ],
-    "parts": [
-      "소유 관계 검사기",
-      "활성 Pod 필터",
-      "ReplicaSet 조정기"
-    ],
-    "experiment": "삭제 결과",
-    "fields": [
-      "소유자",
-      "이전 UID",
-      "대체 UID"
-    ],
-    "states": [
-      [
-        "단독 Pod",
-        "없음",
-        "A",
-        "없음"
-      ],
-      [
-        "관리 Pod",
-        "ReplicaSet",
-        "B",
-        "새 UID C"
-      ],
-      [
-        "목표도 축소",
-        "ReplicaSet",
-        "B",
-        "불필요"
-      ]
-    ],
-    "answer": "같은 Pod를 되살리지 않습니다. 원하는 수보다 활성 수가 적을 때 새 Pod를 생성합니다.",
-    "details": [
-      "C3-03_rs"
-    ],
-    "inputDirection": "out",
-    "visual": "comparison",
-    "goal": "직접 만든 Pod와 관리되는 Pod를 삭제했을 때 대체 여부가 다릅니다.",
-    "responsibilities": [
-      "소유자와 선택 조건을 확인한다",
-      "삭제 중인 Pod를 활성 수에서 제외한다",
-      "남은 목표와의 차이만큼 생성을 요청한다"
-    ],
-    "signals": [
-      0,
-      2,
-      1
-    ],
-    "context": 0,
-    "primary": "sequence"
+    "primary": "sequence",
+    "entry": "experiment"
   },
   "C2-03": {
-    "question": "노드는 이미지를 어떻게 실행하나?",
+    "question": "로컬 사본이 없고 인증이 실패하면 어디서 멈출까요?",
     "actor": [
       "운영자",
       "이미지 지정"
@@ -1395,7 +1357,7 @@
       0,
       0
     ],
-    "goal": "노드는 이미지가 로컬에 있는지와 가져올 권한이 있는지에 따라 다른 준비 과정을 거칩니다.",
+    "goal": "노드가 이미지를 확보하고 실행 환경을 구성하는 과정은 배치 이후에 일어납니다.",
     "responsibilities": [
       "이미지 정책과 로컬 콘텐츠를 확인한다",
       "레이어를 풀고 쓰기 공간을 준비한다",
@@ -1407,278 +1369,62 @@
       0
     ],
     "context": 1,
-    "primary": "runtime"
+    "primary": "runtime",
+    "entry": "runtime"
   },
-  "AUX-12": {
-    "question": "운영자의 요청량이 어느 노드에 들어가나?",
+  "DYN-06": {
+    "question": "실행 위치는 정해졌는데 앱이 아직 없는 이유는 무엇일까요?",
     "actor": [
       "운영자",
-      "CPU 600m 요청"
+      "노드에 앱 실행"
     ],
     "system": [
       "Kubernetes",
-      "후보 선별"
+      "실행 환경 준비"
     ],
     "caller": [
       "API 서버",
-      "요청량 관측"
+      "배정 구독"
     ],
-    "unit": "kube-scheduler",
+    "unit": "kubelet",
     "peer": [
-      "API 서버",
-      "배정 결과 기록"
+      "containerd",
+      "CRI 호출"
     ],
     "parts": [
-      "노드 캐시",
-      "NodeResourcesFit",
-      "후보 필터"
+      "Pod 작업자",
+      "샌드박스 관리자",
+      "컨테이너 관리자"
     ],
-    "experiment": "CPU 판정",
+    "experiment": "시작 순서",
     "fields": [
-      "할당 가능량",
-      "기존 요청 합",
-      "남은 양"
+      "Sandbox",
+      "Pod 네트워크",
+      "앱"
     ],
     "states": [
       [
-        "노드 A",
-        "2000m",
-        "1600m",
-        "400m · 탈락"
+        "배정 직후",
+        "없음",
+        "미설정",
+        "대기"
       ],
       [
-        "노드 B",
-        "2000m",
-        "1400m",
-        "600m · 통과"
+        "일반 Pod 준비",
+        "생성",
+        "설정 완료",
+        "대기"
       ],
       [
-        "노드 C",
-        "2000m",
-        "900m",
-        "1100m · 통과"
+        "시작",
+        "유지",
+        "사용 가능",
+        "실행"
       ]
     ],
-    "answer": "CPU 조건만 비교합니다. 현재 사용률이 낮아도 요청량의 합이 한도를 넘으면 배치할 수 없습니다.",
+    "answer": "일반적인 Linux Pod 예시입니다. 앱 컨테이너 실행 전에 런타임이 Pod의 네트워크 환경을 준비합니다.",
     "details": [
-      "C3-05_filter"
-    ],
-    "inputDirection": "out",
-    "visual": "comparison",
-    "goal": "노드의 순간 사용률이 낮아도 이미 약속한 자원이 크면 새 작업을 받지 못합니다.",
-    "responsibilities": [
-      "할당 가능량과 배정된 요청량을 모은다",
-      "새 요청까지 포함해 여유를 계산한다",
-      "적합한 후보를 다음 단계에 넘긴다"
-    ],
-    "signals": [
-      1,
-      1,
-      2
-    ],
-    "context": 2,
-    "primary": "concept"
-  },
-  "AUX-20": {
-    "question": "특정 팀의 앱은 왜 배치되지 않나?",
-    "actor": [
-      "운영자",
-      "전용 노드 지정"
-    ],
-    "system": [
-      "Kubernetes",
-      "배치 정책 적용"
-    ],
-    "caller": [
-      "API 서버",
-      "Pod와 노드 정보"
-    ],
-    "unit": "kube-scheduler",
-    "peer": [
-      "API 서버",
-      "배정 또는 이벤트"
-    ],
-    "parts": [
-      "TaintToleration",
-      "NodeAffinity 필터",
-      "선호 점수 플러그인"
-    ],
-    "experiment": "배치 규칙",
-    "fields": [
-      "NoSchedule 허용",
-      "필수 라벨",
-      "결과"
-    ],
-    "states": [
-      [
-        "미허용",
-        "아니요",
-        "일치",
-        "탈락"
-      ],
-      [
-        "라벨 불일치",
-        "예",
-        "불일치",
-        "탈락"
-      ],
-      [
-        "조건 충족",
-        "예",
-        "일치",
-        "점수 평가"
-      ]
-    ],
-    "answer": "Toleration은 해당 테인트를 허용합니다. 특정 노드에 배치하려면 다른 필수 조건도 충족해야 합니다.",
-    "details": [
-      "C3-05_filter",
-      "C3-05_score"
-    ],
-    "inputDirection": "out",
-    "visual": "comparison",
-    "trace": [
-      0,
-      1,
-      2
-    ],
-    "goal": "테인트 허용과 필수 라벨 조건을 모두 충족해야 선호도를 비교할 수 있습니다.",
-    "responsibilities": [
-      "허용하지 않은 배치 금지 테인트를 검사한다",
-      "요구한 노드 라벨과 대조한다",
-      "남은 후보에 선호 가중치를 적용한다"
-    ],
-    "signals": [
-      0,
-      1,
-      2
-    ],
-    "context": 2,
-    "primary": "concept"
-  },
-  "AUX-09": {
-    "question": "앱 교체 시 어떤 주소가 달라지나?",
-    "actor": [
-      "웹 앱",
-      "백엔드 API 호출"
-    ],
-    "system": [
-      "클러스터 네트워크",
-      "고정 접점 제공"
-    ],
-    "caller": [
-      "API 서버",
-      "백엔드 정보"
-    ],
-    "unit": "kube-proxy",
-    "peer": [
-      "노드 커널",
-      "목적지 규칙 갱신"
-    ],
-    "parts": [
-      "Service 캐시",
-      "EndpointSlice 캐시",
-      "규칙 동기화기"
-    ],
-    "experiment": "주소 비교",
-    "fields": [
-      "Node IP",
-      "Pod IP",
-      "Service IP"
-    ],
-    "states": [
-      [
-        "교체 전",
-        "10.0.0.2",
-        "10.2.1.8",
-        "10.96.0.7"
-      ],
-      [
-        "같은 노드",
-        "10.0.0.2",
-        "10.2.1.9",
-        "10.96.0.7"
-      ],
-      [
-        "다른 노드",
-        "10.0.0.3",
-        "10.2.2.6",
-        "10.96.0.7"
-      ]
-    ],
-    "answer": "같은 ClusterIP Service를 유지한 예시입니다. 개별 Pod의 주소가 바뀌어도 호출자는 같은 접점을 씁니다.",
-    "details": [
-      "C3-08_cache",
-      "C3-08_sync"
-    ],
-    "inputDirection": "out",
-    "visual": "comparison",
-    "goal": "백엔드가 다른 노드로 이동해도 호출 앱은 같은 서비스 주소를 사용할 수 있습니다.",
-    "responsibilities": [
-      "가상 주소와 포트를 기억한다",
-      "현재 사용할 대상 주소를 계산한다",
-      "전달 규칙에 새 주소를 반영한다"
-    ],
-    "signals": [
-      0,
-      1,
-      2
-    ],
-    "context": 3,
-    "primary": "concept"
-  },
-  "AUX-04": {
-    "question": "Service가 새 연결을 보낼 수 있는 Pod는 무엇으로 결정될까요?",
-    "actor": [
-      "클라이언트",
-      "안정적인 주소로 호출"
-    ],
-    "system": [
-      "Kubernetes",
-      "백엔드 목록 유지"
-    ],
-    "caller": [
-      "API 서버",
-      "라벨과 선택자"
-    ],
-    "unit": "kube-controller-manager",
-    "peer": [
-      "API 서버",
-      "EndpointSlice 갱신"
-    ],
-    "parts": [
-      "Service 감시기",
-      "Pod 선택기",
-      "EndpointSlice 컨트롤러"
-    ],
-    "experiment": "대상 선택",
-    "fields": [
-      "일치하는 Pod",
-      "준비된 대상",
-      "Service IP"
-    ],
-    "states": [
-      [
-        "둘 다 일치",
-        "A · B",
-        "A · B",
-        "10.96.0.100"
-      ],
-      [
-        "B 라벨 변경",
-        "A",
-        "A",
-        "10.96.0.100"
-      ],
-      [
-        "B 준비 실패만",
-        "A · B",
-        "A",
-        "10.96.0.100"
-      ]
-    ],
-    "answer": "기본 설정에서 B가 선택자와 일치해도 ready=false이면 일반적인 새 연결 대상에서 빠집니다. EndpointSlice에 주소는 남을 수 있습니다.",
-    "details": [
-      "C3-03_end"
+      "C3-06_runtime"
     ],
     "inputDirection": "out",
     "visual": "progression",
@@ -1687,29 +1433,30 @@
       1,
       2
     ],
-    "goal": "고정된 서비스 주소 뒤에 있는 대상은 라벨과 준비 상태에 따라 달라집니다.",
+    "goal": "서버가 정해진 뒤에도 네트워크와 실행 환경이 준비되어야 앱을 시작할 수 있습니다.",
     "responsibilities": [
-      "셀렉터가 있는 서비스를 찾는다",
-      "같은 네임스페이스에서 라벨을 대조한다",
-      "주소와 준비 조건을 EndpointSlice에 기록한다"
+      "배정된 Pod별로 실행 작업을 조정한다",
+      "런타임에 Pod 샌드박스를 요청한다",
+      "필요한 이미지를 확인하고 프로세스를 시작한다"
     ],
     "signals": [
       0,
       1,
       2
     ],
-    "context": 3,
-    "primary": "concept"
+    "context": 1,
+    "primary": "sequence",
+    "entry": "experiment"
   },
-  "DYN-07": {
-    "question": "준비가 안 된 API도 요청을 받나?",
+  "AUX-05": {
+    "question": "실행 상태가 그대로인데 트래픽에서 빠질 수 있나요?",
     "actor": [
       "클라이언트",
-      "새 요청"
+      "서비스 요청"
     ],
     "system": [
       "Kubernetes",
-      "준비된 앱 선별"
+      "준비 상태 전달"
     ],
     "caller": [
       "앱 컨테이너",
@@ -1718,40 +1465,40 @@
     "unit": "kubelet",
     "peer": [
       "API 서버",
-      "Pod 조건 보고"
+      "상태 보고"
     ],
     "parts": [
-      "프로브 작업자",
-      "검사 결과 관리자",
+      "프로브 관리자",
+      "조건 계산기",
       "상태 관리자"
     ],
-    "experiment": "대상 제외",
+    "experiment": "준비 상태",
     "fields": [
+      "Phase",
       "Ready",
-      "엔드포인트 준비",
-      "새 연결"
+      "새 트래픽 대상"
     ],
     "states": [
       [
-        "정상",
+        "기동 직후",
+        "Running",
+        "False",
+        "제외"
+      ],
+      [
+        "검사 통과",
+        "Running",
         "True",
-        "예",
-        "후보"
+        "포함"
       ],
       [
-        "검사 실패 누적",
+        "검사 실패",
+        "Running",
         "False",
-        "갱신 대기",
-        "전파 중"
-      ],
-      [
-        "동기화 후",
-        "False",
-        "아니요",
         "제외"
       ]
     ],
-    "answer": "기본 준비 조건을 가정합니다. 상태 전파에는 시간이 걸리며 기존 연결의 종료를 뜻하지 않습니다.",
+    "answer": "일반적인 Service의 준비 조건을 가정합니다. Running과 요청을 받을 준비가 된 상태는 다릅니다.",
     "details": [
       "C3-06_probe",
       "C3-06_status"
@@ -1760,565 +1507,175 @@
     "visual": "progression",
     "trace": [
       0,
-      1,
-      2
-    ],
-    "goal": "준비 검사에 실패한 앱은 실행을 유지하면서 새 연결 대상에서 제외될 수 있습니다.",
-    "responsibilities": [
-      "설정한 준비 검사를 실행한다",
-      "연속 실패 수를 임계값과 비교한다",
-      "Ready 변경을 API에 보고한다"
-    ],
-    "signals": [
-      0,
-      1,
-      2
-    ],
-    "context": 3,
-    "primary": "sequence"
-  },
-  "DYN-08": {
-    "question": "웹은 서비스 이름을 어떻게 주소로 바꾸나?",
-    "actor": [
-      "웹 앱",
-      "서비스 이름 질의"
-    ],
-    "system": [
-      "클러스터 DNS",
-      "주소 응답"
-    ],
-    "caller": [
-      "Pod 리졸버",
-      "DNS 질의"
-    ],
-    "unit": "CoreDNS",
-    "peer": [
-      "API 서버",
-      "서비스 정보 관측"
-    ],
-    "parts": [
-      "질의 처리기",
-      "kubernetes 플러그인",
-      "응답 작성기"
-    ],
-    "experiment": "DNS 질의",
-    "fields": [
-      "이름",
-      "대상",
-      "응답"
-    ],
-    "states": [
-      [
-        "일반 Service",
-        "web",
-        "ClusterIP",
-        "단일 IP"
-      ],
-      [
-        "헤드리스",
-        "db",
-        "준비된 주소",
-        "주소 목록"
-      ],
-      [
-        "없는 이름",
-        "missing",
-        "레코드 없음",
-        "NXDOMAIN"
-      ]
-    ],
-    "answer": "클러스터 영역의 정규화된 이름을 조회하는 예시입니다. 이름 해석이 성공해도 실제 연결은 실패할 수 있습니다.",
-    "details": [
-      "C3-10_chain",
-      "C3-10_kube"
-    ],
-    "inputDirection": "in",
-    "visual": "comparison",
-    "goal": "호출 앱은 이름을 주소로 해석합니다. 조회된 주소로 연결할 수 있는지는 다음 단계에서 판단합니다.",
-    "responsibilities": [
-      "질의한 도메인과 레코드 종류를 구분한다",
-      "캐시한 Service와 EndpointSlice 정보를 참조한다",
-      "주소 목록 또는 이름 오류를 반환한다"
-    ],
-    "signals": [
-      1,
-      1,
-      2
-    ],
-    "context": 3,
-    "primary": "sequence"
-  },
-  "DYN-09": {
-    "question": "고정 주소로 보낸 패킷은 어디로 가나?",
-    "actor": [
-      "웹 앱",
-      "고정 주소 호출"
-    ],
-    "system": [
-      "Linux 노드",
-      "백엔드 전달"
-    ],
-    "caller": [
-      "kube-proxy",
-      "iptables 설정"
-    ],
-    "unit": "Linux 커널",
-    "peer": [
-      "백엔드 Pod",
-      "변환된 패킷"
-    ],
-    "parts": [
-      "conntrack",
-      "목적지 NAT",
-      "라우팅 서브시스템"
-    ],
-    "experiment": "연결 추적",
-    "fields": [
-      "연결",
-      "목적지",
-      "규칙"
-    ],
-    "states": [
-      [
-        "첫 패킷",
-        "①",
-        "Pod A",
-        "새 매핑"
-      ],
-      [
-        "후속 패킷",
-        "①",
-        "Pod A",
-        "기존 매핑"
-      ],
-      [
-        "새 연결",
-        "②",
-        "Pod B 가능",
-        "다시 선택"
-      ]
-    ],
-    "answer": "iptables 예시에서 연결 단위로 매핑을 재사용합니다. 새 연결도 같은 백엔드를 선택할 수 있습니다.",
-    "inputDirection": "in",
-    "insideNote": "첫 패킷의 NAT 결정을 연결 추적 항목에 기록합니다. 후속 패킷은 기존 변환을 사용하므로 같은 연결 안에서 요청마다 대상이 바뀌지 않습니다.",
-    "visual": "progression",
-    "goal": "같은 서비스로 보낸 요청도 새 연결을 열면 다른 백엔드에 도달할 수 있습니다.",
-    "responsibilities": [
-      "기존 연결에 저장된 변환을 확인한다",
-      "첫 패킷에 적용할 목적지 주소와 포트를 정한다",
-      "변환된 목적지로 패킷을 보낸다"
-    ],
-    "signals": [
-      1,
-      0,
+      2,
       1
     ],
-    "context": 3,
-    "primary": "sequence"
-  },
-  "C2-04": {
-    "question": "운영자의 설정과 클라이언트 패킷은 어디서 만나나?",
-    "actor": [
-      "웹 앱",
-      "백엔드 연결"
-    ],
-    "system": [
-      "클러스터 네트워크",
-      "서비스 전달"
-    ],
-    "caller": [
-      "API 서버",
-      "Service와 EndpointSlice"
-    ],
-    "unit": "kube-proxy",
-    "peer": [
-      "Linux 커널",
-      "전달 규칙 반영"
-    ],
-    "parts": [
-      "리소스 감시기",
-      "대상 캐시",
-      "프록시 규칙 동기화기"
-    ],
-    "experiment": "제어와 전달",
-    "fields": [
-      "입력",
-      "처리 주체",
-      "결과"
-    ],
-    "states": [
-      [
-        "제어",
-        "대상 변경",
-        "kube-proxy",
-        "규칙 반영"
-      ],
-      [
-        "데이터",
-        "새 TCP 연결",
-        "Linux 커널",
-        "백엔드 전달"
-      ]
-    ],
-    "answer": "iptables 모드에서는 매 패킷이 kube-proxy 프로세스를 통과하지 않습니다.",
-    "details": [
-      "C3-08_watch",
-      "C3-08_ipt"
-    ],
-    "inputDirection": "out",
-    "visual": "comparison",
-    "goal": "연결 대상을 설정하는 작업과 실제 패킷을 전달하는 작업은 구분됩니다.",
+    "goal": "프로세스가 실행 중이어도 아직 새 요청을 받을 준비가 되지 않았을 수 있습니다.",
     "responsibilities": [
-      "Service와 EndpointSlice 변경을 구독한다",
-      "가상 주소별로 사용 가능한 대상을 정한다",
-      "커널에 규칙을 설치한다. 실제 패킷은 커널이 전달한다"
-    ],
-    "signals": [
-      0,
-      2
-    ],
-    "context": 3,
-    "primary": "runtime"
-  },
-  "DYN-11": {
-    "question": "서로 다른 노드의 앱은 어떻게 연결되나?",
-    "actor": [
-      "출발 Pod",
-      "다른 노드 호출"
-    ],
-    "system": [
-      "노드 간 네트워크",
-      "패킷 운반"
-    ],
-    "caller": [
-      "출발 Pod",
-      "내부 패킷"
-    ],
-    "unit": "Linux 커널",
-    "peer": [
-      "상대 노드",
-      "터널 전송"
-    ],
-    "parts": [
-      "라우팅 테이블",
-      "VXLAN 장치",
-      "네트워크 인터페이스"
-    ],
-    "experiment": "패킷 구조",
-    "fields": [
-      "출발",
-      "터널 구간",
-      "도착"
-    ],
-    "states": [
-      [
-        "내부 주소",
-        "Pod A",
-        "Pod A → B",
-        "Pod B"
-      ],
-      [
-        "외부 주소",
-        "없음",
-        "노드 1 → 2",
-        "제거"
-      ]
-    ],
-    "answer": "VXLAN을 사용하는 구성입니다. 수신 노드가 외부 헤더를 제거한 뒤 내부 패킷을 전달합니다.",
-    "inputDirection": "in",
-    "insideNote": "송신 노드는 기존 프레임을 VXLAN으로 감싸 상대 노드 주소를 붙입니다. 수신 노드는 바깥 헤더를 벗겨 내부 네트워크의 목적지로 전달합니다.",
-    "visual": "comparison",
-    "goal": "서로 다른 노드의 앱도 Pod 주소로 통신합니다. 노드 사이에서 패킷을 운반하는 방식은 환경마다 다릅니다.",
-    "responsibilities": [
-      "목적지 Pod 대역의 다음 홉을 찾는다",
-      "오버레이 구성일 때만 외부 헤더를 붙인다",
-      "선택한 노드 인터페이스로 내보낸다"
-    ],
-    "signals": [
-      0,
-      1
-    ],
-    "context": 3,
-    "primary": "sequence"
-  },
-  "AUX-19": {
-    "question": "외부 클라이언트에게 어떤 접점을 열까?",
-    "actor": [
-      "외부 클라이언트",
-      "HTTPS 접속"
-    ],
-    "system": [
-      "외부 진입 계층",
-      "요청 경로 연결"
-    ],
-    "caller": [
-      "외부 LB",
-      "트래픽 전달"
-    ],
-    "unit": "게이트웨이 프록시",
-    "peer": [
-      "웹 서버",
-      "HTTP 전달"
-    ],
-    "parts": [
-      "리스너",
-      "가상 호스트 선택기",
-      "HTTP 라우터"
-    ],
-    "experiment": "접점 선택",
-    "fields": [
-      "방식",
-      "판단 기준",
-      "동작"
-    ],
-    "states": [
-      [
-        "NodePort",
-        "노드 포트",
-        "IP와 포트",
-        "서비스 전달"
-      ],
-      [
-        "LoadBalancer",
-        "외부 접점",
-        "구현별 규칙",
-        "백엔드 전달"
-      ],
-      [
-        "HTTPRoute",
-        "HTTP 경로",
-        "호스트와 경로",
-        "서비스 선택"
-      ]
-    ],
-    "answer": "Service 노출과 HTTP 라우팅은 함께 쓰일 수 있습니다. Gateway API에는 이를 처리할 구현체가 필요합니다.",
-    "inputDirection": "in",
-    "insideNote": "HTTP를 처리하는 프록시는 리스너와 호스트가 맞는지 확인하고 경로에 해당하는 백엔드를 고릅니다. 단순 포트 전달만으로는 URL 경로를 구분할 수 없습니다.",
-    "visual": "comparison",
-    "goal": "외부 클라이언트가 어떤 주소와 경로로 앱에 도달할지 정합니다. 포트 노출과 HTTP 경로 선택은 별개의 설정입니다.",
-    "responsibilities": [
-      "수신 프로토콜과 포트를 선택한다",
-      "요청 호스트를 라우팅 규칙과 대조한다",
-      "경로에 맞는 백엔드로 새 요청을 전달한다"
-    ],
-    "signals": [
-      0,
-      0,
-      2
-    ],
-    "context": 3,
-    "primary": "concept"
-  },
-  "DEP-13": {
-    "question": "외부 LB는 어느 노드로 보내나?",
-    "actor": [
-      "외부 LB",
-      "노드 포트 연결"
-    ],
-    "system": [
-      "Linux 노드",
-      "대상 전달"
-    ],
-    "caller": [
-      "kube-proxy",
-      "NodePort 규칙"
-    ],
-    "unit": "노드 커널",
-    "peer": [
-      "백엔드 Pod",
-      "요청 전달"
-    ],
-    "parts": [
-      "패킷 필터",
-      "대상 선택 규칙",
-      "전달 경로"
-    ],
-    "experiment": "외부 경로",
-    "fields": [
-      "정책",
-      "로컬 대상",
-      "결과"
-    ],
-    "states": [
-      [
-        "전체",
-        "Cluster",
-        "없음",
-        "원격 가능"
-      ],
-      [
-        "로컬만",
-        "Local",
-        "없음",
-        "전달 불가"
-      ],
-      [
-        "로컬 준비",
-        "Local",
-        "있음",
-        "로컬 전달"
-      ]
-    ],
-    "answer": "외부 LB가 NodePort로 보내는 예시입니다. Local에서는 준비된 로컬 대상과 LB 상태 검사를 함께 확인합니다.",
-    "inputDirection": "in",
-    "insideNote": "iptables 예시에서 커널이 목적지 주소와 포트를 규칙에 대조합니다. 노드 IP와 NodePort는 요청을 받아들이는 접점이며 앱 컨테이너의 수신 포트와 다를 수 있습니다.",
-    "visual": "comparison",
-    "goal": "외부 장비가 노드 포트로 전달할 때 노드에 준비된 앱이 있는지가 중요할 수 있습니다.",
-    "responsibilities": [
-      "노드 주소와 포트에 대응하는 규칙을 찾는다",
-      "외부 트래픽 정책에 따라 로컬 대상을 확인한다",
-      "선택한 대상 주소로 변환해 전달한다"
+      "설정한 경로에서 검사 결과를 얻는다",
+      "컨테이너 준비 결과와 추가 조건을 모은다",
+      "Pod의 상태와 조건을 API에 보고한다"
     ],
     "signals": [
       0,
       1,
       2
     ],
-    "context": 3,
-    "primary": "deployment"
+    "context": 1,
+    "primary": "concept",
+    "entry": "runtime"
   },
-  "C3-13": {
-    "question": "운영자의 경로 선언은 언제 효력을 내나?",
+  "AUX-06": {
+    "question": "이전 실행 로그를 먼저 확인할 때는 언제인가요?",
     "actor": [
       "운영자",
-      "HTTP 경로 선언"
+      "앱 복원 요청"
     ],
     "system": [
-      "게이트웨이 시스템",
-      "프록시 구성"
+      "Kubernetes",
+      "재시작 관리"
     ],
     "caller": [
-      "API 서버",
-      "경로 관측"
+      "런타임",
+      "종료 상태"
     ],
-    "unit": "Gateway 컨트롤러",
+    "unit": "kubelet",
     "peer": [
-      "프록시",
-      "설정 배포"
+      "런타임",
+      "재시작 요청"
     ],
     "parts": [
-      "참조 검사기",
-      "설정 변환기",
-      "상태 보고기"
+      "런타임 상태 캐시",
+      "재시작 정책 판정기",
+      "백오프 관리자"
     ],
-    "experiment": "참조 확인",
+    "experiment": "재시작 정책",
     "fields": [
-      "백엔드",
-      "ResolvedRefs",
-      "확인할 것"
+      "종료 코드",
+      "정책",
+      "결과"
     ],
     "states": [
+      [
+        "성공",
+        "0",
+        "OnFailure",
+        "종료 유지"
+      ],
       [
         "오류",
-        "없는 서비스",
-        "False",
-        "이름과 범위"
+        "1",
+        "OnFailure",
+        "재시작 시도"
       ],
       [
-        "수정",
-        "유효한 서비스",
-        "True",
-        "경로 수락"
+        "반복 오류",
+        "1",
+        "Always",
+        "재시도 지연"
       ],
       [
-        "반영",
-        "유효한 서비스",
-        "True",
-        "실제 요청"
+        "일회 실행",
+        "1",
+        "Never",
+        "종료 유지"
       ]
     ],
-    "answer": "참조 해결만으로 트래픽 성공이 보장되지는 않습니다. 수락 상태와 프록시 반영을 따로 확인합니다.",
+    "answer": "같은 Pod 안에서 컨테이너를 다시 시작하면 Pod UID는 유지됩니다. 반복 실패에는 대기 시간이 생깁니다.",
     "details": [
-      "C3-13_validate",
-      "C3-13_translate",
-      "C3-13_program"
+      "C3-06_worker"
     ],
-    "inputDirection": "out",
-    "visual": "progression",
-    "goal": "경로 선언이 수락된 뒤 프록시 설정까지 반영돼야 외부 요청을 처리할 수 있습니다.",
+    "inputDirection": "in",
+    "visual": "comparison",
+    "goal": "같은 실행 단위에서 프로세스를 다시 시작할 때 반복 실패하면 대기가 길어질 수 있습니다.",
     "responsibilities": [
-      "부모와 백엔드 참조의 유효성을 확인한다",
-      "수락한 경로를 구현체 설정으로 변환한다",
-      "처리한 리소스의 조건을 갱신한다"
+      "종료 사유와 코드를 읽는다",
+      "재시작 정책과 대조한다",
+      "반복 실패 시 다음 시도를 늦춘다"
     ],
     "signals": [
       0,
       1,
-      2
+      2,
+      1
     ],
-    "context": 3,
-    "primary": "inside"
+    "context": 1,
+    "primary": "concept",
+    "entry": "runtime"
   },
-  "AUX-22": {
-    "question": "어떤 클라이언트가 백엔드 API에 접속할 수 있나?",
+  "DYN-14": {
+    "question": "대체된 인스턴스는 같은 신원을 유지할까요?",
     "actor": [
-      "테스트 앱",
-      "백엔드 API 연결"
+      "운영자",
+      "Pod 삭제"
     ],
     "system": [
-      "정책 지원 네트워크",
-      "접근 범위 제한"
+      "Kubernetes",
+      "목표 수 유지"
     ],
     "caller": [
       "API 서버",
-      "정책과 라벨"
+      "삭제 변경 관측"
     ],
-    "unit": "정책 에이전트",
+    "unit": "kube-controller-manager",
     "peer": [
-      "데이터 경로",
-      "허용 규칙 반영"
+      "API 서버",
+      "생성 요청"
     ],
     "parts": [
-      "정책 감시기",
-      "규칙 계산기",
-      "데이터 경로 어댑터"
+      "소유 관계 검사기",
+      "활성 Pod 필터",
+      "ReplicaSet 조정기"
     ],
-    "experiment": "접근 판정",
+    "experiment": "삭제 결과",
     "fields": [
-      "수신 조건",
-      "라벨 있음",
-      "라벨 없음"
+      "소유자",
+      "이전 UID",
+      "대체 UID"
     ],
     "states": [
       [
-        "격리 전",
-        "모두 허용",
-        "허용",
-        "허용"
+        "단독 Pod",
+        "없음",
+        "A",
+        "없음"
       ],
       [
-        "수신 제한",
-        "client=allowed",
-        "허용",
-        "차단"
+        "관리 Pod",
+        "ReplicaSet",
+        "B",
+        "새 UID C"
       ],
       [
-        "송신도 차단",
-        "client=allowed",
-        "차단",
-        "차단"
+        "목표도 축소",
+        "ReplicaSet",
+        "B",
+        "불필요"
       ]
     ],
-    "answer": "같은 lab의 web TCP 80에 새로 연결합니다. 정책 지원 환경에서 양쪽 모두 허용해야 합니다. 마지막은 별도 송신 격리 실험입니다.",
+    "answer": "같은 Pod를 되살리지 않습니다. 원하는 수보다 활성 수가 적을 때 새 Pod를 생성합니다.",
+    "details": [
+      "C3-03_rs"
+    ],
     "inputDirection": "out",
-    "insideNote": "여러 허용 정책은 허용 범위를 합칩니다. 격리된 대상에 적용되는 허용 규칙이 없다면 그 방향의 새 연결은 차단됩니다. 실제 집행 방식은 네트워크 구현에 따라 다릅니다.",
     "visual": "comparison",
-    "goal": "앱의 접속 가능 여부는 출발지의 송신과 목적지의 수신 허용 조건에 모두 달려 있습니다.",
+    "goal": "직접 만든 단독 실행 단위와 상위 관리자가 유지하는 실행 단위는 삭제 이후의 결과가 다릅니다.",
     "responsibilities": [
-      "정책이 적용될 Pod를 식별한다",
-      "방향별로 허용된 상대와 포트를 계산한다",
-      "구현체의 데이터 경로에 반영한다"
+      "소유자와 선택 조건을 확인한다",
+      "삭제 중인 Pod를 활성 수에서 제외한다",
+      "남은 목표와의 차이만큼 생성을 요청한다"
     ],
     "signals": [
       0,
-      1,
-      2
+      2,
+      1
     ],
-    "context": 3,
-    "primary": "concept"
+    "context": 0,
+    "primary": "sequence",
+    "entry": "experiment"
   },
   "DYN-13": {
-    "question": "클라이언트 요청을 받으며 버전을 바꾸려면?",
+    "question": "기존 버전을 지금 한 개 더 줄여도 될까요?",
     "actor": [
       "운영자",
       "버전 교체"
@@ -2386,7 +1743,7 @@
       1,
       3
     ],
-    "goal": "앱을 순차 교체할 때 새 버전이 준비되지 않으면 기존 버전 축소가 멈출 수 있습니다.",
+    "goal": "새 버전의 준비가 늦어지면 허용된 증설량과 최소 가용 수가 다음 교체를 제한합니다.",
     "responsibilities": [
       "가용성 하한과 일시 증설 상한을 계산한다",
       "새 ReplicaSet을 늘릴 여유를 확인한다",
@@ -2399,10 +1756,784 @@
       2
     ],
     "context": 0,
-    "primary": "sequence"
+    "primary": "sequence",
+    "entry": "experiment"
+  },
+  "AUX-09": {
+    "question": "교체 후에도 그대로인 주소는 무엇인가요?",
+    "actor": [
+      "웹 앱",
+      "백엔드 API 호출"
+    ],
+    "system": [
+      "클러스터 네트워크",
+      "고정 접점 제공"
+    ],
+    "caller": [
+      "API 서버",
+      "대상 목록 조회"
+    ],
+    "unit": "kube-proxy",
+    "peer": [
+      "노드 커널",
+      "목적지 규칙 갱신"
+    ],
+    "parts": [
+      "Service 캐시",
+      "EndpointSlice 캐시",
+      "규칙 동기화기"
+    ],
+    "experiment": "주소 비교",
+    "fields": [
+      "Node IP",
+      "Pod IP",
+      "Service IP"
+    ],
+    "states": [
+      [
+        "교체 전",
+        "10.0.0.2",
+        "10.2.1.8",
+        "10.96.0.7"
+      ],
+      [
+        "같은 노드",
+        "10.0.0.2",
+        "10.2.1.9",
+        "10.96.0.7"
+      ],
+      [
+        "다른 노드",
+        "10.0.0.3",
+        "10.2.2.6",
+        "10.96.0.7"
+      ]
+    ],
+    "answer": "같은 ClusterIP Service를 유지한 예시입니다. 개별 Pod의 주소가 바뀌어도 호출자는 같은 접점을 씁니다.",
+    "details": [
+      "C3-08_cache",
+      "C3-08_sync"
+    ],
+    "inputDirection": "out",
+    "visual": "comparison",
+    "goal": "앱 인스턴스가 바뀌어도 같은 서비스 주소를 유지할 수 있습니다.",
+    "responsibilities": [
+      "가상 주소와 포트를 기억한다",
+      "현재 사용할 대상 주소를 계산한다",
+      "전달 규칙에 새 주소를 반영한다"
+    ],
+    "signals": [
+      0,
+      1,
+      2
+    ],
+    "context": 3,
+    "primary": "concept",
+    "entry": "runtime"
+  },
+  "DYN-11": {
+    "question": "터널을 벗기면 남는 목적지 주소는 무엇인가요?",
+    "actor": [
+      "출발 Pod",
+      "다른 노드 호출"
+    ],
+    "system": [
+      "노드 간 네트워크",
+      "패킷 운반"
+    ],
+    "caller": [
+      "송신 앱",
+      "내부 패킷"
+    ],
+    "unit": "Linux 커널",
+    "peer": [
+      "상대 노드",
+      "터널 전송"
+    ],
+    "parts": [
+      "라우팅 테이블",
+      "VXLAN 장치",
+      "네트워크 인터페이스"
+    ],
+    "experiment": "패킷 구조",
+    "fields": [
+      "출발",
+      "터널 구간",
+      "도착"
+    ],
+    "states": [
+      [
+        "내부 주소",
+        "Pod A",
+        "Pod A → B",
+        "Pod B"
+      ],
+      [
+        "외부 주소",
+        "없음",
+        "노드 1 → 2",
+        "제거"
+      ]
+    ],
+    "answer": "VXLAN을 사용하는 구성입니다. 수신 노드가 외부 헤더를 제거한 뒤 내부 패킷을 전달합니다.",
+    "inputDirection": "in",
+    "insideNote": "송신 노드는 기존 프레임을 VXLAN으로 감싸 상대 노드 주소를 붙입니다. 수신 노드는 바깥 헤더를 벗겨 내부 네트워크의 목적지로 전달합니다.",
+    "visual": "comparison",
+    "goal": "터널 내부에는 앱 주소가 있고 외부에는 서버 사이 전달에 필요한 주소가 있습니다.",
+    "responsibilities": [
+      "목적지 Pod 대역의 다음 홉을 찾는다",
+      "오버레이 구성일 때만 외부 헤더를 붙인다",
+      "선택한 노드 인터페이스로 내보낸다"
+    ],
+    "signals": [
+      0,
+      1
+    ],
+    "context": 3,
+    "primary": "sequence",
+    "entry": "experiment"
+  },
+  "AUX-04": {
+    "question": "라벨 불일치와 준비 실패는 목록에서 어떻게 다를까요?",
+    "actor": [
+      "클라이언트",
+      "안정적인 주소로 호출"
+    ],
+    "system": [
+      "Kubernetes",
+      "백엔드 목록 유지"
+    ],
+    "caller": [
+      "API 서버",
+      "라벨·선택자 구독"
+    ],
+    "unit": "kube-controller-manager",
+    "peer": [
+      "API 서버",
+      "EndpointSlice 갱신"
+    ],
+    "parts": [
+      "Service 감시기",
+      "Pod 선택기",
+      "EndpointSlice 컨트롤러"
+    ],
+    "experiment": "대상 선택",
+    "fields": [
+      "일치하는 Pod",
+      "준비된 대상",
+      "Service IP"
+    ],
+    "states": [
+      [
+        "둘 다 일치",
+        "A · B",
+        "A · B",
+        "10.96.0.100"
+      ],
+      [
+        "B 라벨 변경",
+        "A",
+        "A",
+        "10.96.0.100"
+      ],
+      [
+        "B 준비 실패만",
+        "A · B",
+        "A",
+        "10.96.0.100"
+      ]
+    ],
+    "answer": "기본 설정에서 B가 선택자와 일치해도 ready=false이면 일반적인 새 연결 대상에서 빠집니다. EndpointSlice에 주소는 남을 수 있습니다.",
+    "details": [
+      "C3-03_end"
+    ],
+    "inputDirection": "out",
+    "visual": "progression",
+    "trace": [
+      0,
+      1,
+      2
+    ],
+    "goal": "대상 목록에 포함되는 것과 새 요청을 받을 수 있는 상태는 구분됩니다.",
+    "responsibilities": [
+      "셀렉터가 있는 서비스를 찾는다",
+      "같은 네임스페이스에서 라벨을 대조한다",
+      "주소와 준비 조건을 EndpointSlice에 기록한다"
+    ],
+    "signals": [
+      0,
+      1,
+      2
+    ],
+    "context": 3,
+    "primary": "concept",
+    "entry": "runtime"
+  },
+  "DYN-07": {
+    "question": "실패 직후와 동기화 후의 차이는 무엇인가요?",
+    "actor": [
+      "클라이언트",
+      "새 요청"
+    ],
+    "system": [
+      "Kubernetes",
+      "준비된 앱 선별"
+    ],
+    "caller": [
+      "앱 컨테이너",
+      "검사 응답"
+    ],
+    "unit": "kubelet",
+    "peer": [
+      "API 서버",
+      "Pod 조건 보고"
+    ],
+    "parts": [
+      "프로브 작업자",
+      "검사 결과 관리자",
+      "상태 관리자"
+    ],
+    "experiment": "대상 제외",
+    "fields": [
+      "Ready",
+      "엔드포인트 준비",
+      "새 연결"
+    ],
+    "states": [
+      [
+        "정상",
+        "True",
+        "예",
+        "후보"
+      ],
+      [
+        "검사 실패 누적",
+        "False",
+        "갱신 대기",
+        "전파 중"
+      ],
+      [
+        "동기화 후",
+        "False",
+        "아니요",
+        "제외"
+      ]
+    ],
+    "answer": "기본 준비 조건을 가정합니다. 상태 전파에는 시간이 걸리며 기존 연결의 종료를 뜻하지 않습니다.",
+    "details": [
+      "C3-06_probe",
+      "C3-06_status"
+    ],
+    "inputDirection": "in",
+    "visual": "progression",
+    "trace": [
+      0,
+      1,
+      2
+    ],
+    "goal": "검사 실패가 보고된 뒤 대상 정보와 전달 규칙이 갱신되기까지 시간이 걸립니다.",
+    "responsibilities": [
+      "설정한 준비 검사를 실행한다",
+      "연속 실패 수를 임계값과 비교한다",
+      "Ready 변경을 API에 보고한다"
+    ],
+    "signals": [
+      0,
+      1,
+      2
+    ],
+    "context": 3,
+    "primary": "sequence",
+    "entry": "experiment"
+  },
+  "DYN-08": {
+    "question": "고정 주소가 없는 서비스는 어떤 레코드를 돌려주나요?",
+    "actor": [
+      "웹 앱",
+      "서비스 이름 질의"
+    ],
+    "system": [
+      "클러스터 DNS",
+      "주소 응답"
+    ],
+    "caller": [
+      "앱의 리졸버",
+      "DNS 질의"
+    ],
+    "unit": "CoreDNS",
+    "peer": [
+      "API 서버",
+      "서비스 정보 관측"
+    ],
+    "parts": [
+      "질의 처리기",
+      "kubernetes 플러그인",
+      "응답 작성기"
+    ],
+    "experiment": "DNS 질의",
+    "fields": [
+      "이름",
+      "대상",
+      "응답"
+    ],
+    "states": [
+      [
+        "일반 Service",
+        "web",
+        "ClusterIP",
+        "단일 IP"
+      ],
+      [
+        "헤드리스",
+        "db",
+        "준비된 주소",
+        "주소 목록"
+      ],
+      [
+        "없는 이름",
+        "missing",
+        "레코드 없음",
+        "NXDOMAIN"
+      ]
+    ],
+    "answer": "클러스터 영역의 정규화된 이름을 조회하는 예시입니다. 이름 해석이 성공해도 실제 연결은 실패할 수 있습니다.",
+    "details": [
+      "C3-10_chain",
+      "C3-10_kube"
+    ],
+    "inputDirection": "in",
+    "visual": "comparison",
+    "goal": "이름을 주소로 바꾸는 단계와 그 주소로 접속하는 단계는 각각 성공 여부를 확인합니다.",
+    "responsibilities": [
+      "질의한 도메인과 레코드 종류를 구분한다",
+      "캐시한 Service와 EndpointSlice 정보를 참조한다",
+      "주소 목록 또는 이름 오류를 반환한다"
+    ],
+    "signals": [
+      1,
+      1,
+      2
+    ],
+    "context": 3,
+    "primary": "sequence",
+    "entry": "experiment"
+  },
+  "C2-04": {
+    "question": "사용자 요청마다 관리 API를 조회할까요?",
+    "actor": [
+      "웹 앱",
+      "백엔드 연결"
+    ],
+    "system": [
+      "클러스터 네트워크",
+      "서비스 전달"
+    ],
+    "caller": [
+      "API 서버",
+      "서비스·대상 구독"
+    ],
+    "unit": "kube-proxy",
+    "peer": [
+      "Linux 커널",
+      "전달 규칙 반영"
+    ],
+    "parts": [
+      "리소스 감시기",
+      "대상 캐시",
+      "프록시 규칙 동기화기"
+    ],
+    "experiment": "제어와 전달",
+    "fields": [
+      "입력",
+      "처리 주체",
+      "결과"
+    ],
+    "states": [
+      [
+        "제어",
+        "대상 변경",
+        "kube-proxy",
+        "규칙 반영"
+      ],
+      [
+        "데이터",
+        "새 TCP 연결",
+        "Linux 커널",
+        "백엔드 전달"
+      ]
+    ],
+    "answer": "iptables 모드에서는 매 패킷이 kube-proxy 프로세스를 통과하지 않습니다.",
+    "details": [
+      "C3-08_watch",
+      "C3-08_ipt"
+    ],
+    "inputDirection": "out",
+    "visual": "comparison",
+    "goal": "설정을 읽고 쓰는 프로그램과 실제 패킷을 전달하는 경로를 분리해서 봅니다.",
+    "responsibilities": [
+      "Service와 EndpointSlice 변경을 구독한다",
+      "가상 주소별로 사용 가능한 대상을 정한다",
+      "커널에 규칙을 설치한다. 실제 패킷은 커널이 전달한다"
+    ],
+    "signals": [
+      0,
+      2
+    ],
+    "context": 3,
+    "primary": "runtime",
+    "entry": "runtime"
+  },
+  "DYN-09": {
+    "question": "새 연결과 기존 연결의 대상이 같아야 할까요?",
+    "actor": [
+      "웹 앱",
+      "고정 주소 호출"
+    ],
+    "system": [
+      "Linux 노드",
+      "백엔드 전달"
+    ],
+    "caller": [
+      "kube-proxy",
+      "iptables 설정"
+    ],
+    "unit": "Linux 커널",
+    "peer": [
+      "백엔드 앱",
+      "변환된 패킷"
+    ],
+    "parts": [
+      "conntrack",
+      "목적지 NAT",
+      "라우팅 서브시스템"
+    ],
+    "experiment": "연결 추적",
+    "fields": [
+      "연결",
+      "목적지",
+      "규칙"
+    ],
+    "states": [
+      [
+        "첫 패킷",
+        "①",
+        "Pod A",
+        "새 매핑"
+      ],
+      [
+        "후속 패킷",
+        "①",
+        "Pod A",
+        "기존 매핑"
+      ],
+      [
+        "새 연결",
+        "②",
+        "Pod B 가능",
+        "다시 선택"
+      ]
+    ],
+    "answer": "iptables 예시에서 연결 단위로 매핑을 재사용합니다. 새 연결도 같은 백엔드를 선택할 수 있습니다.",
+    "inputDirection": "in",
+    "insideNote": "첫 패킷의 NAT 결정을 연결 추적 항목에 기록합니다. 후속 패킷은 기존 변환을 사용하므로 같은 연결 안에서 요청마다 대상이 바뀌지 않습니다.",
+    "visual": "progression",
+    "goal": "연결 추적을 쓰는 예시에서는 같은 연결의 후속 패킷에 기존 변환을 적용합니다.",
+    "responsibilities": [
+      "기존 연결에 저장된 변환을 확인한다",
+      "첫 패킷에 적용할 목적지 주소와 포트를 정한다",
+      "변환된 목적지로 패킷을 보낸다"
+    ],
+    "signals": [
+      1,
+      0,
+      1
+    ],
+    "context": 3,
+    "primary": "sequence",
+    "entry": "experiment"
+  },
+  "AUX-19": {
+    "question": "URL 경로를 기준으로 나누는 곳은 어디인가요?",
+    "actor": [
+      "외부 클라이언트",
+      "HTTPS 접속"
+    ],
+    "system": [
+      "외부 진입 계층",
+      "요청 경로 연결"
+    ],
+    "caller": [
+      "외부 LB",
+      "트래픽 전달"
+    ],
+    "unit": "게이트웨이 프록시",
+    "peer": [
+      "웹 서버",
+      "HTTP 전달"
+    ],
+    "parts": [
+      "리스너",
+      "가상 호스트 선택기",
+      "HTTP 라우터"
+    ],
+    "experiment": "접점 선택",
+    "fields": [
+      "방식",
+      "판단 기준",
+      "동작"
+    ],
+    "states": [
+      [
+        "NodePort",
+        "노드 포트",
+        "IP와 포트",
+        "서비스 전달"
+      ],
+      [
+        "LoadBalancer",
+        "외부 접점",
+        "구현별 규칙",
+        "백엔드 전달"
+      ],
+      [
+        "HTTPRoute",
+        "HTTP 경로",
+        "호스트와 경로",
+        "서비스 선택"
+      ]
+    ],
+    "answer": "Service 노출과 HTTP 라우팅은 함께 쓰일 수 있습니다. Gateway API에는 이를 처리할 구현체가 필요합니다.",
+    "inputDirection": "in",
+    "insideNote": "HTTP를 처리하는 프록시는 리스너와 호스트가 맞는지 확인하고 경로에 해당하는 백엔드를 고릅니다. 단순 포트 전달만으로는 URL 경로를 구분할 수 없습니다.",
+    "visual": "comparison",
+    "goal": "서비스를 노출하는 방식과 HTTP 요청을 분류하는 기준은 별도로 정합니다.",
+    "responsibilities": [
+      "수신 프로토콜과 포트를 선택한다",
+      "요청 호스트를 라우팅 규칙과 대조한다",
+      "경로에 맞는 백엔드로 새 요청을 전달한다"
+    ],
+    "signals": [
+      0,
+      0,
+      2
+    ],
+    "context": 3,
+    "primary": "concept",
+    "entry": "runtime"
+  },
+  "DEP-13": {
+    "question": "로컬 대상이 없는 서버로 보내면 어떻게 될까요?",
+    "actor": [
+      "외부 LB",
+      "노드 포트 연결"
+    ],
+    "system": [
+      "Linux 노드",
+      "대상 전달"
+    ],
+    "caller": [
+      "kube-proxy",
+      "NodePort 규칙"
+    ],
+    "unit": "노드 커널",
+    "peer": [
+      "백엔드 앱",
+      "요청 전달"
+    ],
+    "parts": [
+      "패킷 필터",
+      "대상 선택 규칙",
+      "전달 경로"
+    ],
+    "experiment": "외부 경로",
+    "fields": [
+      "정책",
+      "로컬 대상",
+      "결과"
+    ],
+    "states": [
+      [
+        "전체",
+        "Cluster",
+        "없음",
+        "원격 가능"
+      ],
+      [
+        "로컬만",
+        "Local",
+        "없음",
+        "전달 불가"
+      ],
+      [
+        "로컬 준비",
+        "Local",
+        "있음",
+        "로컬 전달"
+      ]
+    ],
+    "answer": "외부 LB가 NodePort로 보내는 예시입니다. Local에서는 준비된 로컬 대상과 LB 상태 검사를 함께 확인합니다.",
+    "inputDirection": "in",
+    "insideNote": "iptables 예시에서 커널이 목적지 주소와 포트를 규칙에 대조합니다. 노드 IP와 NodePort는 요청을 받아들이는 접점이며 앱 컨테이너의 수신 포트와 다를 수 있습니다.",
+    "visual": "comparison",
+    "goal": "로컬 대상으로 제한하면 다른 서버에 준비된 앱이 있어도 이 서버에서 처리하지 못할 수 있습니다.",
+    "responsibilities": [
+      "노드 주소와 포트에 대응하는 규칙을 찾는다",
+      "외부 트래픽 정책에 따라 로컬 대상을 확인한다",
+      "선택한 대상 주소로 변환해 전달한다"
+    ],
+    "signals": [
+      0,
+      1,
+      2
+    ],
+    "context": 3,
+    "primary": "deployment",
+    "entry": "runtime"
+  },
+  "C3-13": {
+    "question": "대상 이름을 수정하면 어떤 조건이 먼저 달라질까요?",
+    "actor": [
+      "운영자",
+      "HTTP 경로 선언"
+    ],
+    "system": [
+      "게이트웨이 시스템",
+      "프록시 구성"
+    ],
+    "caller": [
+      "API 서버",
+      "경로 관측"
+    ],
+    "unit": "Gateway 컨트롤러",
+    "peer": [
+      "프록시",
+      "설정 배포"
+    ],
+    "parts": [
+      "참조 검사기",
+      "설정 변환기",
+      "상태 보고기"
+    ],
+    "experiment": "참조 확인",
+    "fields": [
+      "백엔드",
+      "ResolvedRefs",
+      "확인할 것"
+    ],
+    "states": [
+      [
+        "오류",
+        "없는 서비스",
+        "False",
+        "이름과 범위"
+      ],
+      [
+        "수정",
+        "유효한 서비스",
+        "True",
+        "경로 수락"
+      ],
+      [
+        "반영",
+        "유효한 서비스",
+        "True",
+        "실제 요청"
+      ]
+    ],
+    "answer": "참조 해결만으로 트래픽 성공이 보장되지는 않습니다. 수락 상태와 프록시 반영을 따로 확인합니다.",
+    "details": [
+      "C3-13_validate",
+      "C3-13_translate",
+      "C3-13_program"
+    ],
+    "inputDirection": "out",
+    "visual": "progression",
+    "goal": "경로를 등록한 뒤 연결 허용과 백엔드 참조 해결, 실제 반영을 각각 확인합니다.",
+    "responsibilities": [
+      "부모와 백엔드 참조의 유효성을 확인한다",
+      "수락한 경로를 구현체 설정으로 변환한다",
+      "처리한 리소스의 조건을 갱신한다"
+    ],
+    "signals": [
+      0,
+      1,
+      2
+    ],
+    "context": 3,
+    "primary": "inside",
+    "entry": "inside"
+  },
+  "AUX-22": {
+    "question": "수신이 허용돼도 송신이 격리되면 어떻게 될까요?",
+    "actor": [
+      "테스트 앱",
+      "백엔드 API 연결"
+    ],
+    "system": [
+      "정책 지원 네트워크",
+      "접근 범위 제한"
+    ],
+    "caller": [
+      "API 서버",
+      "정책과 라벨 구독"
+    ],
+    "unit": "정책 에이전트",
+    "peer": [
+      "데이터 경로",
+      "허용 규칙 반영"
+    ],
+    "parts": [
+      "정책 감시기",
+      "규칙 계산기",
+      "데이터 경로 어댑터"
+    ],
+    "experiment": "접근 판정",
+    "fields": [
+      "수신 조건",
+      "라벨 있음",
+      "라벨 없음"
+    ],
+    "states": [
+      [
+        "격리 전",
+        "모두 허용",
+        "허용",
+        "허용"
+      ],
+      [
+        "수신 제한",
+        "client=allowed",
+        "허용",
+        "차단"
+      ],
+      [
+        "송신도 차단",
+        "client=allowed",
+        "차단",
+        "차단"
+      ]
+    ],
+    "answer": "같은 lab의 web TCP 80에 새로 연결합니다. 정책 지원 환경에서 양쪽 모두 허용해야 합니다. 마지막은 별도 송신 격리 실험입니다.",
+    "inputDirection": "out",
+    "insideNote": "여러 허용 정책은 허용 범위를 합칩니다. 격리된 대상에 적용되는 허용 규칙이 없다면 그 방향의 새 연결은 차단됩니다. 실제 집행 방식은 네트워크 구현에 따라 다릅니다.",
+    "visual": "comparison",
+    "goal": "정책 집행을 지원하는 환경에서 송신 측과 수신 측을 모두 통과해야 연결됩니다.",
+    "responsibilities": [
+      "정책이 적용될 Pod를 식별한다",
+      "방향별로 허용된 상대와 포트를 계산한다",
+      "구현체의 데이터 경로에 반영한다"
+    ],
+    "signals": [
+      0,
+      1,
+      2
+    ],
+    "context": 3,
+    "primary": "concept",
+    "entry": "runtime"
   },
   "AUX-07": {
-    "question": "DB의 저장 공간 요구는 어떻게 충족되나?",
+    "question": "용량만 큰 후보를 선택해도 될까요?",
     "actor": [
       "DB 운영자",
       "공간 10Gi 요청"
@@ -2455,7 +2586,7 @@
     "inputDirection": "out",
     "insideNote": "PV 바인더는 클레임과 볼륨의 용량, 접근 모드, 볼륨 모드, 클래스 등 조건을 대조합니다. WaitForFirstConsumer에서는 소비할 Pod의 배치 조건도 중요합니다.",
     "visual": "comparison",
-    "goal": "앱은 필요한 용량과 접근 방식을 요청합니다. 플랫폼은 호환되는 저장 공간을 연결합니다.",
+    "goal": "미리 만든 볼륨을 고를 때 용량 외에도 클래스와 접근 모드가 맞아야 합니다.",
     "responsibilities": [
       "클레임의 요구량과 클래스 정보를 읽는다",
       "미사용 볼륨과 접근 모드를 비교한다",
@@ -2467,10 +2598,11 @@
       2
     ],
     "context": 4,
-    "primary": "concept"
+    "primary": "concept",
+    "entry": "runtime"
   },
   "C2-05": {
-    "question": "운영자가 요청한 볼륨은 누가 만드나?",
+    "question": "실제 볼륨이 생기는 시점과 기록 시점은 같을까요?",
     "actor": [
       "DB 운영자",
       "볼륨 요청"
@@ -2526,7 +2658,7 @@
     ],
     "inputDirection": "in",
     "visual": "progression",
-    "goal": "저장 공간 요청에 맞춰 외부 저장소를 만들고 그 결과를 클러스터에 등록합니다.",
+    "goal": "외부 프로비저너가 드라이버에 생성을 요청하고 결과를 관리 객체로 기록합니다.",
     "responsibilities": [
       "전달받은 용량과 기능 지원 여부를 검사한다",
       "저장소에 생성 작업을 요청한다",
@@ -2538,10 +2670,11 @@
       2
     ],
     "context": 4,
-    "primary": "runtime"
+    "primary": "runtime",
+    "entry": "runtime"
   },
   "DYN-12": {
-    "question": "DB는 언제 디스크를 쓸 수 있나?",
+    "question": "Bound인데 시작하지 못할 때 어떤 증거를 찾을까요?",
     "actor": [
       "DB",
       "데이터 경로 요청"
@@ -2606,9 +2739,9 @@
     "trace": [
       0,
       1,
-      2
+      3
     ],
-    "goal": "저장 공간이 할당되어도 해당 노드가 파일을 읽을 수 있을 때까지 추가 준비가 필요합니다.",
+    "goal": "저장소 선택이 끝나도 노드에서 볼륨을 게시할 수 없다면 앱은 파일에 접근하지 못합니다.",
     "responsibilities": [
       "대상 노드와 볼륨 식별자를 확인한다",
       "필요한 경우 노드 공용 경로를 준비한다",
@@ -2621,10 +2754,11 @@
       2
     ],
     "context": 4,
-    "primary": "sequence"
+    "primary": "sequence",
+    "entry": "experiment"
   },
   "AUX-21": {
-    "question": "DB를 지우면 레코드도 사라지나?",
+    "question": "데이터를 재사용하려면 어느 정책을 확인해야 할까요?",
     "actor": [
       "DB 운영자",
       "저장 공간 반환"
@@ -2677,7 +2811,7 @@
     "inputDirection": "out",
     "insideNote": "클레임이 해제되면 PV의 회수 정책이 후속 처리를 좌우합니다. Retain으로 남은 볼륨은 정리와 재사용 절차를 따로 거칩니다.",
     "visual": "comparison",
-    "goal": "앱 제거와 저장 공간 반환은 다른 사건입니다. 클레임 삭제 이후의 처리는 회수 정책에 달려 있습니다.",
+    "goal": "앱 삭제, 클레임 삭제, 실제 데이터 삭제는 서로 다른 사건입니다.",
     "responsibilities": [
       "기존 클레임의 존속 여부를 확인한다",
       "해제된 PV의 회수 정책을 읽는다",
@@ -2689,85 +2823,11 @@
       2
     ],
     "context": 4,
-    "primary": "concept"
-  },
-  "AUX-15": {
-    "question": "웹·DB·배치 작업에 같은 보장이 필요한가?",
-    "actor": [
-      "개발자",
-      "작업 특성 지정"
-    ],
-    "system": [
-      "Kubernetes",
-      "워크로드 관리"
-    ],
-    "caller": [
-      "API 서버",
-      "작업 명세"
-    ],
-    "unit": "kube-controller-manager",
-    "peer": [
-      "API 서버",
-      "하위 객체 조정"
-    ],
-    "parts": [
-      "리소스 감시기",
-      "워크로드별 조정기",
-      "API 클라이언트"
-    ],
-    "experiment": "유형 선택",
-    "fields": [
-      "관리 대상",
-      "유지 기준",
-      "사용 사례"
-    ],
-    "states": [
-      [
-        "Deployment",
-        "ReplicaSet",
-        "복제 수",
-        "웹"
-      ],
-      [
-        "StatefulSet",
-        "Pod",
-        "순서와 식별자",
-        "DB"
-      ],
-      [
-        "DaemonSet",
-        "노드별 Pod",
-        "대상 노드",
-        "에이전트"
-      ],
-      [
-        "Job",
-        "실행 작업",
-        "완료 횟수",
-        "일괄 처리"
-      ]
-    ],
-    "answer": "필요한 보장에 따라 담당 컨트롤러가 달라집니다. StatefulSet만으로 데이터 복제까지 보장되지는 않습니다.",
-    "inputDirection": "out",
-    "insideNote": "Job 컨트롤러는 완료 조건을, DaemonSet 컨트롤러는 실행 대상 노드를 판단합니다. 같은 프로세스에 들어 있는 서로 다른 조정 루프입니다.",
-    "visual": "comparison",
-    "goal": "복제본 유지, 안정된 식별자, 노드별 실행, 일회성 완료 중 어떤 보장이 필요한지에 따라 관리 방식을 고릅니다.",
-    "responsibilities": [
-      "해당 종류의 객체와 하위 상태를 읽는다",
-      "종류별로 필요한 수와 완료 조건을 계산한다",
-      "해당 컨트롤러가 필요한 생성을 요청한다"
-    ],
-    "signals": [
-      1,
-      1,
-      1,
-      1
-    ],
-    "context": 0,
-    "primary": "concept"
+    "primary": "concept",
+    "entry": "runtime"
   },
   "AUX-08": {
-    "question": "앱이 다른 팀의 정보를 읽을 수 있나?",
+    "question": "다른 팀의 범위에서도 같은 작업이 될까요?",
     "actor": [
       "앱",
       "Pod 조회"
@@ -2777,13 +2837,13 @@
       "권한 판단"
     ],
     "caller": [
-      "서비스 계정 토큰을 쓰는 앱",
-      "인증된 요청"
+      "클라이언트",
+      "자격 증명 제출"
     ],
     "unit": "API 서버",
     "peer": [
-      "API 클라이언트",
-      "허용 또는 거부"
+      "클라이언트",
+      "조회 결과 또는 거절"
     ],
     "parts": [
       "요청 주체 정보",
@@ -2822,7 +2882,7 @@
     ],
     "inputDirection": "in",
     "visual": "comparison",
-    "goal": "같은 사용자도 어느 범위의 어떤 리소스에 무슨 작업을 요청하는지에 따라 허용 결과가 달라집니다.",
+    "goal": "같은 사용자도 요청한 동사와 대상 범위에 따라 허용 여부가 달라집니다.",
     "responsibilities": [
       "인증된 사용자와 그룹을 얻는다",
       "적용 가능한 권한 바인딩을 찾는다",
@@ -2834,10 +2894,11 @@
       2
     ],
     "context": 5,
-    "primary": "concept"
+    "primary": "concept",
+    "entry": "runtime"
   },
   "C3-01": {
-    "question": "관리 요청은 어디까지 통과하나?",
+    "question": "조회 요청은 어느 단계까지 검사할까요?",
     "actor": [
       "관리자",
       "API 요청"
@@ -2899,7 +2960,7 @@
       2,
       1
     ],
-    "goal": "요청의 신원과 권한을 확인한 뒤 변경 작업에 적용되는 추가 정책을 검사합니다.",
+    "goal": "일반 조회는 변경 요청에 적용하는 어드미션 절차를 거치지 않습니다.",
     "responsibilities": [
       "인증 정보로 요청 주체를 결정한다",
       "요청한 작업이 허용되는지 확인한다",
@@ -2911,10 +2972,11 @@
       1
     ],
     "context": 5,
-    "primary": "inside"
+    "primary": "inside",
+    "entry": "inside"
   },
   "AUX-23": {
-    "question": "신원이 확인된 사용자도 왜 거절되나?",
+    "question": "권한 확인이 성공했는데도 실패하면 무엇을 읽을까요?",
     "actor": [
       "배포 담당자",
       "앱 생성 요청"
@@ -2974,7 +3036,7 @@
       1,
       2
     ],
-    "goal": "요청이 거절된 단계에 따라 다시 확인할 설정이 달라집니다.",
+    "goal": "권한 검사를 통과해도 요청 내용이 정책을 위반하면 변경은 거부됩니다.",
     "responsibilities": [
       "인증 정보가 유효한지 확인한다",
       "인증된 주체의 작업 권한을 판단한다",
@@ -2986,10 +3048,11 @@
       2
     ],
     "context": 5,
-    "primary": "concept"
+    "primary": "concept",
+    "entry": "runtime"
   },
   "DYN-01": {
-    "question": "운영자가 첫 제어 평면을 어떻게 시작하나?",
+    "question": "관리 API가 준비되기 전에 무엇이 실행될까요?",
     "actor": [
       "운영자",
       "클러스터 초기화"
@@ -3049,7 +3112,7 @@
       1,
       2
     ],
-    "goal": "클러스터를 처음 만들 때 관리 API가 뜨기 전에도 노드에서 일부 구성 요소를 시작할 수 있습니다.",
+    "goal": "처음에는 이미 동작하는 관리 API가 없어도 노드가 로컬 명세를 읽어 관리 프로그램을 시작합니다.",
     "responsibilities": [
       "로컬 매니페스트 디렉터리를 감시한다",
       "발견한 명세로 정적 Pod를 구성한다",
@@ -3061,10 +3124,11 @@
       2
     ],
     "context": 6,
-    "primary": "sequence"
+    "primary": "sequence",
+    "entry": "experiment"
   },
   "DYN-02": {
-    "question": "새 워커는 어떻게 신뢰를 얻나?",
+    "question": "등록 후에도 준비 상태가 아닐 수 있나요?",
     "actor": [
       "운영자",
       "워커 참가 요청"
@@ -3130,7 +3194,7 @@
       1,
       2
     ],
-    "goal": "노드가 등록된 뒤에도 실제 배치를 받을 준비가 되었는지 확인해야 합니다.",
+    "goal": "서버가 신뢰할 접점을 발견하는 과정과 서버 자신이 인증받는 과정을 나누어 봅니다.",
     "responsibilities": [
       "부트스트랩 설정으로 API에 접근한다",
       "인증서 요청과 발급 상태를 확인한다",
@@ -3143,10 +3207,11 @@
       2
     ],
     "context": 6,
-    "primary": "sequence"
+    "primary": "sequence",
+    "entry": "experiment"
   },
   "AUX-11": {
-    "question": "저장소는 언제 변경을 확정하나?",
+    "question": "다섯 멤버 중 둘이 멈추면 기록할 수 있을까요?",
     "actor": [
       "API 서버",
       "변경 저장"
@@ -3208,7 +3273,7 @@
     ],
     "inputDirection": "in",
     "visual": "comparison",
-    "goal": "데이터를 변경하려면 투표 멤버 중 과반수가 합의할 수 있어야 합니다.",
+    "goal": "과반수는 현재 살아 있는 수가 아니라 투표 멤버 구성을 기준으로 계산합니다.",
     "responsibilities": [
       "리더가 로그에 변경을 제안한다",
       "동료의 복제 응답을 모은다",
@@ -3221,10 +3286,11 @@
       2
     ],
     "context": 6,
-    "primary": "concept"
+    "primary": "concept",
+    "entry": "runtime"
   },
   "DEP-09": {
-    "question": "한 서버가 꺼져도 어떤 기능이 남나?",
+    "question": "워커 한 대와 제어 서버 한 대의 손실은 어떻게 다른가요?",
     "actor": [
       "운영자",
       "노드 점검"
@@ -3285,7 +3351,7 @@
     ],
     "inputDirection": "in",
     "visual": "comparison",
-    "goal": "일부 서버가 중단되어도 관리 API와 기존 앱이 각각 동작할 수 있는지 살펴봅니다.",
+    "goal": "작업 서버 수와 상태 저장소의 투표 수를 별도로 계산합니다.",
     "responsibilities": [
       "리더 유무와 통신 상태를 확인한다",
       "동료에게 변경 로그를 전송한다",
@@ -3298,10 +3364,11 @@
       2
     ],
     "context": 6,
-    "primary": "deployment"
+    "primary": "deployment",
+    "entry": "runtime"
   },
   "DYN-20": {
-    "question": "백업은 어떤 상태를 되돌리나?",
+    "question": "복원 후에도 최신으로 남는 데이터는 무엇인가요?",
     "actor": [
       "운영자",
       "제어 상태 복구"
@@ -3356,7 +3423,7 @@
     ],
     "inputDirection": "in",
     "visual": "progression",
-    "goal": "제어 상태를 이전 시점으로 복원해도 외부 볼륨에 기록된 데이터는 별도로 남습니다.",
+    "goal": "관리 상태의 스냅샷에는 외부 데이터베이스의 내용이 포함되지 않습니다.",
     "responsibilities": [
       "저장된 스냅샷을 읽는다",
       "새 클러스터 멤버 정보를 구성한다",
@@ -3368,10 +3435,11 @@
       2
     ],
     "context": 6,
-    "primary": "sequence"
+    "primary": "sequence",
+    "entry": "experiment"
   },
   "DYN-18": {
-    "question": "운영자가 점검할 노드를 어떻게 비우나?",
+    "question": "서버에 새 배정을 막으면 기존 앱도 바로 옮겨질까요?",
     "actor": [
       "운영자",
       "노드 점검"
@@ -3426,7 +3494,7 @@
     ],
     "inputDirection": "in",
     "visual": "progression",
-    "goal": "노드를 비우는 동안 중단 가능한 복제 수를 초과하는 축출 요청은 대기할 수 있습니다.",
+    "goal": "계획된 축출은 현재 준비 수와 보호 기준에 따라 대기할 수 있습니다.",
     "responsibilities": [
       "축출 대상과 요청 조건을 확인한다",
       "적용되는 중단 예산의 허용량을 확인한다",
@@ -3438,10 +3506,11 @@
       2
     ],
     "context": 6,
-    "primary": "sequence"
+    "primary": "sequence",
+    "entry": "experiment"
   },
   "AUX-26": {
-    "question": "운영자는 언제 다음 노드를 점검해도 되나?",
+    "question": "버전이 호환되면 즉시 작업해도 될까요?",
     "actor": [
       "운영자",
       "버전 변경"
@@ -3494,7 +3563,7 @@
     "inputDirection": "in",
     "insideNote": "업그레이드 도구의 검사 결과와 실제 서비스의 중단 가능 범위를 따로 판단하세요. 예비 용량이나 가용 복제본이 부족하면 노드 대피부터 막힐 수 있습니다.",
     "visual": "comparison",
-    "goal": "버전을 올리기 전에 호환성과 노드 유지보수 가능 여부를 따로 확인합니다.",
+    "goal": "버전 호환과 작업 중 남을 처리 용량을 모두 확인한 후 업그레이드합니다.",
     "responsibilities": [
       "클러스터 버전과 구성을 조회한다",
       "업그레이드 전제 조건을 검사한다",
@@ -3506,10 +3575,11 @@
       2
     ],
     "context": 6,
-    "primary": "concept"
+    "primary": "concept",
+    "entry": "runtime"
   },
   "C2-07": {
-    "question": "배포 도구와 상시 실행 도구는 어떻게 다른가?",
+    "question": "수집에 성공했는데도 사용량 조회가 실패할 수 있나요?",
     "actor": [
       "운영자",
       "사용량 확인"
@@ -3519,53 +3589,59 @@
       "측정값 제공"
     ],
     "caller": [
-      "kubelet",
-      "지표 조회"
+      "API 서버",
+      "집계 요청"
     ],
     "unit": "Metrics Server",
     "peer": [
-      "API 서버",
-      "집계 API 응답"
+      "kubelet",
+      "자원 표본 조회"
     ],
     "parts": [
       "노드 감시기",
       "메트릭 수집기",
       "메트릭 저장소"
     ],
-    "experiment": "역할 비교",
+    "experiment": "표본 수집과 조회",
     "fields": [
-      "도구",
-      "작업",
-      "결과"
+      "수집 상태",
+      "최근 표본",
+      "조회 결과"
     ],
     "states": [
       [
-        "패키지",
-        "Helm",
-        "차트 렌더링",
-        "리소스 정의"
+        "수집 전",
+        "시작",
+        "없음",
+        "표본 대기"
       ],
       [
-        "구성",
-        "Kustomize",
-        "패치 합성",
-        "리소스 정의"
+        "정상",
+        "수집 완료",
+        "새 값",
+        "조회 가능"
       ],
       [
-        "상시 수집",
-        "Metrics Server",
-        "주기적 수집",
-        "최근 사용량"
+        "수집 지연",
+        "재시도",
+        "이전 값",
+        "시각 확인"
+      ],
+      [
+        "API 오류",
+        "수집 완료",
+        "새 값",
+        "접속 실패"
       ]
     ],
-    "answer": "배포 정의를 만드는 도구를 상시 메트릭 처리 경로에 넣지 않습니다.",
+    "answer": "수집과 조회를 나누어 봅니다. 표본의 시각이 오래됐다면 kubelet 접근과 수집 상태를, 집계 API에 접속할 수 없다면 APIService와 서비스 연결을 확인합니다.",
     "details": [
       "C3-14_scrape",
       "C3-14_serve"
     ],
-    "inputDirection": "out",
+    "inputDirection": "in",
     "visual": "comparison",
-    "goal": "최근 CPU와 메모리 사용량을 조회하려면 측정값을 수집하는 서비스가 먼저 동작해야 합니다.",
+    "goal": "설치 도구와 실제 사용량을 주기적으로 모으는 프로그램을 구별합니다.",
     "responsibilities": [
       "수집 대상 노드와 주소를 찾는다",
       "각 노드에서 사용량 표본을 가져온다",
@@ -3574,13 +3650,20 @@
     "signals": [
       0,
       1,
+      1,
       2
     ],
     "context": 7,
-    "primary": "runtime"
+    "primary": "runtime",
+    "trace": [
+      0,
+      2,
+      3
+    ],
+    "entry": "runtime"
   },
   "AUX-28": {
-    "question": "부하가 늘면 무엇을 늘려야 하나?",
+    "question": "서버에 여유가 없다면 앱 수만 늘려도 될까요?",
     "actor": [
       "운영자",
       "부하 대응"
@@ -3635,7 +3718,7 @@
     ],
     "inputDirection": "out",
     "visual": "comparison",
-    "goal": "부하가 늘 때 복제 수, 개별 실행 단위의 자원, 노드 용량 중 부족한 부분을 구별합니다.",
+    "goal": "인스턴스 수, 인스턴스당 자원, 서버 수는 서로 다른 확장 대상입니다.",
     "responsibilities": [
       "대상 워크로드와 지표를 조회한다",
       "목표와 실측값을 비교해 권고 수를 계산한다",
@@ -3647,10 +3730,12 @@
       2
     ],
     "context": 7,
-    "primary": "concept"
+    "primary": "concept",
+    "insideNote": "이 내부 그림은 HPA의 조정 경로입니다. VPA와 노드 확장은 별도 구성 요소가 담당합니다.",
+    "entry": "runtime"
   },
   "DYN-17": {
-    "question": "부하가 내려가도 왜 바로 줄지 않나?",
+    "question": "부하가 내려갔는데 즉시 줄지 않는 이유는 무엇인가요?",
     "actor": [
       "운영자",
       "자동 확장 설정"
@@ -3717,7 +3802,7 @@
       1,
       2
     ],
-    "goal": "부하가 떨어져도 복제 수는 즉시 줄어들지 않을 수 있습니다.",
+    "goal": "지표로 계산한 후보 수와 안정화 정책을 적용한 목표 수는 다를 수 있습니다.",
     "responsibilities": [
       "최근 사용량과 준비 상태를 확인한다",
       "현재 복제 수와 목표 대비 지표 비율을 곱한다",
@@ -3730,10 +3815,11 @@
       2
     ],
     "context": 7,
-    "primary": "sequence"
+    "primary": "sequence",
+    "entry": "experiment"
   },
   "AUX-29": {
-    "question": "사용자 정의 리소스가 어떻게 동작을 얻나?",
+    "question": "외부 자원을 만들려면 어떤 기능이 더 필요한가요?",
     "actor": [
       "개발자",
       "사용자 정의 객체 등록"
@@ -3786,7 +3872,7 @@
     "inputDirection": "out",
     "insideNote": "컨트롤러는 사용자 정의 객체를 관측하고 외부 자원을 조회한 뒤 필요한 변경만 요청합니다. 재시도해도 자원이 중복 생성되지 않도록 현재 상태를 확인해야 합니다.",
     "visual": "progression",
-    "goal": "새 API 종류를 등록한 뒤 그 객체를 관찰하고 조치할 프로그램이 있어야 외부 상태가 바뀝니다.",
+    "goal": "새 유형의 등록만으로 그 내용을 실행할 프로그램이 생기지는 않습니다.",
     "responsibilities": [
       "사용자 정의 객체와 관련 변경을 구독한다",
       "목표와 실제 외부 상태를 비교한다",
@@ -3798,10 +3884,11 @@
       2
     ],
     "context": 7,
-    "primary": "concept"
+    "primary": "concept",
+    "entry": "runtime"
   },
   "AUX-27": {
-    "question": "접속 실패의 원인을 어떤 증거로 좁히나?",
+    "question": "첫 증거 하나로 어떤 가설을 배제할 수 있나요?",
     "actor": [
       "클라이언트",
       "접속 실패 신고"
@@ -3811,18 +3898,18 @@
       "장애 원인 추적"
     ],
     "caller": [
-      "앱",
-      "준비 검사 응답"
+      "운영자 셸",
+      "조회 명령"
     ],
-    "unit": "kubelet",
+    "unit": "kubectl",
     "peer": [
       "API 서버",
-      "조건과 이벤트 보고"
+      "정보와 로그 요청"
     ],
     "parts": [
-      "프로브 작업자",
-      "검사 결과 관리자",
-      "상태 관리자"
+      "리소스 조회",
+      "로그 요청",
+      "이벤트 조회"
     ],
     "experiment": "증거 선택",
     "fields": [
@@ -3850,28 +3937,33 @@
         "응답과 대상 목록"
       ]
     ],
-    "answer": "내부 구조는 준비 검사 실패 사례입니다. 증상만으로 원인을 확정하지 말고 가설에 맞는 증거를 찾습니다.",
-    "details": [
-      "C3-06_probe"
-    ],
+    "answer": "배정 전에는 스케줄링 이벤트를, 반복 종료 시에는 이전 컨테이너 출력을, 연결 실패 시에는 준비 조건과 실제 연결 대상 목록을 확인합니다.",
+    "details": [],
     "inputDirection": "in",
     "visual": "comparison",
-    "goal": "접속에 실패하면 먼저 배정, 실행, 준비 상태를 나누어 조사합니다. 이 장에서는 준비 실패를 자세히 봅니다.",
+    "goal": "먼저 배정 여부와 실행 상태를 확인해 가능한 원인을 줄입니다.",
     "responsibilities": [
-      "대상 컨테이너에 구성한 검사를 실행한다",
-      "연속 실패 수를 기준과 비교한다",
-      "준비 조건을 API로 보고한다"
+      "배정 상태와 준비 조건을 읽는다",
+      "현재 실행과 이전 실행의 출력을 구분한다",
+      "시간순으로 실패 원인을 좁힌다"
     ],
     "signals": [
+      2,
+      1,
+      0
+    ],
+    "context": 7,
+    "primary": "concept",
+    "trace": [
       0,
       1,
       2
     ],
-    "context": 7,
-    "primary": "concept"
+    "insideNote": "조회 결과에 따라 필요한 정보만 선택합니다. 로그는 API 서버를 경유해 해당 노드에서 가져옵니다.",
+    "entry": "runtime"
   },
   "DYN-19": {
-    "question": "앱이 종료될 때 진행 중인 요청은 어떻게 되나?",
+    "question": "유예 시간이 끝날 때까지 요청이 남으면 어떻게 될까요?",
     "actor": [
       "클라이언트",
       "처리 중인 요청"
@@ -3931,7 +4023,7 @@
       1,
       2
     ],
-    "goal": "앱이 종료될 때 프로세스 정리와 새 연결 대상 변경은 동시에 진행될 수 있습니다.",
+    "goal": "프로세스 종료와 연결 대상 갱신은 병행되므로 기존 요청의 처리를 따로 확인합니다.",
     "responsibilities": [
       "남은 유예 시간을 확인한다",
       "설정한 종료 훅을 실행한다",
@@ -3943,10 +4035,11 @@
       2
     ],
     "context": 7,
-    "primary": "sequence"
+    "primary": "sequence",
+    "entry": "experiment"
   },
   "AUX-24": {
-    "question": "삭제 요청을 보낸 ConfigMap이 왜 남아 있나?",
+    "question": "처리자가 없을 때 무엇이 남아 있을까요?",
     "actor": [
       "운영자",
       "객체 삭제 요청"
@@ -4012,7 +4105,7 @@
       2,
       3
     ],
-    "goal": "삭제 요청이 수락된 뒤에도 정리 조건이 남아 있으면 객체가 유지됩니다.",
+    "goal": "삭제 요청을 기록한 뒤에도 정리 조건이 남아 있으면 객체가 유지됩니다.",
     "responsibilities": [
       "삭제 요청과 대상 객체를 확인한다",
       "삭제 시각과 남은 finalizer를 확인한다",
@@ -4025,10 +4118,11 @@
       2
     ],
     "context": 7,
-    "primary": "concept"
+    "primary": "concept",
+    "entry": "runtime"
   },
   "DYN-15": {
-    "question": "워커 중단 뒤 누가 앱을 대체하나?",
+    "question": "여유 서버가 없으면 대체 요청은 어디서 멈출까요?",
     "actor": [
       "운영자",
       "워커 손실 감지"
@@ -4039,7 +4133,7 @@
     ],
     "caller": [
       "API 서버",
-      "노드 신호 관측"
+      "신호 조회"
     ],
     "unit": "kube-controller-manager",
     "peer": [
@@ -4089,7 +4183,7 @@
     ],
     "inputDirection": "out",
     "visual": "progression",
-    "goal": "노드가 응답하지 않는다고 기존 프로세스가 종료됐다고 단정할 수 없습니다.",
+    "goal": "응답 중단 감지와 대체 인스턴스 시작 사이에는 판단 시간과 자원 제약이 있습니다.",
     "responsibilities": [
       "노드의 상태 보고와 Lease를 관측한다",
       "도달 불가 상태에 맞는 테인트를 적용한다",
@@ -4102,10 +4196,12 @@
       2
     ],
     "context": 6,
-    "primary": "sequence"
+    "primary": "sequence",
+    "insideNote": "노드의 응답이 없어지면 장애 판정과 허용 시간을 거쳐 축출을 검토합니다. 다른 서버로 대체하려면 소유자가 유지하는 대상이어야 하고 배치 조건도 맞아야 합니다.",
+    "entry": "experiment"
   },
   "DYN-16": {
-    "question": "관리 API 장애 중에도 요청이 가능한가?",
+    "question": "목록 조회와 앱 접속을 따로 확인하는 이유는 무엇인가요?",
     "actor": [
       "운영자",
       "관리 API 확인"
@@ -4160,7 +4256,7 @@
     ],
     "inputDirection": "in",
     "visual": "comparison",
-    "goal": "관리 API의 장애와 실행 중인 서비스의 장애 범위는 다를 수 있습니다.",
+    "goal": "기존 요청이 성공해도 새로운 변경을 저장하거나 고장을 복구할 능력이 남았다는 보장은 없습니다.",
     "responsibilities": [
       "리더와 멤버 간 연결을 확인한다",
       "제안된 변경을 복제한다",
@@ -4172,6 +4268,7 @@
       2
     ],
     "context": 6,
-    "primary": "sequence"
+    "primary": "sequence",
+    "entry": "experiment"
   }
 }

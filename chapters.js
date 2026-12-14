@@ -13,31 +13,32 @@ window.chapterScenes=(()=>{
  const wire=(title,back=false)=>'<div class="ch-wire '+(back?'backward':'')+'"><span>'+esc(title)+'</span><i></i></div>';
  function cancel(){clearInterval(timer);timer=0}
  function close(){
+  document.body.classList.remove('platform-home');$('platform-map').hidden=true;
   cancel();active='';index=0;home=null;chapter=null;owner='';
   $('layer-notes').hidden=true;panel.hidden=true;panel.replaceChildren();document.body.classList.remove('chapter-open','chapter-home');
  }
  const stageLabels=['시스템 맥락','실행 구조','내부 구성','동작 원리'];
  const reference={deployment:'배치도',concept:'개념도',sequence:'시퀀스'};
  const keyOf=c=>c.primary==='sequence'?'experiment':c.primary;
- const current=()=>chapterId(view.id)===study.anchor?(active||keyOf(chapter)):'';
+ const current=()=>chapterId(view.id)===study.anchor?(active||chapter?.entry):'';
  const titleOf=(c,i)=>['Kubernetes · '+M.contexts[c.context].label,M.course[study.anchor].title,c.unit+' 내부',c.experiment][i];
  function explain(c,n){
   const note=$('layer-notes');
   note.hidden=!active||n<0;
   if(note.hidden)return;
-  const area=M.contexts[c.context];
+  const b=M.storyboards[study.anchor],lesson=M.course[study.anchor];
   const text=[
-   ['Kubernetes와 외부 환경',area.promise,'누가 무엇을 요청하나요?','개발자와 배포 도구는 원하는 앱의 상태를 전달합니다. 운영자는 자원과 정책을 관리합니다. 최종 사용자는 배포한 앱을 이용합니다.','외부 의존성','이미지 저장소와 인프라 제공자는 플랫폼이 이용하는 별도 시스템입니다. 표시된 기능은 이 장의 주제입니다.'],
+   [lesson.focus,b.actor+' · '+b.action,'Kubernetes의 역할',b.service,'함께 볼 관계',b.other+' · '+b.interaction],
    [c.unit,c.goal,'확대 대상',c.unit+' · '+c.system[1],'읽는 법','선은 실행 프로그램 사이의 요청 또는 전달 관계입니다. 배치 위치나 실행 순서는 별도 그림에서 확인합니다.'],
    [c.unit+' 내부',c.goal,'이 프로그램의 책임',c.responsibilities.join(' '),'읽는 법','기능별 책임을 묶어 표현한 설명용 모델입니다. 내부 기능을 선택하면 관련 조건을 비교할 수 있습니다.'],
-   [c.experiment,c.question,'판단 근거',c.answer,'실제 환경에서 확인',M.course[study.anchor].proof]
+   [c.experiment,c.question,'관찰할 차이',lesson.change,'실제 환경에서 확인',M.course[study.anchor].proof]
   ][n];
-  note.innerHTML='<small>L'+(n+1)+' · '+labels[n]+'</small><h2>'+esc(text[0])+'</h2><p>'+esc(text[1])+'</p><b>'+esc(text[2])+'</b><p>'+esc(text[3])+'</p><b>'+esc(text[4])+'</b><p>'+esc(text[5])+'</p>';
+  note.innerHTML='<small>L'+(n+1)+' · '+labels[n]+'</small><h2>'+esc(text[0])+'</h2><p>'+esc(text[1])+'</p><b>'+esc(text[2])+'</b><p>'+esc(text[3])+'</p><b>'+esc(text[4])+'</b><p>'+esc(text[5])+'</p>'+architecture.sources(study.anchor);
   note.scrollTop=0;
  }
  function toolbar(){
   const id=study.anchor,c=M.chapters[id],pos=chapters.indexOf(id);
-  const here=chapterId(view.id)===id,stage=scenes.indexOf(current());
+  const here=chapterId(view.id)===id,stage=scenes.indexOf(active==='compare'?c.entry:current());
   const ref=reference[c.primary];
   explain(c,stage);
   nav.hidden=false;
@@ -55,19 +56,19 @@ window.chapterScenes=(()=>{
    return '<button data-walk="'+dir+'" '+(!k?'disabled':'')+' title="'+esc(target||(dir<0?'첫 장':'마지막 장'))+'">'+(dir<0?'← ':'')+(!k?(dir<0?'시작':'마지막 장'):label)+(dir>0&&k?' →':'')+'</button>';
   };
   nav.insertAdjacentHTML('beforeend','<div class="walk">'+neighbor(-1)+'<span>'+(stage<0?'자료':'L'+(stage+1))+'</span>'+neighbor(1)+'</div>');
-  const refButton=ref?button('',ref,!active):'';
+  const refButton=ref?'<button data-reference>'+ref+'</button>':'';
   const sequence=c.primary==='sequence'?'<button data-lab-view aria-pressed="'+(active==='experiment')+'">조건 실험</button>':'';
   $('lesson-tools').innerHTML=here?refButton+sequence+(view.id==='DEP-03'?button('compare','배치 비교',active==='compare'):'')+mechanisms.actions(id):'<button data-go="'+id+'">장으로 복귀</button>';
   if(here){
    $('scope').textContent=M.course[id].part+'　·　'+(pos+1)+' / '+chapters.length;
    $('crumb').textContent=stage<0?(active==='compare'?'배치 비교':ref)+' · '+chapterTitle(id):'L'+(stage+1)+' '+stageLabels[stage]+' · '+titleOf(c,stage);
-   $('subtitle').hidden=false;$('subtitle').textContent=stage===0?M.contexts[c.context].promise:c.question;
+   $('subtitle').hidden=false;$('subtitle').textContent=stage===0?M.course[id].focus:stage===1?c.goal:stage===2?c.unit+' · '+c.system[1]:c.question;
    $('parent').disabled=stage===0;
    $('parent').title=stage>0?'L'+stage+' '+stageLabels[stage-1]:'시스템 맥락';
   }
  }
  function walk(dir){
-  const n=scenes.indexOf(current());
+  const n=scenes.indexOf(active==='compare'?chapter.entry:current());
   const i=n<0?(dir<0?-1:0):n+dir;
   if(i<0||i>=4){
    const target=chapters[chapters.indexOf(study.anchor)+dir];
@@ -91,16 +92,10 @@ window.chapterScenes=(()=>{
   return (c.details||[]).map(k=>'<details class="ch-explain"><summary>'+esc(E[k].name)+' · '+esc(notesById[k].summary)+'</summary><p>'+esc(notesById[k].explanation)+'</p></details>').join('');
  }
  function diagram(n){
-  const c=chapter,[actor,intent]=c.actor,[system,purpose]=c.system,[source,input]=c.caller,[target,output]=c.peer;
-  const external=(title,role)=>unit(role,title,'');
-  const relation=(txt,reverse=false)=>wire(txt,reverse);
-  if(n===0)return architecture.context(c);
-  if(n===1)return architecture.runtime(c,chapterId(owner));
-  return (source===target?'<div class="c4-shared">'+external(source,'외부 협력자')+'<div class="c4-interface"><span>'+esc(input)+(c.inputDirection==='out'?' ↑':' ↓')+'</span><span>'+esc(output)+' ↑</span></div></div>':
-   '<div class="c4-ports">'+external(source,'협력 대상')+relation(input,c.inputDirection==='out')+'<b>'+esc(c.unit)+'</b>'+relation(output)+external(target,'협력 대상')+'</div>')+
-   '<div class="ch-frame"><b>'+esc(c.unit)+' · 내부 구성</b><div class="c4-parts">'+
-   c.parts.map((p,i)=>'<button data-part="'+i+'"><b>'+esc(p)+'</b><span>'+esc(c.responsibilities[i])+'</span><small>동작 보기 ↗</small></button>').join('')+
-   '</div></div>'+detailNotes(c)+mechanisms.inside(chapterId(owner));
+  const c=chapter,id=chapterId(owner);
+  if(n===0)return architecture.context(c,id);
+  if(n===1)return architecture.runtime(c,id);
+  return architecture.inside(c,id)+detailNotes(c)+mechanisms.inside(id);
  }
  const comparisons=[
   ['직접 실행','systemd','127.0.0.1:8080','서비스 재시작 설정','서버 안의 프로세스를 관리합니다.'],
@@ -124,9 +119,9 @@ window.chapterScenes=(()=>{
   if(owner==='C2-01'){
    const row=chapter.states[index], deficit=+row[3];
    const action=deficit?'ReplicaSet 컨트롤러가 API 서버에 Pod 1개 생성을 요청합니다.':
-    index===0?'활성 수가 목표와 같아 추가 생성을 요청하지 않습니다.':'새 Pod D를 관측했습니다. 준비 여부는 별도로 확인합니다.';
+    index===0?'활성 수가 목표와 같아 추가 생성을 요청하지 않습니다.':'새 Pod D가 집계됐습니다. 활성 수와 준비 수를 비교하세요.';
    return '<div class="replicas"><div>Pod A<br>활성</div><div>Pod B<br>활성</div>'+
-    (deficit?'<div class="absent">Pod C<br>손실</div>':index===0?'<div>Pod C<br>활성</div>':'<div class="replacement">Pod D<br>새로 생성</div>')+
+    (deficit?'<div class="absent">Pod C<br>손실</div>':index===0?'<div>Pod C<br>활성</div>':'<div class="replacement">Pod D<br>'+(index===2?'준비 중':'준비됨')+'</div>')+
     '</div><p class="ch-answer"><b>목표 '+row[1]+' − 활성 '+row[2]+' = 부족 '+deficit+'</b><br>'+action+'</p>';
   }
   if(owner==='DYN-13'||owner==='DYN-17'||owner==='DYN-04'){
@@ -184,13 +179,15 @@ window.chapterScenes=(()=>{
    dot.animate([{opacity:0,transform:'none'},{opacity:1,offset:.15},{opacity:1,offset:.82},{opacity:0,transform:end}],
     {duration:830,delay:150+i*950,easing:'ease-in-out'});
   });
-  if(active==='inside'){
+  if(active==='inside'&&M.storyboards[chapterId(owner)].layout!=='branches'){
    panel.querySelectorAll('[data-part]').forEach((part,i)=>part.animate(
     [{borderColor:'var(--line)'},{borderColor:'var(--accent)',background:'var(--tint)'},{borderColor:'var(--line)'}],
     {duration:850,delay:i*620}));
   }
   if(active!=='experiment')return;
   const row=chapter.states[index];
+  panel.querySelectorAll('.obs-bar i').forEach(el=>el.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:560,easing:'ease-out'}));
+  panel.querySelectorAll('.obs-tile.lit,.obs-tile.off').forEach(el=>el.animate([{transform:'translateY(4px)',opacity:.45},{transform:'none',opacity:1}],{duration:450}));
   panel.querySelectorAll('.demand').forEach(bar=>{
    const old=previous?parseInt(previous[0])/900:0;
    bar.animate([{transform:'scaleX('+old+')'},{transform:'scaleX('+parseInt(row[0])/900+')'}],{duration:840,easing:'ease-out'});
@@ -227,18 +224,19 @@ window.chapterScenes=(()=>{
  function experiment(){
   const c=chapter,row=c.states[index],matrix=c.visual==='comparison';
   return '<small>모의 관찰 · '+esc(c.unit)+(chosen?' / '+esc(chosen):'')+'</small><h2>'+esc(c.experiment)+'</h2>'+'<div class="ch-controls"><button data-cycle="prev" '+(!index?'disabled':'')+'>← 이전 조건</button><span>'+ (index+1)+' / '+c.states.length+'</span><button data-cycle="next">'+(index===c.states.length-1?'첫 조건':'다음 조건 →')+'</button>'+
-    '<span class="cycle-play">'+playControl()+'</span>'+'</div>'+(matrix?comparison(c):choices(c.states))+reasoning(c,row)+special()+
+    '<span class="cycle-play">'+playControl()+'</span>'+'</div>'+(matrix?comparison(c):choices(c.states))+
+   observations(chapterId(owner),c,index)+special()+
    mechanisms.experiment(owner,index)+
-    '<p class="ch-answer">'+esc(c.answer)+'</p>';
+    reasoning(c,row)+'<p class="story-proof">확인할 증거　'+esc(M.course[chapterId(owner)].proof)+'</p><details class="story-reveal"><summary>판단 근거와 정답 확인</summary><p class="ch-answer">'+esc(c.answer)+'</p></details>'+architecture.sources(chapterId(owner));
  }
  function render(){
   const n=scenes.indexOf(active),compareMode=active==='compare',c=chapter;
-  const names=['Kubernetes와 외부 환경',c.primary==='runtime'?chapterTitle(owner):c.unit,c.unit+' 내부',c.experiment];
-  const notes=['강조한 기능을 L2에서 펼치면 역할을 나누어 맡는 프로그램이 보입니다.',
+  const names=[M.course[chapterId(owner)].focus,c.primary==='runtime'?chapterTitle(owner):c.unit,c.unit+' 내부',c.experiment];
+  const notes=['',
    '강조된 실행 단위를 선택해 내부로 들어가세요.',
-   '내부 기능을 선택하면 해당 기능과 관련된 판단을 살펴봅니다.'];
+   '기능을 선택하면 연결된 조건으로 이동합니다.'];
   panel.innerHTML='<div class="ch-wrap"><div class="ch-heading"><small>'+esc(compareMode?'보조 보기 · 배치 비교':'L'+(n+1)+'　'+labels[n])+'</small>'+button('','장 대표 도식 · '+(reference[c.primary]||'L'+(scenes.indexOf(c.primary)+1)+' '+stageLabels[scenes.indexOf(c.primary)]))+'</div>'+
-   (compareMode?(owner==='DEP-03'?compare():'')+mechanisms.topology():n===3?experiment():'<h2>'+esc(names[n])+'</h2><p class="ch-note">'+esc(notes[n])+'</p>'+diagram(n))+
+   (compareMode?(owner==='DEP-03'?compare():'')+mechanisms.topology():n===3?experiment():(n===0?'':'<h2>'+esc(names[n])+'</h2><p class="ch-note">'+esc(notes[n])+'</p>')+diagram(n))+
    (compareMode?'':'<div class="ch-continue">'+(n<3?button(scenes[n+1],'L'+(n+2)+' · '+(n===0?'실행 구조 보기':names[n+1])+' →'):chapters.indexOf(study.anchor)<chapters.length-1?'<button data-walk="1">다음 장 · '+esc(chapterTitle(chapters[chapters.indexOf(study.anchor)+1]))+' →</button>':button('','마지막 장 본문으로'))+'</div>')+'</div>';
  }
  function open(name,at=0,restorePoint=null){
@@ -276,6 +274,7 @@ window.chapterScenes=(()=>{
   if(name!=='experiment')chosen='';
   if(!name||name===keyOf(chapter))back();
   else open(name,cases.get(owner+'/'+name)||0);
+
   if(name==='context'&&view.id==='C1-01'&&$('platform-map').hidden){
    select(null,false);
    mechanisms.mount(view.id);
@@ -298,6 +297,11 @@ window.chapterScenes=(()=>{
  function click(e){
   const b=e.target.closest('button');if(!b)return;
   const {openScene,cycle}=b.dataset;
+  if(b.hasAttribute('data-reference')){
+   if(active)move('');
+   if(!serverView(view.id)&&['concept','deployment'].includes(chapter.primary))mechanisms.reference();
+   return;
+  }
   if(b.hasAttribute('data-lab-view')){experimentView();return}
   if(b.dataset.walk){walk(+b.dataset.walk);return}
   if(b.dataset.part!=null){
@@ -328,7 +332,7 @@ window.chapterScenes=(()=>{
  return {mount,close,restore,move,experimentView,motionChanged,get home(){return home},get hash(){return active?'#'+owner+'/scene/'+active+'/'+index:''},
  up(){
   if(!chapter||study.anchor!==chapterId(owner))return false;
-  const n=scenes.indexOf(current());
+  const n=scenes.indexOf(active==='compare'?chapter.entry:current());
   if(n>0)move(scenes[n-1]);else if(n<0)move(active?'':'context');
   return true;
  }};

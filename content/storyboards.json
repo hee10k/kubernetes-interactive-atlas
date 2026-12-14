@@ -1,0 +1,1070 @@
+{
+  "C1-01": {
+    "actor": "개발자·운영자",
+    "action": "배포와 점검 요청",
+    "service": "앱을 실행하고 유지",
+    "other": "최종 사용자",
+    "interaction": "앱 이용",
+    "edges": [
+      "허용된 요청",
+      "변경된 객체"
+    ],
+    "kind": "fork",
+    "summary": "관리 API가 잠시 응답하지 않아도 이미 실행 중인 앱에 대한 요청은 성공할 수 있습니다.",
+    "predict": "배포 실패와 앱 접속 실패를 어떻게 구별할까요?",
+    "focus": "API 서버",
+    "related": [
+      "컨트롤러 관리자",
+      "목표와 관측 상태 구독",
+      "API 서버"
+    ],
+    "layout": "pipeline"
+  },
+  "DEP-01": {
+    "actor": "이미지 제작자",
+    "action": "버전을 발행",
+    "service": "이미지를 받아 인스턴스 생성",
+    "other": "레지스트리",
+    "interaction": "이미지 제공",
+    "edges": [
+      "읽기 전용 계층",
+      "쓰기 계층"
+    ],
+    "kind": "layers",
+    "summary": "원본 이미지는 그대로 두고 인스턴스별 변경을 따로 기록합니다.",
+    "predict": "A가 만든 파일이 B에서도 보일까요?",
+    "focus": "containerd",
+    "layout": "stack"
+  },
+  "DEP-03": {
+    "actor": "클러스터 관리자",
+    "action": "서버를 등록",
+    "service": "서버별 상태를 관찰",
+    "other": "서버 제공자",
+    "interaction": "연산 자원 공급",
+    "edges": [
+      "배정된 명세",
+      "동기화 요청"
+    ],
+    "kind": "nodes",
+    "summary": "노드와 클러스터는 서버가 한 대일 때에도 역할이 다릅니다.",
+    "predict": "서버 전체가 멈춰도 그 안의 관리 기능이 동작할까요?",
+    "focus": "kubelet",
+    "layout": "pipeline"
+  },
+  "C2-01": {
+    "actor": "개발자 · CI",
+    "action": "복제본 3개 유지 요청",
+    "service": "실제 개수를 목표에 맞춤",
+    "other": "최종 사용자",
+    "interaction": "실행 중인 앱 이용",
+    "edges": [
+      "변경된 소유자 키",
+      "현재 상태 재조회"
+    ],
+    "kind": "replica",
+    "summary": "조정기는 과거 사건을 그대로 재현하지 않고 다시 읽은 현재 상태를 기준으로 부족분을 판단합니다.",
+    "predict": "두 개만 준비됐다는 사실로 생성 필요성을 알 수 있을까요?",
+    "focus": "kube-controller-manager",
+    "layout": "loop"
+  },
+  "AUX-01": {
+    "actor": "선언 작성자",
+    "action": "목표 버전과 수량 제출",
+    "service": "선언과 관측 결과를 함께 제공",
+    "other": "배포 도구",
+    "interaction": "상태 조회",
+    "edges": [
+      "검증된 명세",
+      "저장 요청"
+    ],
+    "kind": "dual",
+    "summary": "요청이 저장되는 시점과 앱이 준비되는 시점 사이에는 간격이 있습니다.",
+    "predict": "선언 직후 준비 수는 얼마일까요?",
+    "focus": "API 서버",
+    "layout": "pipeline"
+  },
+  "AUX-02": {
+    "actor": "팀 A",
+    "action": "범위를 지정해 생성",
+    "service": "이름을 범위 안에서 식별",
+    "other": "팀 B",
+    "interaction": "다른 범위에서 같은 이름 사용",
+    "edges": [
+      "리소스 경로",
+      "유효한 범위"
+    ],
+    "kind": "matrix",
+    "summary": "이름은 하나의 객체를 식별하고 라벨은 여러 객체를 고릅니다. 범위를 먼저 결정합니다.",
+    "predict": "두 팀이 같은 이름의 앱을 만들 수 있을까요?",
+    "focus": "API 서버",
+    "layout": "pipeline"
+  },
+  "AUX-16": {
+    "actor": "앱 개발자",
+    "action": "보조 기능과 함께 실행",
+    "service": "같은 실행 환경을 공유",
+    "other": "로그 수집 시스템",
+    "interaction": "보조 프로세스의 출력 수신",
+    "edges": [
+      "시작할 그룹",
+      "선행 조건 충족"
+    ],
+    "kind": "layers",
+    "summary": "같은 Pod의 컨테이너는 네트워크를 공유합니다. 파일 공유에는 공통 볼륨을 마운트합니다.",
+    "predict": "초기화 작업과 계속 실행할 보조 기능의 차이는 무엇인가요?",
+    "focus": "kubelet",
+    "related": [
+      "컨테이너 런타임",
+      "네트워크 구성 요청",
+      "CNI 플러그인"
+    ],
+    "layout": "stack"
+  },
+  "AUX-15": {
+    "actor": "작업 작성자",
+    "action": "실행 완료 요청",
+    "service": "작업의 종료 조건을 관리",
+    "other": "플랫폼 운영자",
+    "interaction": "서버마다 에이전트 요청",
+    "edges": [
+      "종류별 작업 키",
+      "필요한 하위 객체"
+    ],
+    "kind": "matrix",
+    "summary": "원하는 결과가 완료인지, 일정 수 유지인지, 노드마다 하나인지부터 고릅니다.",
+    "predict": "서버를 추가할 때 자동으로 한 개 더 생겨야 하는 작업은 무엇인가요?",
+    "focus": "kube-controller-manager",
+    "related": [
+      "kube-scheduler",
+      "미배정 Pod 관측",
+      "API 서버"
+    ],
+    "layout": "branches"
+  },
+  "AUX-03": {
+    "actor": "릴리스 담당자",
+    "action": "새 버전 선언",
+    "service": "버전과 복제 수를 관리",
+    "other": "앱 이용자",
+    "interaction": "준비된 버전에 접속",
+    "edges": [
+      "집합별 목표 수",
+      "부족한 인스턴스"
+    ],
+    "kind": "ownership",
+    "summary": "버전별 집합과 각 집합의 복제 수를 나누어 관리합니다.",
+    "predict": "한 개가 사라지면 어느 소유자가 보충하나요?",
+    "focus": "kube-controller-manager",
+    "related": [
+      "kubectl",
+      "Deployment 변경",
+      "API 서버"
+    ],
+    "layout": "loop"
+  },
+  "AUX-17": {
+    "actor": "설정 관리자",
+    "action": "설정값 변경",
+    "service": "앱에 값을 전달",
+    "other": "앱 운영자",
+    "interaction": "반영 여부 확인",
+    "edges": [
+      "시작 시 값",
+      "별도 파일 투영"
+    ],
+    "kind": "matrix",
+    "summary": "원본이 바뀌어도 이미 시작한 프로세스의 환경 변수는 자동으로 다시 설정되지 않습니다.",
+    "predict": "재시작 없이 새 값을 볼 수 있는 경로는 어디인가요?",
+    "focus": "kubelet",
+    "related": [
+      "kubectl",
+      "설정 변경",
+      "API 서버"
+    ],
+    "layout": "branches"
+  },
+  "AUX-18": {
+    "actor": "개발팀",
+    "action": "필요량과 상한 선언",
+    "service": "배치와 실행 제한을 분리",
+    "other": "인프라 운영자",
+    "interaction": "가용 용량 제공",
+    "edges": [
+      "사용량 계측",
+      "상한 판정"
+    ],
+    "kind": "meter",
+    "summary": "배치에는 요청량을 사용합니다. 실행 중 CPU 제한과 메모리 압박의 결과는 다릅니다.",
+    "predict": "CPU와 메모리의 상한을 넘으면 같은 일이 생길까요?",
+    "focus": "노드 커널",
+    "layout": "branches"
+  },
+  "C2-02": {
+    "actor": "배포 도구",
+    "action": "목표 수정",
+    "service": "변경된 상태를 공유",
+    "other": "관측 도구",
+    "interaction": "변경 구독",
+    "edges": [
+      "허용된 쓰기",
+      "변경 통지"
+    ],
+    "kind": "dual",
+    "summary": "한 프로그램의 쓰기 완료가 다른 프로그램의 관측 완료까지 보장하지는 않습니다.",
+    "predict": "저장 직후 캐시가 예전 값을 보여도 될까요?",
+    "focus": "API 서버",
+    "layout": "pipeline"
+  },
+  "DYN-03": {
+    "actor": "배포 담당자",
+    "action": "구성 적용",
+    "service": "접수 결과 응답",
+    "other": "자동화 도구",
+    "interaction": "준비 여부 별도 확인",
+    "edges": [
+      "허용된 요청",
+      "검증된 변경"
+    ],
+    "kind": "steps",
+    "summary": "성공 응답은 요청 처리가 끝났음을 뜻합니다. 이후의 실행 결과는 다시 조회합니다.",
+    "predict": "성공 응답만으로 앱이 준비됐다고 할 수 있나요?",
+    "focus": "API 서버",
+    "layout": "pipeline"
+  },
+  "DYN-04": {
+    "actor": "릴리스 도구",
+    "action": "배포 한 건 작성",
+    "service": "소유 관계를 따라 실행 대상을 구성",
+    "other": "운영자",
+    "interaction": "생성된 대상 조회",
+    "edges": [
+      "새 집합 기록",
+      "대상 키 처리"
+    ],
+    "kind": "ownership",
+    "summary": "상위 객체를 기록하면 독립적인 관측과 조정으로 하위 객체가 생깁니다.",
+    "predict": "아직 실행 서버를 고르지 않아도 생성할 수 있는 객체는 무엇인가요?",
+    "focus": "kube-controller-manager",
+    "layout": "loop"
+  },
+  "AUX-12": {
+    "actor": "앱 팀",
+    "action": "CPU 요청량 제출",
+    "service": "남은 예약 용량을 계산",
+    "other": "서버 관리자",
+    "interaction": "할당 가능한 용량 제공",
+    "edges": [
+      "예약분 합산",
+      "요청과 비교"
+    ],
+    "kind": "capacity",
+    "summary": "실제 사용률이 낮아도 이미 예약된 자원 때문에 새 앱이 대기할 수 있습니다.",
+    "predict": "기존 요청을 빼면 어느 서버에 들어갈까요?",
+    "focus": "kube-scheduler",
+    "related": [
+      "kubelet",
+      "할당 가능량 보고",
+      "API 서버"
+    ],
+    "layout": "pipeline"
+  },
+  "AUX-20": {
+    "actor": "운영팀",
+    "action": "전용 서버 조건 지정",
+    "service": "필수 조건으로 후보를 좁힘",
+    "other": "앱 팀",
+    "interaction": "선호 환경 제출",
+    "edges": [
+      "허용 여부",
+      "필수 라벨 통과"
+    ],
+    "kind": "filter",
+    "summary": "전용 서버를 사용할 권한이 있어도 해당 서버로 반드시 배정되는 것은 아닙니다.",
+    "predict": "허용 조건만 맞고 라벨이 다르면 어떻게 되나요?",
+    "focus": "kube-scheduler",
+    "related": [
+      "kubelet",
+      "배정 결과 조회",
+      "API 서버"
+    ],
+    "layout": "checkpoint"
+  },
+  "DYN-05": {
+    "actor": "개발자",
+    "action": "앱 실행 요청",
+    "service": "실행 위치를 결정",
+    "other": "운영자",
+    "interaction": "보류 이유 확인",
+    "edges": [
+      "후보 목록",
+      "통과한 서버",
+      "최고 점수 후보"
+    ],
+    "kind": "capacity",
+    "summary": "모든 필수 조건을 통과한 후보만 순위를 비교합니다. 최종 배정은 별도 기록입니다.",
+    "predict": "요청량을 올리면 언제 후보가 사라질까요?",
+    "focus": "kube-scheduler",
+    "layout": "checkpoint"
+  },
+  "C2-03": {
+    "actor": "노드 관리자",
+    "action": "실행 환경 준비",
+    "service": "이미지를 실행 가능한 상태로 준비",
+    "other": "이미지 저장소",
+    "interaction": "인증과 이미지 제공",
+    "edges": [
+      "이미지 계층",
+      "실행 파일 시스템"
+    ],
+    "kind": "layers",
+    "summary": "노드가 이미지를 확보하고 실행 환경을 구성하는 과정은 배치 이후에 일어납니다.",
+    "predict": "로컬 사본이 없고 인증이 실패하면 어디서 멈출까요?",
+    "focus": "containerd",
+    "layout": "stack"
+  },
+  "DYN-06": {
+    "actor": "앱 작성자",
+    "action": "실행 명세 전달",
+    "service": "앱을 시작할 환경 구성",
+    "other": "이미지 제공자",
+    "interaction": "시작할 프로그램 전달",
+    "edges": [
+      "필요한 환경",
+      "준비된 샌드박스"
+    ],
+    "kind": "steps",
+    "summary": "서버가 정해진 뒤에도 네트워크와 실행 환경이 준비되어야 앱을 시작할 수 있습니다.",
+    "predict": "실행 위치는 정해졌는데 앱이 아직 없는 이유는 무엇일까요?",
+    "focus": "kubelet",
+    "layout": "pipeline"
+  },
+  "AUX-05": {
+    "actor": "운영자",
+    "action": "실행 상태 조회",
+    "service": "실행 여부와 준비 여부를 보고",
+    "other": "서비스 사용자",
+    "interaction": "새 요청 전송",
+    "edges": [
+      "검사 결과",
+      "준비 조건"
+    ],
+    "kind": "dual",
+    "summary": "프로세스가 실행 중이어도 아직 새 요청을 받을 준비가 되지 않았을 수 있습니다.",
+    "predict": "실행 상태가 그대로인데 트래픽에서 빠질 수 있나요?",
+    "focus": "kubelet",
+    "layout": "pipeline"
+  },
+  "AUX-06": {
+    "actor": "앱 개발자",
+    "action": "종료 시 동작 지정",
+    "service": "정책에 따라 재시작",
+    "other": "로그 시스템",
+    "interaction": "이전 실행의 출력 보관",
+    "edges": [
+      "종료 코드",
+      "재시도 허용"
+    ],
+    "kind": "backoff",
+    "summary": "같은 실행 단위에서 프로세스를 다시 시작할 때 반복 실패하면 대기가 길어질 수 있습니다.",
+    "predict": "이전 실행 로그를 먼저 확인할 때는 언제인가요?",
+    "focus": "kubelet",
+    "layout": "pipeline"
+  },
+  "DYN-14": {
+    "actor": "운영자",
+    "action": "실행 대상 삭제",
+    "service": "관리 중인 수량을 재검사",
+    "other": "배포자",
+    "interaction": "유지할 개수 지정",
+    "edges": [
+      "소유자 확인",
+      "활성 수 집계"
+    ],
+    "kind": "identity",
+    "summary": "직접 만든 단독 실행 단위와 상위 관리자가 유지하는 실행 단위는 삭제 이후의 결과가 다릅니다.",
+    "predict": "대체된 인스턴스는 같은 신원을 유지할까요?",
+    "focus": "kube-controller-manager",
+    "related": [
+      "kubelet",
+      "종료 상태 보고",
+      "API 서버"
+    ],
+    "layout": "loop"
+  },
+  "DYN-13": {
+    "actor": "배포 담당자",
+    "action": "버전 변경",
+    "service": "교체 중 가용 수 조절",
+    "other": "서비스 이용자",
+    "interaction": "준비된 앱 호출",
+    "edges": [
+      "허용 증설량",
+      "축소 가능량"
+    ],
+    "kind": "rollout",
+    "summary": "새 버전의 준비가 늦어지면 허용된 증설량과 최소 가용 수가 다음 교체를 제한합니다.",
+    "predict": "기존 버전을 지금 한 개 더 줄여도 될까요?",
+    "focus": "kube-controller-manager",
+    "related": [
+      "kubelet",
+      "준비 상태 보고",
+      "API 서버"
+    ],
+    "layout": "loop"
+  },
+  "AUX-09": {
+    "actor": "호출 앱",
+    "action": "고정 주소로 접속",
+    "service": "현재 실행 위치로 연결",
+    "other": "배포자",
+    "interaction": "앱 인스턴스 교체",
+    "edges": [
+      "가상 주소",
+      "대상 목록 결합"
+    ],
+    "kind": "address",
+    "summary": "앱 인스턴스가 바뀌어도 같은 서비스 주소를 유지할 수 있습니다.",
+    "predict": "교체 후에도 그대로인 주소는 무엇인가요?",
+    "focus": "kube-proxy",
+    "related": [
+      "호출 앱",
+      "가상 주소로 연결",
+      "노드 커널"
+    ],
+    "layout": "stack"
+  },
+  "DYN-11": {
+    "actor": "송신 앱",
+    "action": "다른 서버의 앱 호출",
+    "service": "서버 사이에 패킷 전달",
+    "other": "수신 앱",
+    "interaction": "원래 목적지에서 수신",
+    "edges": [
+      "다음 홉",
+      "캡슐화 패킷"
+    ],
+    "kind": "tunnel",
+    "summary": "터널 내부에는 앱 주소가 있고 외부에는 서버 사이 전달에 필요한 주소가 있습니다.",
+    "predict": "터널을 벗기면 남는 목적지 주소는 무엇인가요?",
+    "focus": "Linux 커널",
+    "layout": "stack"
+  },
+  "AUX-04": {
+    "actor": "배포자",
+    "action": "연결 대상 조건 선언",
+    "service": "일치한 대상의 주소를 관리",
+    "other": "호출 앱",
+    "interaction": "안정된 주소로 접속",
+    "edges": [
+      "선택 조건",
+      "일치하는 대상"
+    ],
+    "kind": "endpoints",
+    "summary": "대상 목록에 포함되는 것과 새 요청을 받을 수 있는 상태는 구분됩니다.",
+    "predict": "라벨 불일치와 준비 실패는 목록에서 어떻게 다를까요?",
+    "focus": "kube-controller-manager",
+    "related": [
+      "kube-proxy",
+      "EndpointSlice 구독",
+      "API 서버"
+    ],
+    "layout": "loop"
+  },
+  "DYN-07": {
+    "actor": "앱 운영자",
+    "action": "준비 검사 설정",
+    "service": "검사 결과를 전달 경로에 반영",
+    "other": "사용자",
+    "interaction": "새 연결 시도",
+    "edges": [
+      "응답 판정",
+      "준비 상태 변경"
+    ],
+    "kind": "dual",
+    "summary": "검사 실패가 보고된 뒤 대상 정보와 전달 규칙이 갱신되기까지 시간이 걸립니다.",
+    "predict": "실패 직후와 동기화 후의 차이는 무엇인가요?",
+    "focus": "kubelet",
+    "related": [
+      "컨트롤러 관리자",
+      "대상 조건 갱신",
+      "API 서버"
+    ],
+    "layout": "pipeline"
+  },
+  "DYN-08": {
+    "actor": "호출 앱",
+    "action": "이름으로 조회",
+    "service": "주소 정보를 응답",
+    "other": "대상 앱",
+    "interaction": "조회 후 별도 연결",
+    "edges": [
+      "질의 이름",
+      "해당 레코드"
+    ],
+    "kind": "dns",
+    "summary": "이름을 주소로 바꾸는 단계와 그 주소로 접속하는 단계는 각각 성공 여부를 확인합니다.",
+    "predict": "고정 주소가 없는 서비스는 어떤 레코드를 돌려주나요?",
+    "focus": "CoreDNS",
+    "related": [
+      "DNS 클라이언트",
+      "응답 주소로 접속",
+      "백엔드 앱"
+    ],
+    "layout": "pipeline"
+  },
+  "C2-04": {
+    "actor": "운영자",
+    "action": "연결 대상을 변경",
+    "service": "전달 규칙을 갱신",
+    "other": "클라이언트",
+    "interaction": "규칙에 따른 데이터 전송",
+    "edges": [
+      "변경된 객체",
+      "규칙 차이"
+    ],
+    "kind": "fork",
+    "summary": "설정을 읽고 쓰는 프로그램과 실제 패킷을 전달하는 경로를 분리해서 봅니다.",
+    "predict": "사용자 요청마다 관리 API를 조회할까요?",
+    "focus": "kube-proxy",
+    "layout": "pipeline"
+  },
+  "DYN-09": {
+    "actor": "클라이언트",
+    "action": "가상 주소에 연결",
+    "service": "연결의 목적지를 변환",
+    "other": "백엔드 앱",
+    "interaction": "실제 패킷 수신",
+    "edges": [
+      "연결 상태",
+      "변환된 주소"
+    ],
+    "kind": "nat",
+    "summary": "연결 추적을 쓰는 예시에서는 같은 연결의 후속 패킷에 기존 변환을 적용합니다.",
+    "predict": "새 연결과 기존 연결의 대상이 같아야 할까요?",
+    "focus": "Linux 커널",
+    "layout": "pipeline"
+  },
+  "AUX-19": {
+    "actor": "외부 사용자",
+    "action": "도메인으로 접속",
+    "service": "외부 노출과 HTTP 분기를 조합",
+    "other": "외부 LB 제공자",
+    "interaction": "외부 주소 제공",
+    "edges": [
+      "수신 포트",
+      "일치한 호스트"
+    ],
+    "kind": "route",
+    "summary": "서비스를 노출하는 방식과 HTTP 요청을 분류하는 기준은 별도로 정합니다.",
+    "predict": "URL 경로를 기준으로 나누는 곳은 어디인가요?",
+    "focus": "게이트웨이 프록시",
+    "layout": "pipeline"
+  },
+  "DEP-13": {
+    "actor": "외부 로드밸런서",
+    "action": "서버 주소로 요청",
+    "service": "전달 가능한 대상을 결정",
+    "other": "사용자",
+    "interaction": "외부 연결 결과 확인",
+    "edges": [
+      "포트 일치",
+      "정책상 허용 대상"
+    ],
+    "kind": "nodes",
+    "summary": "로컬 대상으로 제한하면 다른 서버에 준비된 앱이 있어도 이 서버에서 처리하지 못할 수 있습니다.",
+    "predict": "로컬 대상이 없는 서버로 보내면 어떻게 될까요?",
+    "focus": "노드 커널",
+    "related": [
+      "외부 LB",
+      "노드 포트로 접속",
+      "노드 커널"
+    ],
+    "layout": "pipeline"
+  },
+  "C3-13": {
+    "actor": "인프라 팀",
+    "action": "진입 지점 제공",
+    "service": "경로의 연결과 참조를 검증",
+    "other": "앱 팀",
+    "interaction": "경로와 목적지 등록",
+    "edges": [
+      "유효한 참조",
+      "프록시 구성"
+    ],
+    "kind": "gate",
+    "summary": "경로를 등록한 뒤 연결 허용과 백엔드 참조 해결, 실제 반영을 각각 확인합니다.",
+    "predict": "대상 이름을 수정하면 어떤 조건이 먼저 달라질까요?",
+    "focus": "Gateway 컨트롤러",
+    "layout": "checkpoint"
+  },
+  "AUX-22": {
+    "actor": "송신 앱",
+    "action": "연결 시도",
+    "service": "양쪽의 허용 범위를 적용",
+    "other": "수신 앱",
+    "interaction": "허용된 요청 수신",
+    "edges": [
+      "선택한 대상",
+      "허용 규칙"
+    ],
+    "kind": "policy",
+    "summary": "정책 집행을 지원하는 환경에서 송신 측과 수신 측을 모두 통과해야 연결됩니다.",
+    "predict": "수신이 허용돼도 송신이 격리되면 어떻게 될까요?",
+    "focus": "정책 에이전트",
+    "related": [
+      "송신 앱",
+      "정책 적용 후 연결 시도",
+      "수신 앱"
+    ],
+    "layout": "pipeline"
+  },
+  "AUX-07": {
+    "actor": "앱 팀",
+    "action": "저장 공간 요청",
+    "service": "조건에 맞는 볼륨 연결",
+    "other": "저장소 제공자",
+    "interaction": "용량과 유형 제공",
+    "edges": [
+      "요구 사항",
+      "적합한 후보"
+    ],
+    "kind": "filter",
+    "summary": "미리 만든 볼륨을 고를 때 용량 외에도 클래스와 접근 모드가 맞아야 합니다.",
+    "predict": "용량만 큰 후보를 선택해도 될까요?",
+    "focus": "kube-controller-manager",
+    "related": [
+      "외부 프로비저너",
+      "동적 공급 대상 감시",
+      "API 서버"
+    ],
+    "layout": "loop"
+  },
+  "C2-05": {
+    "actor": "스토리지 관리자",
+    "action": "자동 공급 방식 지정",
+    "service": "요청에 맞춰 저장 공간 생성",
+    "other": "스토리지 시스템",
+    "interaction": "실제 볼륨 할당",
+    "edges": [
+      "공급 매개변수",
+      "볼륨 식별자"
+    ],
+    "kind": "steps",
+    "summary": "외부 프로비저너가 드라이버에 생성을 요청하고 결과를 관리 객체로 기록합니다.",
+    "predict": "실제 볼륨이 생기는 시점과 기록 시점은 같을까요?",
+    "focus": "CSI 컨트롤러 드라이버",
+    "layout": "pipeline"
+  },
+  "DYN-12": {
+    "actor": "데이터 앱",
+    "action": "저장된 파일 요청",
+    "service": "서버에서 볼륨을 앱 경로에 게시",
+    "other": "저장소 제공자",
+    "interaction": "데이터 제공",
+    "edges": [
+      "노드 요청",
+      "게시 가능한 경로"
+    ],
+    "kind": "mount",
+    "summary": "저장소 선택이 끝나도 노드에서 볼륨을 게시할 수 없다면 앱은 파일에 접근하지 못합니다.",
+    "predict": "Bound인데 시작하지 못할 때 어떤 증거를 찾을까요?",
+    "focus": "CSI 노드 드라이버",
+    "related": [
+      "외부 연결 관리자",
+      "연결 요청 · 지원 시",
+      "CSI 컨트롤러"
+    ],
+    "layout": "stack"
+  },
+  "AUX-21": {
+    "actor": "데이터 소유자",
+    "action": "저장 공간 반납",
+    "service": "정책에 따라 자원을 회수",
+    "other": "스토리지 제공자",
+    "interaction": "데이터 보존 또는 삭제",
+    "edges": [
+      "연결 해제",
+      "회수 방식"
+    ],
+    "kind": "lifetime",
+    "summary": "앱 삭제, 클레임 삭제, 실제 데이터 삭제는 서로 다른 사건입니다.",
+    "predict": "데이터를 재사용하려면 어느 정책을 확인해야 할까요?",
+    "focus": "kube-controller-manager",
+    "related": [
+      "CSI 프로비저너",
+      "삭제 요청",
+      "스토리지 백엔드"
+    ],
+    "layout": "loop"
+  },
+  "AUX-08": {
+    "actor": "사용자·자동화 앱",
+    "action": "특정 작업 요청",
+    "service": "주체와 작업 범위 대조",
+    "other": "접근 관리자",
+    "interaction": "권한 연결",
+    "edges": [
+      "신원과 그룹",
+      "적용 가능한 규칙"
+    ],
+    "kind": "matrix",
+    "summary": "같은 사용자도 요청한 동사와 대상 범위에 따라 허용 여부가 달라집니다.",
+    "predict": "다른 팀의 범위에서도 같은 작업이 될까요?",
+    "focus": "API 서버",
+    "related": [
+      "관리 도구",
+      "권한 바인딩 등록",
+      "API 서버"
+    ],
+    "layout": "checkpoint"
+  },
+  "C3-01": {
+    "actor": "관리 도구",
+    "action": "조회 또는 생성 요청",
+    "service": "신원과 허용 조건 확인",
+    "other": "정책 서비스",
+    "interaction": "쓰기 정책 판정",
+    "edges": [
+      "확인된 신원",
+      "허용된 변경"
+    ],
+    "kind": "gate",
+    "summary": "일반 조회는 변경 요청에 적용하는 어드미션 절차를 거치지 않습니다.",
+    "predict": "조회 요청은 어느 단계까지 검사할까요?",
+    "focus": "API 서버",
+    "related": [
+      "API 서버",
+      "정책 검증 · 설정 시",
+      "검증 웹훅"
+    ],
+    "layout": "checkpoint"
+  },
+  "AUX-23": {
+    "actor": "배포자",
+    "action": "배포 요청 제출",
+    "service": "거절 근거 반환",
+    "other": "보안 관리자",
+    "interaction": "허용 정책 지정",
+    "edges": [
+      "인증된 주체",
+      "허용된 작업"
+    ],
+    "kind": "gate",
+    "summary": "권한 검사를 통과해도 요청 내용이 정책을 위반하면 변경은 거부됩니다.",
+    "predict": "권한 확인이 성공했는데도 실패하면 무엇을 읽을까요?",
+    "focus": "API 서버",
+    "layout": "checkpoint"
+  },
+  "DYN-01": {
+    "actor": "설치 관리자",
+    "action": "초기 구성 작성",
+    "service": "관리 프로그램을 기동",
+    "other": "이미지 저장소",
+    "interaction": "필수 이미지 공급",
+    "edges": [
+      "정적 명세",
+      "실행할 구성"
+    ],
+    "kind": "steps",
+    "summary": "처음에는 이미 동작하는 관리 API가 없어도 노드가 로컬 명세를 읽어 관리 프로그램을 시작합니다.",
+    "predict": "관리 API가 준비되기 전에 무엇이 실행될까요?",
+    "focus": "kubelet",
+    "layout": "pipeline"
+  },
+  "DYN-02": {
+    "actor": "새 서버 관리자",
+    "action": "참가 요청",
+    "service": "새 서버의 신원 확인",
+    "other": "클러스터 관리자",
+    "interaction": "신뢰 기준 제공",
+    "edges": [
+      "초기 접속",
+      "발급된 신원"
+    ],
+    "kind": "gate",
+    "summary": "서버가 신뢰할 접점을 발견하는 과정과 서버 자신이 인증받는 과정을 나누어 봅니다.",
+    "predict": "등록 후에도 준비 상태가 아닐 수 있나요?",
+    "focus": "kubelet",
+    "related": [
+      "인증서 서명기",
+      "서명 결과 기록",
+      "API 서버"
+    ],
+    "layout": "pipeline"
+  },
+  "AUX-11": {
+    "actor": "운영자",
+    "action": "상태 변경 요청",
+    "service": "여러 사본에 기록",
+    "other": "인프라 공급자",
+    "interaction": "독립된 장애 영역 제공",
+    "edges": [
+      "현재 리더",
+      "복제 확인"
+    ],
+    "kind": "quorum",
+    "summary": "과반수는 현재 살아 있는 수가 아니라 투표 멤버 구성을 기준으로 계산합니다.",
+    "predict": "다섯 멤버 중 둘이 멈추면 기록할 수 있을까요?",
+    "focus": "etcd",
+    "related": [
+      "API 서버",
+      "상태 저장 요청",
+      "etcd"
+    ],
+    "layout": "ledger"
+  },
+  "DEP-09": {
+    "actor": "인프라 팀",
+    "action": "서버를 여러 구역에 배치",
+    "service": "관리 기능의 가용성 유지",
+    "other": "외부 LB",
+    "interaction": "정상 접점 선택",
+    "edges": [
+      "멤버 구성",
+      "생존 투표 수"
+    ],
+    "kind": "quorum",
+    "summary": "작업 서버 수와 상태 저장소의 투표 수를 별도로 계산합니다.",
+    "predict": "워커 한 대와 제어 서버 한 대의 손실은 어떻게 다른가요?",
+    "focus": "etcd",
+    "related": [
+      "관리 도구",
+      "공통 LB를 경유",
+      "API 서버"
+    ],
+    "layout": "ledger"
+  },
+  "DYN-20": {
+    "actor": "복구 담당자",
+    "action": "이전 상태 복원",
+    "service": "저장된 관리 상태 재구성",
+    "other": "외부 데이터베이스",
+    "interaction": "별도 백업 관리",
+    "edges": [
+      "검사된 스냅샷",
+      "새 멤버 설정"
+    ],
+    "kind": "restore",
+    "summary": "관리 상태의 스냅샷에는 외부 데이터베이스의 내용이 포함되지 않습니다.",
+    "predict": "복원 후에도 최신으로 남는 데이터는 무엇인가요?",
+    "focus": "etcdutl",
+    "layout": "ledger"
+  },
+  "DYN-18": {
+    "actor": "유지보수 담당자",
+    "action": "서버 비우기",
+    "service": "중단 허용량 검사",
+    "other": "서비스 팀",
+    "interaction": "최소 가용 수 지정",
+    "edges": [
+      "축출 대상",
+      "허용된 중단"
+    ],
+    "kind": "capacity",
+    "summary": "계획된 축출은 현재 준비 수와 보호 기준에 따라 대기할 수 있습니다.",
+    "predict": "서버에 새 배정을 막으면 기존 앱도 바로 옮겨질까요?",
+    "focus": "API 서버",
+    "related": [
+      "컨트롤러 관리자",
+      "중단 허용량 기록",
+      "API 서버"
+    ],
+    "layout": "checkpoint"
+  },
+  "AUX-26": {
+    "actor": "운영자",
+    "action": "버전 변경 계획",
+    "service": "호환성과 진행 조건 확인",
+    "other": "패키지 저장소",
+    "interaction": "대상 버전 공급",
+    "edges": [
+      "설치 정보",
+      "검사 결과"
+    ],
+    "kind": "filter",
+    "summary": "버전 호환과 작업 중 남을 처리 용량을 모두 확인한 후 업그레이드합니다.",
+    "predict": "버전이 호환되면 즉시 작업해도 될까요?",
+    "focus": "kubeadm",
+    "layout": "checkpoint"
+  },
+  "C2-07": {
+    "actor": "운영자",
+    "action": "사용량 조회",
+    "service": "여러 서버의 관측값 집계",
+    "other": "모니터링 도구",
+    "interaction": "최근 표본 조회",
+    "edges": [
+      "수집할 서버",
+      "시각별 표본"
+    ],
+    "kind": "meter",
+    "summary": "설치 도구와 실제 사용량을 주기적으로 모으는 프로그램을 구별합니다.",
+    "predict": "수집에 성공했는데도 사용량 조회가 실패할 수 있나요?",
+    "focus": "Metrics Server",
+    "layout": "pipeline"
+  },
+  "AUX-28": {
+    "actor": "서비스 운영자",
+    "action": "처리 능력 확대",
+    "service": "앱 수와 자원 규모 조정",
+    "other": "서버 제공자",
+    "interaction": "추가 연산 자원 공급",
+    "edges": [
+      "관측값",
+      "목표 복제 수"
+    ],
+    "kind": "matrix",
+    "summary": "인스턴스 수, 인스턴스당 자원, 서버 수는 서로 다른 확장 대상입니다.",
+    "predict": "서버에 여유가 없다면 앱 수만 늘려도 될까요?",
+    "focus": "kube-controller-manager",
+    "related": [
+      "노드 자동 확장기",
+      "용량 조정",
+      "인프라 API"
+    ],
+    "layout": "loop"
+  },
+  "DYN-17": {
+    "actor": "부하 발생 앱",
+    "action": "트래픽 증가",
+    "service": "관측값에 따라 복제 수 조절",
+    "other": "앱 운영자",
+    "interaction": "목표 사용률 지정",
+    "edges": [
+      "현재 사용률",
+      "계산된 후보"
+    ],
+    "kind": "scale",
+    "summary": "지표로 계산한 후보 수와 안정화 정책을 적용한 목표 수는 다를 수 있습니다.",
+    "predict": "부하가 내려갔는데 즉시 줄지 않는 이유는 무엇인가요?",
+    "focus": "kube-controller-manager",
+    "related": [
+      "Metrics Server",
+      "자원 표본 조회",
+      "kubelet"
+    ],
+    "layout": "loop"
+  },
+  "AUX-29": {
+    "actor": "확장 개발자",
+    "action": "새 자원 유형 등록",
+    "service": "사용자 정의 상태를 저장",
+    "other": "외부 서비스",
+    "interaction": "실제 자원 제공",
+    "edges": [
+      "변경된 객체",
+      "외부 작업"
+    ],
+    "kind": "ownership",
+    "summary": "새 유형의 등록만으로 그 내용을 실행할 프로그램이 생기지는 않습니다.",
+    "predict": "외부 자원을 만들려면 어떤 기능이 더 필요한가요?",
+    "focus": "사용자 컨트롤러",
+    "related": [
+      "kubectl",
+      "사용자 객체 등록",
+      "API 서버"
+    ],
+    "layout": "loop"
+  },
+  "AUX-27": {
+    "actor": "장애 신고자",
+    "action": "증상 전달",
+    "service": "관측 자료 제공",
+    "other": "당직 운영자",
+    "interaction": "가설 검증",
+    "edges": [
+      "종료 증거",
+      "실패 시각"
+    ],
+    "kind": "diagnose",
+    "summary": "먼저 배정 여부와 실행 상태를 확인해 가능한 원인을 줄입니다.",
+    "predict": "첫 증거 하나로 어떤 가설을 배제할 수 있나요?",
+    "focus": "kubectl",
+    "related": [
+      "API 서버",
+      "컨테이너 로그 조회",
+      "kubelet"
+    ],
+    "layout": "branches"
+  },
+  "DYN-19": {
+    "actor": "호출 앱",
+    "action": "기존 요청 처리 중",
+    "service": "종료와 연결 정리를 병행",
+    "other": "운영자",
+    "interaction": "종료 요청",
+    "edges": [
+      "종료 기한",
+      "남은 유예 시간"
+    ],
+    "kind": "dual",
+    "summary": "프로세스 종료와 연결 대상 갱신은 병행되므로 기존 요청의 처리를 따로 확인합니다.",
+    "predict": "유예 시간이 끝날 때까지 요청이 남으면 어떻게 될까요?",
+    "focus": "kubelet",
+    "related": [
+      "서비스 프록시",
+      "대상 변경 구독",
+      "API 서버"
+    ],
+    "layout": "pipeline"
+  },
+  "AUX-24": {
+    "actor": "리소스 소유자",
+    "action": "삭제 요청",
+    "service": "외부 자원 정리 대기",
+    "other": "외부 자산 제공자",
+    "interaction": "정리 결과 전달",
+    "edges": [
+      "삭제 시각",
+      "남은 정리 조건"
+    ],
+    "kind": "lifetime",
+    "summary": "삭제 요청을 기록한 뒤에도 정리 조건이 남아 있으면 객체가 유지됩니다.",
+    "predict": "처리자가 없을 때 무엇이 남아 있을까요?",
+    "focus": "API 서버",
+    "related": [
+      "정리 컨트롤러",
+      "완료 후 finalizer 제거",
+      "API 서버"
+    ],
+    "layout": "pipeline"
+  },
+  "DYN-15": {
+    "actor": "인프라 담당자",
+    "action": "서버 통신 장애 관측",
+    "service": "응답 없는 서버와 실행 대상 재평가",
+    "other": "서비스 담당자",
+    "interaction": "가용성 확인",
+    "edges": [
+      "신호 누락",
+      "축출 조건"
+    ],
+    "kind": "nodes",
+    "summary": "응답 중단 감지와 대체 인스턴스 시작 사이에는 판단 시간과 자원 제약이 있습니다.",
+    "predict": "여유 서버가 없으면 대체 요청은 어디서 멈출까요?",
+    "focus": "kube-controller-manager",
+    "related": [
+      "kubelet",
+      "노드 Lease 갱신",
+      "API 서버"
+    ],
+    "layout": "loop"
+  },
+  "DYN-16": {
+    "actor": "배포 담당자",
+    "action": "새 버전 제출",
+    "service": "변경 가능 여부 판정",
+    "other": "기존 사용자",
+    "interaction": "앱 접속 지속 여부 확인",
+    "edges": [
+      "리더 상태",
+      "복제 응답"
+    ],
+    "kind": "fork",
+    "summary": "기존 요청이 성공해도 새로운 변경을 저장하거나 고장을 복구할 능력이 남았다는 보장은 없습니다.",
+    "predict": "목록 조회와 앱 접속을 따로 확인하는 이유는 무엇인가요?",
+    "focus": "etcd",
+    "layout": "ledger"
+  }
+}

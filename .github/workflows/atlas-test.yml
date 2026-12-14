@@ -22,6 +22,8 @@ jobs:
       - run: python tests/test_abstractions.py
       - run: python tests/test_chapter_scenes.py
       - run: python tests/test_course_flow.py
+      - run: python tests/test_story_integrity.py
+      - run: python tests/test_storyboards.py
       - run: python tests/test_training.py
       - run: python tests/test_learning_atlas.py
       - run: python scripts/build_learning.py --experimental

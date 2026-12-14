@@ -50,7 +50,7 @@ with sync_playwright() as p:
               p.querySelector('[data-case="'+i+'"]').click();
               const values=[...p.querySelectorAll('.causal>div:last-child b')].map(s=>s.textContent);
               if(JSON.stringify(values)!==JSON.stringify(row.slice(1)))throw Error(id+' case '+i);
-              if(id==='C2-01'&&!p.querySelector('.replicas').innerText.includes(['Pod C','손실','Pod D'][i]))throw Error('replica transition '+i);
+              if(id==='C2-01'&&!p.querySelector('.replicas').innerText.includes(['Pod C','손실','Pod D','준비됨'][i]))throw Error('replica transition '+i);
               check(i);cases++;
             });
             p.querySelector('.ch-heading button').click();

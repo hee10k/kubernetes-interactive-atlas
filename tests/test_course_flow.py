@@ -34,7 +34,9 @@ with sync_playwright() as p:
                   const c=M.chapters[id];
                   if(name==='context'){
                     const context=id==='C1-01'?$('platform-map'):$('chapter-scene');
-                    for(const label of ['개발자','운영자','최종 사용자','이미지 저장소','Kubernetes','CI/CD'])if(!context.innerText.includes(label))throw Error(id+' '+label);
+                    const story=M.storyboards[id];
+                    const roles=['C1-01','C2-01'].includes(id)?['개발자','운영자','최종 사용자','이미지 저장소','Kubernetes','CI/CD']:[story.actor,story.action,story.service,story.other,story.interaction,'Kubernetes'];
+                    for(const label of roles)if(!context.innerText.includes(label))throw Error(id+' '+label);
                     if(/kubelet|kube-controller|etcd|Pod |replicas:/.test(context.innerText))throw Error(id+' L1 exposes internals');
                   }
                   if((name===c.primary||(name==='experiment'&&c.primary==='sequence'))&&!$('chapter-scene').hidden)throw Error('duplicate primary '+id);
@@ -51,7 +53,7 @@ with sync_playwright() as p:
         page.locator('[data-part="1"]').click()
         assert '900m' in page.inner_text('.causal')
         page.locator('#zoom-ladder [data-walk="1"]').click()
-        assert page.evaluate('view.id')=='DYN-06'
+        assert page.evaluate('view.id')=='C2-03'
         page.locator('#zoom-ladder [data-walk="-1"]').click()
         assert page.evaluate('view.id')=='DYN-05'
         assert page.locator('#player').is_visible()
