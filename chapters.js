@@ -18,8 +18,8 @@ window.chapterScenes=(()=>{
   $('layer-notes').hidden=true;panel.hidden=true;panel.replaceChildren();document.body.classList.remove('chapter-open','chapter-home');
  }
  const stageLabels=['시스템 맥락','실행 구조','내부 구성','동작 원리'];
- const reference={deployment:'배치도',concept:'개념도',sequence:'시퀀스'};
- const keyOf=c=>c.primary==='sequence'?'experiment':c.primary;
+ const reference={runtime:'전체 실행 도식',inside:'상세 구성도',deployment:'배치도',concept:'개념도',sequence:'시퀀스'};
+ const keyOf=c=>c.primary==='sequence'?'experiment':c.primary==='context'?'context':null;
  const current=()=>chapterId(view.id)===study.anchor?(active||chapter?.entry):'';
  const titleOf=(c,i)=>['Kubernetes · '+M.contexts[c.context].label,M.course[study.anchor].title,c.unit+' 내부',c.experiment][i];
  function explain(c,n){
@@ -214,6 +214,7 @@ window.chapterScenes=(()=>{
   });
  }
  function motionChanged(){
+  if(!allowed())document.querySelectorAll('.rm-token').forEach(t=>t.remove());
   if(!allowed())$('platform-map').getAnimations({subtree:true}).forEach(a=>a.cancel());
   if(!active)return;
   cancel();panel.getAnimations({subtree:true}).forEach(a=>a.cancel());
@@ -233,8 +234,8 @@ window.chapterScenes=(()=>{
   const n=scenes.indexOf(active),compareMode=active==='compare',c=chapter;
   const names=[M.course[chapterId(owner)].focus,c.primary==='runtime'?chapterTitle(owner):c.unit,c.unit+' 내부',c.experiment];
   const notes=['',
-   '강조된 실행 단위를 선택해 내부로 들어가세요.',
-   '기능을 선택하면 연결된 조건으로 이동합니다.'];
+   '각 연결을 선택해 요청과 응답을 확인하세요. 아래에서 내부 구성으로 이동할 수 있습니다.',
+   '기능을 선택해 협력 대상을 확인하고, 조건 보기에서 동작을 비교하세요.'];
   panel.innerHTML='<div class="ch-wrap"><div class="ch-heading"><small>'+esc(compareMode?'보조 보기 · 배치 비교':'L'+(n+1)+'　'+labels[n])+'</small>'+button('','장 대표 도식 · '+(reference[c.primary]||'L'+(scenes.indexOf(c.primary)+1)+' '+stageLabels[scenes.indexOf(c.primary)]))+'</div>'+
    (compareMode?(owner==='DEP-03'?compare():'')+mechanisms.topology():n===3?experiment():(n===0?'':'<h2>'+esc(names[n])+'</h2><p class="ch-note">'+esc(notes[n])+'</p>')+diagram(n))+
    (compareMode?'':'<div class="ch-continue">'+(n<3?button(scenes[n+1],'L'+(n+2)+' · '+(n===0?'실행 구조 보기':names[n+1])+' →'):chapters.indexOf(study.anchor)<chapters.length-1?'<button data-walk="1">다음 장 · '+esc(chapterTitle(chapters[chapters.indexOf(study.anchor)+1]))+' →</button>':button('','마지막 장 본문으로'))+'</div>')+'</div>';
@@ -266,7 +267,7 @@ window.chapterScenes=(()=>{
  }
  function restore(path,point){
   const [,kind,name,num]=path.split('/');
-  if(kind==='scene'&&valid(owner,name)&&name!==chapter?.primary)open(name,Number(num),point);else back();
+  if(kind==='scene'&&valid(owner,name)&&(name==='experiment'||name!==keyOf(chapter)))open(name,Number(num),point);else back();
  }
  function move(name,replace=false){
   if(chapterId(view.id)!==study.anchor||!chapter){go(study.anchor);replace=true}

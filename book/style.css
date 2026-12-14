@@ -17,3 +17,7 @@ header .to-atlas{flex:none;white-space:nowrap;background:var(--pale);border:1px 
 header .to-atlas:is(:hover,:focus-visible){color:var(--paper);background:var(--green)}
 @media(max-width:760px){header .to-atlas{padding:7px 6px;font-size:12px}}
 @media(max-width:365px){header{gap:2px;padding-inline:3px}header button,header .to-atlas{padding-inline:4px}}
+#edge-note:not(:empty){padding:7px 12px;text-align:center;background:var(--pale);color:var(--green);font-weight:650;font-size:14px}
+aside pre{line-height:1.7;border:1px solid var(--line);border-radius:6px;tab-size:2}
+aside h1{font-size:clamp(22px,1.8vw,29px)}
+aside p{line-height:1.78}

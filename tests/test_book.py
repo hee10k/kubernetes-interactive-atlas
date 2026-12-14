@@ -66,7 +66,7 @@ with sync_playwright() as pw:
         page.locator('#list [data-read="28"]').click()
         page.click('#next')
         page.click('#plus')
-        page.locator('svg [aria-label^="kube-controller-manager"]').click()
+        page.locator('svg [data-rnode][aria-label^="kube-controller-manager"]').click()
         page.locator('aside .primary').first.click()
         page.click('aside [data-map="6"]')
         page.click('#back')

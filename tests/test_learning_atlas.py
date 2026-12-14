@@ -132,7 +132,7 @@ with sync_playwright() as p:
     assert page.evaluate("view.id")=="C2-01"
     assert page.locator('#zoom-ladder [aria-current]').get_attribute('data-open-scene')=='context'
     page.locator('#zoom-ladder [data-open-scene=runtime]').click()
-    assert page.locator('#chapter-scene').is_hidden()
+    assert page.locator('#chapter-scene .rm-view[data-depth="1"]').is_visible()
     assert page.evaluate("view.id")=="C2-01"
     page.evaluate("go('DYN-05');setStep(2);go('C1-01');back(-1)")
     assert page.evaluate("step")==2

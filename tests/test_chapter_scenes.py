@@ -31,7 +31,7 @@ with sync_playwright() as p:
             go(id);
             const p=$('chapter-scene'), c=M.chapters[id], next=$('course-next').title;
             const check=(stage)=>{
-              const native=stage===c.primary || (stage==='experiment'&&c.primary==='sequence');
+              const native=(stage==='context'&&c.primary==='context') || (stage==='experiment'&&c.primary==='sequence');
               if(study.anchor!==id||view.id!==id||p.hidden!==native||(!native&&p.clientHeight<100)||
                  $('course-next').title!==next||p.scrollWidth>p.clientWidth+1||
                  document.documentElement.scrollWidth>innerWidth+1)throw Error(id+' '+stage);

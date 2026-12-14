@@ -39,7 +39,11 @@ with sync_playwright() as p:
                     for(const label of roles)if(!context.innerText.includes(label))throw Error(id+' '+label);
                     if(/kubelet|kube-controller|etcd|Pod |replicas:/.test(context.innerText))throw Error(id+' L1 exposes internals');
                   }
-                  if((name===c.primary||(name==='experiment'&&c.primary==='sequence'))&&!$('chapter-scene').hidden)throw Error('duplicate primary '+id);
+                  if(((name==='context'&&c.primary==='context')||(name==='experiment'&&c.primary==='sequence'))&&!$('chapter-scene').hidden)throw Error('duplicate primary '+id);
+                  if(name==='runtime'||name==='inside'){
+                    const layers=$('chapter-scene').querySelectorAll('.rm-view[data-story="'+id+'"]')
+                    if(layers.length!==1||layers[0].dataset.depth!==(name==='runtime'?'1':'2'))throw Error('missing relationships '+id)
+                  }
                   const next=nav.querySelector('[data-walk="1"]');
                   const last=id===chapters.at(-1)&&name==='experiment';
                   if(next.disabled!==last)throw Error('end '+id);
@@ -66,7 +70,9 @@ with sync_playwright() as p:
         page.locator('#motion').click()
         assert page.locator('[data-cycle=play]').is_visible()
         page.locator('#zoom-ladder [data-open-scene="runtime"]').click()
-        assert page.locator('.ch-wire em').count()==2
+        page.locator('#chapter-scene button[data-rel="1"]').click()
+        assert page.locator('#chapter-scene .rm-token').count()==1
+        assert page.locator('#chapter-scene [data-rnode].rm-lit').count()==2
         page.go_back()
         assert page.locator('.causal').is_visible()
         page.close()

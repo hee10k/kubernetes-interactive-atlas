@@ -1,5 +1,6 @@
 """Build a standalone offline Atlas. Experimental renderer remains opt-in."""
 import argparse
+from interactions import compile_maps
 import json
 from pathlib import Path
 from render_abstraction_svgs import merge
@@ -90,8 +91,9 @@ def build(experimental=False):
                 or not all(item['parts']) or not item['parts'] or not item['fields']
                 or len(item['states']) < 2 or any(len(row)!=1+len(item['fields']) or not all(row) for row in item['states'])):
             raise ValueError(key)
-    styles = ['style.css','atlas-v3.css','atlas-learning.css','course.css','engine/style.css','chapters.css','practice.css','story.css','plates.css']
-    scripts = ['engine/atlas-c4.js','atlas-v3.js','server.js','atlas-topics.js','architecture.js','mechanisms.js','observations.js','chapters.js','atlas-learning.js','practice.js']
+    model['maps']=compile_maps(model)
+    styles = ['style.css','atlas-v3.css','atlas-learning.css','course.css','engine/style.css','chapters.css','practice.css','story.css','plates.css','interactions.css']
+    scripts = ['engine/atlas-c4.js','atlas-v3.js','server.js','atlas-topics.js','interactions.js','architecture.js','mechanisms.js','observations.js','chapters.js','atlas-learning.js','practice.js']
     if experimental:
         styles.append('atlas-experimental.css')
         scripts.append('atlas-experimental.js')

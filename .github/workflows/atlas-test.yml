@@ -20,6 +20,7 @@ jobs:
       - run: python scripts/build_book.py
       - run: git diff --exit-code -- book.html
       - run: python tests/test_book.py
+      - run: python tests/test_interactions.py
   chromium:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

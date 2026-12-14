@@ -82,44 +82,6 @@ function node(x,y,w,name,caption,body,hot=false,level=null){
 }
 const edge=(d,x,y,txt,w=180)=>`<path d="${d}" class="flow" marker-end="url(#arrow)"/>${label(x,y,txt,w,'verb')}`
 const scope=(y,h,t)=>`<rect x="17" y="${y}" width="686" height="${h}" rx="18" class="scope"/>${label(360,y+31,t,625,'caption')}`
-function context(u,s,c){
- const primary=units[owner(state.k)].ids[0]===state.k
- if(state.k==='C1-01')return node(158,84,264,'사용자','앱 이용','웹 페이지를 열고 응답을 받습니다.')+node(548,84,286,'개발자 · 운영자','버전과 운영 조건 결정',u.intro)+
- node(158,291,264,'관리 대상 앱','웹 요청 처리','Kubernetes가 실행을 관리하는 앱입니다. 사용자는 앱의 공개 주소로 접속합니다.')+
- node(548,291,286,'Kubernetes','배치 · 실행 · 복구',u.body,true,1)+
- node(548,447,286,'외부 배포 시스템','변경 사항 제출','배포 자동화 도구도 API로 변경을 요청합니다.')+
- edge('M158 128V246',225,191,'웹 요청')+edge('M548 128V246',620,191,'관리 요청')+edge('M405 291H290',347,270,'실행 관리',100)+edge('M548 403V335',620,376,'배포 요청')
- return scope(20,458,'시스템 맥락　 /　 '+(primary?u.title:D.course[state.k].title))+
- node(360,243,354,'Kubernetes',s.service,c.goal,true,1)+
- node(184,119,286,s.actor,'요청 주체',s.action+' · '+(primary?u.intro:c.question))+
- node(536,377,286,s.other,'연관 주체',s.interaction+' · '+c.goal)+
- `<path d="M184 163V181H270V199 M536 333V310H451V287" class="flow"/>`+
- label(394,181,s.action,225,'verb')+label(320,313,s.interaction,236,'verb')
-}
-function runtime(c){
- const [a,act]=c.caller,[b,result]=c.peer,rev=c.inputDirection==='out'
- const unit=node(360,245,358,c.unit,c.goal,c.responsibilities.join(' · '),true,2)
- if(a===b)return scope(35,415,'실행 단위 간 관계')+node(360,127,330,a,'공통 통신 상대',act+' · '+result)+
- node(360,361,380,c.unit,c.goal,c.responsibilities.join(' · '),true,2)+
- edge(rev?'M260 317V171':'M260 171V317',152,251,act,200)+edge('M460 317V171',570,251,result,200)
- return scope(10,480,'실행 구조　 /　 직접 연결된 프로그램과 의존 대상')+
- node(360,97,330,a,'연결 대상',act+' · '+c.goal)+unit+node(360,401,330,b,'연결 대상',result+' · '+c.goal)+
- edge(rev?'M360 201V141':'M360 141V201',509,176,act,260)+edge('M360 289V357',509,329,result,260)
-}
-function inside(c,s){
- let result=scope(10,480,c.unit+'　 /　 내부 책임과 정보 흐름')
- const n=c.parts.length,dy=n===4?110:151
- c.parts.forEach((name,i)=>{
-  const y=98+i*dy
-  result+=node(250,y,412,name,c.responsibilities[i],c.responsibilities[i]+' · '+(c.insideNote||c.goal),i===n-1,3)
-  if(i<n-1){
-   const mid=y+dy/2
-   result+=edge('M250 '+(y+44)+'V'+(y+dy-44),562,mid+5,s.edges[i],219)
-   result+='<path d="M257 '+mid+'H440" stroke="var(--sub)" stroke-dasharray="3 4" fill="none"/>'
-  }
- })
- return result
-}
 function dynamic(c){
  const i=state.i,[title,...v]=c.states[i],n=c.states.length,previous=c.states[i-1]
  let out=label(360,51,c.experiment,610,'caption')+label(360,97,title,620,'name')
@@ -194,7 +156,9 @@ function paint(){
  cards=[]
  const {k,l,box}=state,s=D.storyboards[k],c=D.chapters[k],u=units[owner(k)]
  svg.setAttribute('viewBox',box.join(' '));svg.setAttribute('aria-label',u.title+' · '+levels[l])
- const art=[()=>context(u,s,c),()=>runtime(c),()=>inside(c,s),()=>dynamic(c)][l]()
+ const structure=l<3?RelationMap.make(D,k,l):null
+ if(structure)cards=structure.cards
+ const art=structure?structure.drawing:dynamic(c)
  svg.innerHTML='<defs><marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" orient="auto" markerWidth="6" markerHeight="6"><path d="M0 0L10 5L0 10Z" fill="var(--green)"/></marker></defs><g text-anchor="middle">'+art+'</g>'
  svg.querySelectorAll('[data-max]').forEach(el=>{
   if(el.getComputedTextLength()>+el.dataset.max){el.setAttribute('textLength',el.dataset.max);el.setAttribute('lengthAdjust','spacingAndGlyphs')}
@@ -203,6 +167,15 @@ function paint(){
 const details=(title,body)=>`<details><summary>${esc(title)}</summary>${body}</details>`
 const para=value=>value?`<p>${esc(value)}</p>`:''
 const pre=value=>value?`<pre>${esc(value)}</pre>`:''
+function highlight(index,node=false){
+ const g=D.maps[state.k][state.l]
+ RelationMap.select($('main'),g,index,node)
+ const note=$('#edge-note')
+ if(!note)return
+ if(index<0||node){note.textContent='';return}
+ const [from,verb,to]=g.edges[index]
+ note.textContent=(index+1)+'　'+g.nodes[from]+'　→　'+g.nodes[to]+'　·　'+verb
+}
 function practice(u){
  const labs=D.cka.filter(a=>u.ids.includes(a.view))
  const tasks=Object.values(D.tasks).filter(a=>u.skills.includes(a.skill)&&
@@ -216,17 +189,18 @@ function practice(u){
 function exercise(u){
  const {answer,k,i}=state
  const early=k==='AUX-04'&&i<3
- const result=answer==null?'':early?'지금까지 확인한 증거만으로 단정할 수 없습니다. 셀렉터와 실제 라벨을 모두 조사해 보세요.':(answer===u.correct?'맞습니다. ':'다시 생각해 보세요. ')+u.why
- return `<h2>스스로 확인하기</h2>${para(u.quiz)}${u.options.map((o,j)=>btn('answer',j,o,answer===j?'primary':'')).join('')}<div id="result" aria-live="polite">${result?'<div class="note">'+esc(result)+'</div>':''}</div>`
+ const result=answer==null?'':early?'지금까지 확인한 증거만으로 단정할 수 없습니다. 셀렉터와 실제 라벨을 모두 조사해 보세요.':(answer===u.correct?'근거　':'다시 확인할 조건　')+u.why
+ return `<h2>판단과 검증</h2>${para(u.quiz)}${u.options.map((o,j)=>btn('answer',j,o,answer===j?'primary':'')).join('')}<div id="result" aria-live="polite">${result?'<div class="note">'+esc(result)+'</div>':''}</div>`
 }
 function explain(){
  const {r,k,l,p,i}=state,u=units[owner(k)],s=D.storyboards[k],c=D.chapters[k],t=D.course[k],root=u.ids[0]===k
+ $('#edge-note').textContent=''
  const picked=cards[p],incoming=owner(k),number=incoming+1
  const links=t.links.map(([name,url])=>`<a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)} ↗</a>`).join('　')
  const lead=trail.length?`<div class="fixed">${btn('restore','all','↩ '+(chapter()+1)+'장 '+(r%4+1)+'절 본문 복귀')}</div>`:''
- const position=`<small>${num(incoming)}　/　${root?u.method:'심화 · '+esc(t.title)}　·　${levels[l]}</small>`
+ const position=`<small>${num(incoming)}　/　${root?esc(u.title):'심화 · '+esc(t.title)}　·　${levels[l]}</small>`
  const nextLabels=['실행 구조 보기',c.unit+' 내부 보기',c.experiment+' 살펴보기']
- const title=[root?u.title:t.title,c.unit+'의 역할',c.unit+' 안에서',c.question][l]
+ const title=[root?u.title:t.title,c.unit+' · 요청과 상태 변화',c.unit+' · 내부 처리 경로',c.question][l]
  let body=''
  if(picked){
   body='<h1>'+esc(picked.name)+'</h1>'+para(picked.body)+(picked.level!==null?btn('level',picked.level,nextLabels[l],'primary'):'')+btn('restore','one','선택 닫기')
@@ -236,19 +210,34 @@ function explain(){
    const prior=units[incoming-1]
    body+=btn('map',incoming-1,'← 앞 장 연결 · '+prior.title,'muted')
   }
-  if(l===0)body+=para(root?u.intro:c.goal)+'<div class="note"><b>지도에서 찾기</b>'+para(s.actor+' · '+s.action)+para(s.other+' · '+s.interaction)+'</div>'+para(c.question)
-  if(l===1)body+=para(root?u.body:c.goal)+`<div class="note"><b>${esc(c.unit)}</b>${para(c.caller[0]+' · '+c.caller[1])}${para(c.peer[0]+' · '+c.peer[1])}</div>`
-  if(l===2)body+=para(c.insideNote||c.goal)+c.parts.map((part,j)=>`<p><b>${num(j)}　${esc(part)}</b><br>${esc(c.responsibilities[j])}</p>`).join('')
+  const f=u.field
+  if(l===0){
+   body+=para(root?u.intro:c.goal)+para(root?u.body:c.insideNote)
+   body+='<h2>관계의 양쪽에서 확인할 것</h2>'+para(s.actor+' · '+s.action)+para(s.other+' · '+s.interaction)
+   body+=root?'<div class="note">'+esc(f.check)+'</div>':para(c.question)
+  }
+  if(l===1){
+   body+=para(c.goal)
+   if(root)body+='<h2>분석 대상 · 설정 및 조건 발췌</h2>'+pre(f.spec)+para(f.mechanism)
+   else body+=para(c.insideNote||c.answer)+pre(t.observe)
+   body+='<h2>연결 지점</h2>'+para(c.caller[0]+' · '+c.caller[1])+para(c.peer[0]+' · '+c.peer[1])
+  }
+  if(l===2){
+   body+=para(c.insideNote||c.goal)+c.parts.map((part,j)=>`<p><b>${num(j)}　${esc(part)}</b><br>${esc(c.responsibilities[j])}</p>`).join('')
+   if(root)body+='<h2>관찰 명령</h2>'+pre(f.cmd)+'<small>예시 출력 · 일부 발췌</small>'+pre(f.output)+para(f.interpret)
+   else body+=pre(t.observe)+para(t.proof)
+  }
   if(l===3){
    const row=c.states[i],prior=c.states[i-1]
    const changes=c.fields.flatMap((f,j)=>prior&&prior[j+1]===row[j+1]?[]:[f+'　'+(prior?prior[j+1]+' → ':'')+row[j+1]])
    body+=`<div aria-live="polite" class="note"><b>${esc(row[0])}</b>${para(cases[k]?.[i]||changes.join(' · ')||c.experiment)}</div>`
-   if(root)body+=exercise(u)
+   if(root)body+=exercise(u)+details('측정 근거와 다음 조사',pre(f.cmd)+'<small>예시 출력</small>'+pre(f.output)+para(f.interpret)+para(f.check))
    body+=details('과정 해설',para(c.answer))+details('관찰할 증거',para(t.proof)+pre(t.observe))
    if(root)body+=practice(u)
   }else body+=btn('level',l+1,nextLabels[l]+' →','primary')
-  if(l<3)body+='<p class="muted">내부를 탐색해도 위쪽의 읽던 절은 유지됩니다.</p>'
+
  }
+ if(l<3)body+='<h2>상호작용</h2><div class="rm-list">'+RelationMap.make(D,k,l).list+'</div>'+btn('clear',1,'전체 관계')
  if(cards.length)body+=details('지도 요소와 관계',cards.map((a,j)=>btn('pick',j,a.name+' · '+a.body)).join(''))
  body+='<hr><small>공식 자료</small><br>'+links
  if(u.ids.length>1)body+='<h2>이 장의 다른 주제</h2>'+u.ids.filter(id=>id!==k).map(id=>btn('topic',id,D.course[id].title)).join('')
@@ -260,6 +249,7 @@ function explain(){
  }
  side.innerHTML=lead+position+body
  side.querySelectorAll('details').forEach((d,j)=>d.open=state.opened.includes(j))
+ if(l<3&&p>=0)highlight(p,true)
  side.scrollTop=state.scroll
 }
 function clock(){
@@ -309,6 +299,8 @@ function big(on){document.body.classList.toggle('large',on);$('#large').textCont
 $('#large').onclick=()=>big(!document.body.classList.contains('large'))
 function pick(j){big(false);explore(state.k,state.l,j);side.focus({preventScroll:true})}
 document.addEventListener('click',e=>{
+ const link=e.target.closest('aside [data-rel],aside [data-clear]')
+ if(link){highlight(Number(link.dataset.rel??-1));return}
  const b=e.target.closest('button[data-level],button[data-map],button[data-topic],button[data-pick],button[data-read],button[data-restore],button[data-answer],button[data-delta],button[data-reset],button[data-play],button[data-done]')
  if(!b)return
  const [a,v]=Object.entries(b.dataset)[0],j=Number(v)
@@ -343,10 +335,12 @@ $('#fit').onclick=()=>{state.box=startBox();paint()}
 $('#minus').onclick=()=>zoom(1.25);$('#plus').onclick=()=>zoom(.8)
 svg.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?1.12:1/1.12)}
 function activate(el){
+ const edge=el.closest('[data-rel],[data-badge]')
+ if(edge){highlight(+(edge.dataset.rel??edge.dataset.badge));return}
  const g=el.closest('g[role]')
  if(!g)return
  if(g.hasAttribute('data-step'))tick(+g.dataset.step)
- else pick(+g.dataset.node)
+ else pick(+(g.dataset.rnode??g.dataset.node))
 }
 svg.onpointerdown=e=>{drag=[e.clientX,e.clientY,state.box.slice(),e.target];svg.setPointerCapture(e.pointerId)}
 svg.onpointermove=e=>{
