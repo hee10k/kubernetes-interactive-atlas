@@ -1,6 +1,7 @@
 """Build a standalone offline Atlas. Experimental renderer remains opt-in."""
 import argparse
 from interactions import compile_maps
+from branding import brand
 import json
 from pathlib import Path
 from render_abstraction_svgs import merge
@@ -97,7 +98,7 @@ def build(experimental=False):
     if experimental:
         styles.append('atlas-experimental.css')
         scripts.append('atlas-experimental.js')
-    html = read('template.html')
+    html = brand(read('template.html'))
     for marker,value in [('/*STYLE*/','\n'.join(map(read,styles))),('/*DATA*/',safe(model)),('/*APP*/',read('app.js'))]:
         if html.count(marker)!=1:
             raise ValueError(marker)

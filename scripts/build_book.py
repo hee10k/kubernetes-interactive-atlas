@@ -1,6 +1,7 @@
 """Build the offline, independent book from the reviewed chapter sources."""
 import json
 from interactions import compile_maps
+from branding import brand
 from pathlib import Path
 from collections import Counter
 root=Path(__file__).resolve().parents[1]
@@ -38,6 +39,6 @@ def build():
                     and data['course'][k]['links']):raise ValueError(k)
     data['units']=units
     data['maps']=compile_maps(data)
-    return read('book/page.html').replace('/*CSS*/',read('book/style.css')+'\n'+read('interactions.css')).replace('/*MODEL*/',json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')).replace('/*JS*/',read('interactions.js')+'\n'+read('book/app.js'))
+    return brand(read('book/page.html')).replace('/*CSS*/',read('book/style.css')+'\n'+read('interactions.css')).replace('/*MODEL*/',json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('<',r'\u003c')).replace('/*JS*/',read('interactions.js')+'\n'+read('book/app.js'))
 if __name__=='__main__':
     (root/'book.html').write_text(build(),encoding='utf-8')

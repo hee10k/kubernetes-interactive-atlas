@@ -14,6 +14,16 @@ with sync_playwright() as pw:
         page.on('pageerror',lambda e: errors.append(str(e)))
         page.goto((root/'book.html').as_uri()+'#read=29')
         for name in ['atlas.html','book.html','atlas.html']:
+            assert page.evaluate("""async () => {
+              await document.fonts.ready
+              const icon = new Image()
+              icon.src = document.querySelector('link[rel="icon"]').href
+              await icon.decode()
+              return icon.src.startsWith('data:image/svg+xml') &&
+                [...document.fonts].some(f => f.family==='Pretendard' && f.status==='loaded') &&
+                [...document.querySelectorAll('body,button,input,svg text,pre')].every(
+                  el => getComputedStyle(el).fontFamily.startsWith('Pretendard'))
+            }"""), (width, page.url)
             header=page.locator('header').first
             assert header.evaluate('h=>h.scrollWidth<=h.clientWidth'),(width,page.url)
             link=header.locator('a[href="'+name+'"]')
