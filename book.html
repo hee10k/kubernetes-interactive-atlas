@@ -14,8 +14,12 @@ body.large main{display:block}body.large article{height:100%}body.large aside{di
  nav{gap:1px;padding-inline:2px}nav button{padding-inline:2px;font-size:11px}
  footer button,#clock button{padding-inline:4px}
 }
+header .to-atlas{flex:none;white-space:nowrap;background:var(--pale);border:1px solid var(--green);border-radius:8px;text-decoration:none;padding:8px 10px;font:650 14px/1.4 system-ui}
+header .to-atlas:is(:hover,:focus-visible){color:var(--paper);background:var(--green)}
+@media(max-width:760px){header .to-atlas{padding:7px 6px;font-size:12px}}
+@media(max-width:365px){header{gap:2px;padding-inline:3px}header button,header .to-atlas{padding-inline:4px}}
 </style>
-<header><button id="toc" aria-label="목차와 검색">☰　목차</button><b class="brand">Kubernetes <em>Atlas</em></b><span id="title"></span><span id="pos"></span><button id="prev">← 이전 절</button><button id="next" class="primary">다음 절 →</button></header>
+<header><button id="toc" aria-label="목차와 검색">☰　목차</button><a class="to-atlas" href="atlas.html">아틀라스</a><b class="brand">Kubernetes <em>Atlas</em></b><span id="title"></span><span id="pos"></span><button id="prev">← 이전 절</button><button id="next" class="primary">다음 절 →</button></header>
 <div id="meter"></div>
 <main><article aria-label="지도"><nav aria-label="현재 지도 범위"></nav><div id="board"><svg viewBox="0 0 720 500" role="group" aria-label="Kubernetes 지도"></svg></div>
 <div id="clock"></div><footer><button id="minus" aria-label="지도 축소">−</button><button id="fit">맞춤</button><button id="plus" aria-label="지도 확대">＋</button><button id="large">지도 크게</button><button id="undo">탐색 뒤로</button><button id="back">본문 복귀</button></footer></article>

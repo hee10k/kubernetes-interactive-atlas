@@ -1,6 +1,6 @@
 # Kubernetes Interactive Atlas
 
-[한 권의 지도 · 24장 읽기](book.html) · [설계와 역량 대조표](docs/2026-12-14-atlas-book-map.md)
+[아틀라스](atlas.html) · [한 권의 지도 · 24장 읽기](book.html) · [설계와 역량 대조표](docs/2026-12-14-atlas-book-map.md)
 
 ## 한 권의 지도
 

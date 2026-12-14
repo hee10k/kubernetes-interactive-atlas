@@ -110,4 +110,8 @@ def build(experimental=False):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--experimental',action='store_true')
-    (root/'index.html').write_text(build(parser.parse_args().experimental),encoding='utf-8')
+    experimental=parser.parse_args().experimental
+    html=build(experimental)
+    (root/'index.html').write_text(html,encoding='utf-8')
+    if not experimental:
+        (root/'atlas.html').write_text(html,encoding='utf-8')

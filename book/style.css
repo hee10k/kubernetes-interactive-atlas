@@ -13,3 +13,7 @@ body.large main{display:block}body.large article{height:100%}body.large aside{di
  nav{gap:1px;padding-inline:2px}nav button{padding-inline:2px;font-size:11px}
  footer button,#clock button{padding-inline:4px}
 }
+header .to-atlas{flex:none;white-space:nowrap;background:var(--pale);border:1px solid var(--green);border-radius:8px;text-decoration:none;padding:8px 10px;font:650 14px/1.4 system-ui}
+header .to-atlas:is(:hover,:focus-visible){color:var(--paper);background:var(--green)}
+@media(max-width:760px){header .to-atlas{padding:7px 6px;font-size:12px}}
+@media(max-width:365px){header{gap:2px;padding-inline:3px}header button,header .to-atlas{padding-inline:4px}}
