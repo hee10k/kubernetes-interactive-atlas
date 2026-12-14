@@ -7,6 +7,19 @@ on:
 permissions:
   contents: read
 jobs:
+  book:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python scripts/build_book.py
+      - run: git diff --exit-code -- book.html
+      - run: python tests/test_book.py
   chromium:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

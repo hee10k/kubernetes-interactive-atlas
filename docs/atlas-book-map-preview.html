@@ -1,0 +1,164 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atlas · 책과 지도 · 세 장 미리보기</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.65 system-ui,sans-serif;color:#183748;--g:#006957;--l:#d8e2e4;word-break:keep-all}button{font:inherit;color:inherit;background:white;cursor:pointer;border:1px solid var(--l);border-radius:7px;padding:7px 12px;font-size:14px;font-weight:600}button:disabled{opacity:.42;cursor:default}button:hover:not(:disabled),button[aria-current=true]{background:#e2f4ed;color:var(--g)}button:focus-visible,g:focus-visible{outline:3px solid #cf792c}.solid{background:var(--g);color:white;border-color:var(--g)}header,nav,footer,.top{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header{height:72px;border-bottom:1px solid var(--l);padding:0 24px}header strong{letter-spacing:2px;color:var(--g);margin-right:20px}.grow{flex:1}main{display:grid;grid-template-columns:1fr minmax(345px,30%);height:calc(100dvh - 72px)}article{display:flex;flex-direction:column;min-height:0;min-width:0;background:radial-gradient(#d4dfe2 .75px,transparent .9px) center/18px 18px,#f6f9fa}nav,footer{padding:15px 20px;background:#f6f9fa}nav button{border:0;background:none;padding:5px}nav{font-size:13px}#paper{flex:1;overflow:hidden;display:grid;place-items:center;min-height:0}svg{width:100%;height:100%;max-height:680px;touch-action:none}g[role]{cursor:pointer}g[role]:hover rect,g[role]:focus rect{stroke-width:3}svg text{font:15px system-ui;fill:#183748;pointer-events:none}.name{font-size:18px;font-weight:700}.small{font-size:13px;fill:#456374}.verb{font-size:14px;fill:#006957;paint-order:stroke;stroke:#f7fafb;stroke-width:6px}aside{padding:28px clamp(20px,2.5vw,44px);overflow:auto;border-left:1px solid var(--l)}h1{font-size:clamp(23px,2vw,32px);line-height:1.35;letter-spacing:-.04em;margin:16px 0 22px}small,b,a{color:var(--g)}.note{border-left:3px solid var(--g);padding:12px 16px;background:#eef7f4;margin:22px 0;font-size:15px}aside button{display:block;margin:10px 0}a{font-size:14px}hr{border:0;border-top:1px solid var(--l);margin:24px 0}details{font-size:14px;cursor:pointer}dialog{border:1px solid var(--l);border-radius:12px;max-width:94vw}dialog button{display:block;margin:10px 0}dialog::backdrop{background:#0d283951}footer{font-size:13px}#events{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;background:#fff;padding:8px}#events:empty{display:none}
+@media(max-width:760px){svg text,svg .verb,svg .small{font-size:20px}svg .name{font-size:22px}header{height:60px;padding:0 8px;gap:5px}header strong,header .title{display:none}button{padding:6px 8px;font-size:13px}main{display:flex;flex-direction:column;height:calc(100dvh - 60px)}article{height:51%;flex:none}aside{flex:1;padding:16px 20px;border-top:1px solid var(--l);border-left:0}nav,footer{padding:4px 8px;gap:4px}nav button{font-size:12px}footer span:not(.grow){display:none}h1{font-size:22px}#events{padding:3px;gap:3px;font-size:12px}#events button{padding:4px 6px}nav{flex-wrap:nowrap;overflow:auto}nav button{white-space:nowrap}}
+</style>
+<header><strong>◈ ATLAS</strong><button id="toc">목차</button><span class="title">08　복제본을 유지하는 원리</span><span class="grow"></span><b id="progress"></b><button id="prev">← 이전 절</button><button class="solid" id="next">다음 절 →</button></header>
+<main><article><nav aria-label="지도 범위"></nav><div id="paper"><svg viewBox="0 0 680 480" aria-label="복제본 관리 지도"></svg></div><div id="events"></div><footer><button id="minus" aria-label="축소">−</button><button id="fit">맞춤</button><button id="plus" aria-label="확대">＋</button><span>끌어서 이동 · 대상 선택으로 해설 열기</span><span class="grow"></span><button id="return">본문 복귀</button></footer></article><aside></aside></main>
+<dialog><b>시안 목차 · 1, 8, 22장 발췌</b><div id="list"></div><button onclick="this.parentElement.close()">닫기</button></dialog>
+<script>
+const q=s=>document.querySelector(s),svg=q('svg'),aside=q('aside');
+let text=[
+['시스템 맥락','세 개를 실행해 달라고 하면 끝일까요?','운영자는 앱의 복제본을 세 개로 유지해 달라고 선언합니다. 배포 도구도 같은 요청을 제출할 수 있습니다.','하나가 사라진 뒤에도 목표는 세 개입니다. 이 약속을 지키려면 누군가 현재 상태를 계속 확인해야 합니다.','하나가 사라질 때마다 운영자가 요청을 다시 보내야 할까요?','Kubernetes 내부 보기'],
+['실행 구조','누가 목표와 현재를 비교할까요?','API 서버는 요청을 받아 상태를 저장하고 조회할 접점을 제공합니다. 컨트롤러는 API를 통해 목표와 실제 상태를 관찰합니다.','차이가 보이면 컨트롤러가 API 서버에 변경을 요청합니다. 결과를 다시 관찰하는 이 과정을 조정 루프라고 합니다.','어떤 프로그램이 Pod를 만들지 판단할까요?','kube-controller-manager 내부 보기'],
+['내부 구성','누가 Pod를 만들까요?','Deployment 컨트롤러는 ReplicaSet을 조정합니다. ReplicaSet 컨트롤러는 그 ReplicaSet이 관리하는 활성 Pod 수를 맞춥니다.','각 컨트롤러는 API를 통해 자신에게 필요한 객체를 관찰하고 변경을 요청합니다.','목표가 3개일 때 활성 Pod가 2개라면 어떤 요청을 할까요?','복제본 부족 과정 보기'],
+['동작 확대','새 Pod가 생기면 바로 준비된 걸까요?','목표가 3개인 안정된 ReplicaSet을 가정합니다. 사건을 넘기며 활성 Pod 수와 준비된 수가 달라지는 순간을 찾으세요.','생성과 배치, 실행과 준비는 별도 사건입니다. 단순화한 정상 경로이며 실제 관측에는 시차가 있습니다.','활성 Pod 3개 중 2개만 Ready라면 한 개를 더 만들까요?','']]
+let stages=[
+['3 / 3','정상 상태','목표 3개에 활성 Pod 3개가 있고 모두 준비되었습니다.'],
+['2 / 2','삭제 관측','기존 Pod가 사라지고 컨트롤러가 변경을 관찰합니다.'],
+['2 / 2','부족분 계산','ReplicaSet 컨트롤러가 목표 3개와 활성 2개를 비교합니다.'],
+['3 / 2','생성 요청 수락','API 서버가 새 UID의 Pod를 기록했습니다. 아직 노드는 정해지지 않았습니다.'],
+['3 / 2','노드 배정','스케줄러가 적합한 노드를 골라 API를 통해 바인딩합니다.'],
+['3 / 2','실행 시작','노드의 kubelet이 런타임을 통해 컨테이너를 시작합니다. 준비 검사가 남았습니다.'],
+['3 / 3','준비 확인','준비 검사를 통과하고 Pod가 Ready가 되었습니다. 새 Pod의 UID는 이전과 다릅니다.']]
+let items=[
+[['운영자','원하는 수를 정함',176,94,'원하는 상태를 선언합니다. 개별 Pod가 사라질 때마다 직접 보충할 필요는 없습니다.'],['배포 도구','변경 사항을 제출',504,94,'운영자를 대신해 선언을 전송하는 외부 시스템입니다.'],['Kubernetes','앱의 복제 수를 유지',340,343,'원하는 상태를 기록하고 현재 상태와 차이가 있을 때 조정합니다.',1]],
+[['kube-controller-manager','조정 루프 실행',340,107,'여러 컨트롤러가 함께 실행되는 프로그램입니다. 내부에서 복제 수를 맡은 컨트롤러를 찾아보세요.',2],['kube-apiserver','객체 조회와 변경의 접점',340,260,'컨트롤러는 이 API를 통해 객체를 관찰하고 변경합니다.'],['etcd','클러스터 상태 저장',340,412,'API 서버가 읽고 쓰는 일관된 키-값 저장소입니다. 복제본을 만들지 판단하지는 않습니다.']],
+[['Deployment 컨트롤러','ReplicaSet 조정',182,133,'버전을 교체할 때 기존 ReplicaSet과 새 ReplicaSet의 목표를 조정합니다.'],['ReplicaSet 컨트롤러','Pod 수 조정',498,133,'관리하는 활성 Pod 수와 목표를 비교해 부족한 수만큼 Pod 생성을 요청합니다.',3],['API 클라이언트','객체 관찰과 변경 요청',340,291,'관찰한 상태를 바탕으로 API 서버에 요청을 보냅니다.'],['kube-apiserver','외부 실행 단위',340,425,'두 컨트롤러의 공통 접점입니다. 이 프로그램이 독립적으로 실행되는 구조로 돌아가세요.',1]]]
+const books={
+1:{title:'누가 Kubernetes를 사용할까?',url:'concepts/security/controlling-access/',
+text:[
+['시스템 맥락','앱을 여는 일과 바꾸는 일은 어디로 갈까요?','사용자는 앱을 열고, 개발자는 앱의 새 버전을 배포합니다. 운영자는 실행 환경을 관리합니다.','사용자의 요청은 앱으로 갑니다. 개발자와 운영자는 Kubernetes에 변경을 요청합니다. 외부 배포 시스템도 이 작업을 대신할 수 있습니다.','일반 사용자가 웹페이지를 읽을 때 Kubernetes 관리 권한이 필요할까요?','관리 요청의 목적지 보기'],
+['실행 구조','변경을 어디에 요청할까요?','개발자는 kubectl 같은 도구로 API 서버에 변경을 요청합니다. API 서버는 허용된 변경을 etcd에 기록합니다.','웹 요청을 받는 앱과 클러스터를 관리하는 API 서버는 서로 다른 프로그램입니다.','앱이 응답해도 배포가 실패할 수 있을까요?','API 서버 내부 보기'],
+['내부 구성','API 서버는 무엇을 확인할까요?','인증은 요청자가 누구인지 확인하고 인가는 그 주체가 작업을 해도 되는지 판단합니다.','허용된 변경 요청은 어드미션 단계에서 정책에 따라 수정되거나 거부될 수 있습니다.','신원이 확인돼도 권한이 없으면 어떻게 될까요?','두 요청 비교하기'],
+['동작 확대','기존 앱은 정상인데 배포만 실패한다면?','이 예에서는 웹 요청은 성공하지만 개발자의 수정 요청은 인가 단계에서 거절됩니다.','두 경로 중 어느 쪽이 실패했는지 먼저 구분하세요.','인가가 거부되면 기존 앱은 자동으로 중단될까요?','']],
+items:[
+[['사용자','앱을 이용',155,62,'웹 요청은 서비스 경로를 통해 앱으로 향합니다.'],['개발자 · 운영자','배포와 운영',510,62,'클러스터에 원하는 상태를 전달합니다.'],['관리 대상 앱','웹 요청 처리',155,270,'Kubernetes가 관리하는 앱입니다. 앱 이용과 관리 API 접근은 별개의 일입니다.'],['Kubernetes','배치 · 실행 · 복구',510,270,'앱을 실행하고 상태를 유지합니다.',1],['외부 배포 시스템','변경 사항 제출',510,426,'자동화된 도구도 API를 통해 변경을 요청할 수 있습니다.']],
+[['kubectl','외부 명령 도구',340,75,'관리 요청을 만들어 API 서버에 보냅니다.'],['kube-apiserver','요청 검사와 처리',340,260,'클러스터를 조회하고 변경하는 공식 접점입니다.',2],['etcd','객체 상태 저장',340,412,'API 서버가 클러스터 상태를 저장합니다.']],
+[['인증 처리','신원 확인',182,133,'누구의 요청인지 확인합니다.'],['인가 처리','작업 허용 여부',498,133,'해당 종류의 리소스를 변경할 권한이 있는지 판단합니다.',3],['어드미션','변경 정책 적용',340,291,'허용된 변경에 대해 정책을 적용합니다.'],['저장 처리','검증한 객체 기록',340,409,'허용된 요청의 처리 결과를 저장소에 씁니다.']]],
+stages:[['사용자','앱','웹 요청','사용자는 앱의 주소로 요청합니다.'],['앱','사용자','200 OK','이 예에서 앱은 정상 응답합니다.'],['개발자','API 서버','변경 요청','개발자는 별도 경로로 앱의 설정을 변경하려 합니다.'],['인증','인가','신원 확인','신원이 확인되어 권한을 검사합니다.'],['API 서버','개발자','403 Forbidden','이 예에서는 수정 권한이 없어 변경이 거절됩니다. 기존 앱은 그대로 실행됩니다.']],
+answer:'아니요. 이번 변경은 반영되지 않았지만 이미 실행 중인 앱은 계속 응답할 수 있습니다.'},
+8:{title:'복제본을 유지하는 원리',url:'concepts/workloads/controllers/replicaset/',text,items,stages,answer:'준비되지 않은 Pod도 활성 수에 포함될 수 있습니다. 준비 실패만으로 네 번째 Pod가 생기지는 않습니다.'},
+22:{title:'앱은 정상인데 요청이 실패한다면',url:'tasks/debug/debug-application/debug-service/',
+text:[
+['시스템 맥락','접속 실패를 어디에서 조사할까요?','클러스터 안의 호출 앱이 api라는 이름의 서비스에 접속하지 못합니다. 운영자는 대상 앱이 실행 중이라고 합니다.','호출 앱은 서비스를 이용합니다. 운영자는 Kubernetes에서 연결에 사용할 대상 정보를 조사합니다.','앱이 실행 중이라는 사실만으로 연결할 대상이 있다고 말할 수 있을까요?','연결 대상 갱신 구조 보기'],
+['실행 구조','대상 목록은 누가 관리할까요?','이 예에서는 셀렉터가 있는 일반 ClusterIP Service를 사용합니다. 컨트롤러는 Service와 Pod를 관찰해 연결할 주소 정보를 갱신합니다.','노드의 kube-proxy는 API를 통해 이 정보를 받아 전달 규칙을 구성합니다. 실제 요청이 컨트롤러로 들어가지는 않습니다.','규칙을 확인하기 전에 주소 목록부터 보면 무엇을 알 수 있을까요?','컨트롤러 내부 보기'],
+['내부 구성','대상 주소가 비어 있다면?','EndpointSlice 컨트롤러가 같은 네임스페이스에서 Service의 셀렉터와 Pod의 라벨을 대조합니다.','이 그림은 컨트롤러의 책임을 기능별로 나눴습니다. 준비되지 않은 대상이 목록에 있으면서 ready가 false인 경우도 구분합니다.','Pod의 라벨과 Service의 선택 조건은 어디서 볼까요?','증거를 하나씩 조사하기'],
+['동작 확대','어느 조건이 맞지 않을까요?','모의 실습입니다. 같은 네임스페이스에서 조회한 결과를 한 가지씩 확인하세요.','원인 후보를 고르면 현재 증거로 판단할 수 있는지 알려 줍니다.','문제를 좁힌 뒤 어느 필드를 바꾸고 무엇을 다시 확인할까요?','']],
+items:[
+[['호출 앱','서비스 사용',161,95,'api라는 서비스 이름을 사용해 요청합니다.'],['운영자','연결 대상 조사',517,95,'관리 API에서 조회한 증거로 장애 구간을 좁힙니다.'],['Kubernetes','서비스 연결 관리',517,350,'Pod가 바뀔 때 서비스의 연결 대상도 관리합니다.',1],['대상 앱','요청 수신 실패',161,350,'직접 점검하면 정상이어도 서비스 연결 대상에서 빠질 수 있습니다.']],
+[['kube-controller-manager','대상 주소 갱신',340,107,'EndpointSlice 컨트롤러가 포함된 프로그램입니다.',2],['kube-apiserver','Service · Pod · EndpointSlice',340,260,'연결 대상 목록은 API 객체로 조회할 수 있습니다.'],['kube-proxy','노드의 전달 규칙 관리',340,412,'일부 환경에서는 다른 구현이 역할을 대신합니다.']],
+[['대상 선택','selector와 label 비교',182,133,'이 예에서는 같은 네임스페이스의 라벨을 비교합니다.'],['조건 계산','준비 상태 반영',498,133,'대상으로 선택된 Pod가 요청을 받을 수 있는지 반영합니다.'],['EndpointSlice 조정','대상 및 조건 갱신',340,291,'필요한 변경을 계산하고 API 서버를 통해 반영합니다.',3],['kube-apiserver','목록 관찰과 변경',340,425,'EndpointSlice를 조회할 수 있습니다.',1]]],
+stages:[['이름 조회','api → 10.96.0.10','DNS 응답 있음','호출 앱에서 api 이름은 예상한 ClusterIP로 해석됩니다.'],['대상 목록','ENDPOINTS  &lt;none&gt;','대상 주소 없음','kubectl get endpointslices -l kubernetes.io/service-name=api 결과에 주소가 없습니다.'],['서비스','selector  app=api','조건 확인','kubectl get svc api -o yaml 에서 spec.selector를 확인했습니다.'],['대상 Pod','app=backend','Ready  3 / 3','kubectl get pods --show-labels 결과 의도한 세 Pod의 라벨은 모두 app=backend입니다. 이 앱만 해당 라벨을 씁니다.'],['변경 후','주소 3개 · HTTP 200','검증 완료','의도한 서비스의 selector를 app=backend로 고친 뒤 주소 세 개와 호출 앱의 응답을 다시 확인했습니다.']],
+answer:'이 예에서 Service의 selector와 대상 Pod의 라벨이 다릅니다. 의도한 대상을 확인하고 조건을 맞춘 뒤 대상 주소와 실제 응답을 모두 확인합니다.'}
+}
+const order=[1,8,22]
+let book=1,reading=1
+function use(id){book=id;({text,items,stages}=books[id])}
+function related(id){save();use(id);openMap(0)}
+function navigate(d){
+ const i=order.indexOf(reading)*4+read+d
+ chapter(i%4,order[Math.floor(i/4)])
+}
+function diagnose(i){
+ q('#feedback').textContent=step<3?'아직 비교할 증거가 부족합니다. 다음 단서를 열어 보세요.':i===1?books[22].answer:i===0?'서비스 이름은 예상한 주소로 해석됐습니다. 대상 목록을 확인하세요.':'세 Pod 모두 준비 상태입니다. 선택 조건을 대조하세요.'
+}
+
+let read=0,map=0,step=0,sel=-1,timer,bookmark,box=[0,0,680,480],drag;
+const line=(path,x,y,label)=>'<path d="'+path+'" stroke="#19766c" stroke-width="2" fill="none" marker-end="url(#arr)"/><text x="'+x+'" y="'+y+'" class="verb">'+label+'</text>'
+const band=(y,h,name)=>'<rect x="21" y="'+y+'" width="638" height="'+h+'" rx="19" stroke="#7baba5" stroke-dasharray="6 5" fill="#e9f3f2"/><text x="44" y="'+(y+27)+'" text-anchor="start" class="small">'+name+'</text>'
+function draw(){
+ let s='<defs><marker id="arr" orient="auto" refX="8" refY="4" markerWidth="8" markerHeight="8"><path d="M0 0L8 4L0 8Z" fill="#19766c"/></marker></defs><g text-anchor="middle">'
+ svg.setAttribute('aria-label',books[book].title+' '+text[map][0])
+ if(book===1&&map===0)s+=line('M155 105V227',215,164,'웹 요청')+line('M510 105V227',579,164,'관리 요청')+line('M510 383V313',570,355,'배포 요청')+line('M368 270H297',332,246,'관리')
+ else if(book===1&&map===1)s+=band(154,318,'Kubernetes')+line('M340 118V217',429,173,'변경 요청')+line('M340 303V369',398,341,'저장')
+ else if(book===1&&map===2)s+=band(8,465,'kube-apiserver 내부 · 변경 요청')+line('M324 133H356',340,108,'통과')+line('M498 176V211H340V248',417,202,'허용')+line('M340 334V366',408,354,'검증 후')
+ else if(book===22&&map===0)s+=line('M161 138V307',245,215,'서비스 경유 시도')+line('M517 138V307',581,215,'상태 조회')+line('M375 350H303',340,323,'관리')
+ else if(book===22&&map===1)s+=band(8,466,'Kubernetes')+line('M280 217V150',203,188,'객체 변경')+line('M400 150V217',481,188,'대상 갱신')+line('M340 303V369',438,341,'목록 전달')
+ else if(book===22&&map===2)s+=band(10,350,'kube-controller-manager  /  EndpointSlice 컨트롤러')+line('M182 176V214H275V248',167,204,'대상')+line('M498 176V214H405V248',506,204,'조건')+line('M340 334V382',401,362,'갱신')
+ else if(map===0)s+=line('M176 137V221H290V300',176,198,'목표 수 선언')+line('M504 137V221H390V300',504,198,'선언 제출')
+ else if(map===1)s+=band(8,466,'Kubernetes')+line('M280 217V150',224,188,'상태 전달')+line('M400 150V217',468,188,'조정 요청')+line('M340 303V369',395,341,'읽기·쓰기')
+ else if(map===2)s+=band(10,350,'kube-controller-manager 내부')+line('M182 176V214H275V248',167,204,'복제 수 변경')+line('M498 176V214H405V248',506,204,'Pod 생성 요청')+line('M340 334V382',386,362,'API 호출')
+ if(map<3)items[map].forEach(([n,a,x,y,desc,target],i)=>{
+ let hot=sel===i||(sel<0&&target===map+1);
+ s+='<g role="button" tabindex="0" data-i="'+i+'" aria-label="'+n+'" transform="translate('+x+' '+y+')"><rect x="-142" y="-43" width="284" height="86" rx="12" fill="'+(hot?'#d2efe5':'white')+'" stroke="'+(hot?'#006957':'#8ba4b4')+'" stroke-width="'+(hot?2.5:1.4)+'"/><text class="name" y="-5">'+n+'</text><text y="22">'+a+(target?'　↗':'')+'</text></g>'
+ })
+ if(map===3&&book!==8){
+ const [a,b,c]=stages[step]
+ if(book===1){
+ s+=band(30,353,'요청 비교　/　'+(step<2?'앱 사용':'앱 변경'))
+ s+=line('M180 225H500',340,193,c)
+ ;[a,b].forEach((v,i)=>{const x=108+464*i;s+='<rect x="'+(x-69)+'" y="178" width="138" height="94" rx="12" fill="white" stroke="#187865"/><text x="'+x+'" y="232" class="name">'+v+'</text>'})
+ s+='<text x="340" y="334" class="name">'+(step===4?'변경 거부 · 기존 앱 유지':step<2?'사용자와 앱 사이':'관리 API 처리 과정')+'</text>'
+ }else{
+ s+=band(14,388,'장애 조사　/　관찰한 증거')
+ stages.forEach(([label,value],i)=>{let y=90+66*i
+ s+='<rect x="42" y="'+(y-35)+'" width="596" height="54" rx="8" fill="'+(step===i?'#cceee0':'white')+'"/><text x="144" y="'+y+'">'+label+'</text><text class="name" x="421" y="'+y+'">'+(i>step?'···':value)+'</text>'})
+ }
+ s+='<text class="name" x="340" y="449">'+(step+1)+' / '+stages.length+'　'+c+'</text>'
+ }
+ if(map===3&&book===8){
+ s+=band(30,255,'ReplicaSet　 /　목표 3개')+'<text x="340" y="103" class="name">활성 / 준비　'+stages[step][0]+'</text>'
+ for(let i=0;i<3;i++){
+ let absent=i===2&&[1,2].includes(step),ready=i<2||step===0||step===6
+ s+='<g transform="translate('+(142+198*i)+' 193)"><rect x="-88" y="-50" width="176" height="100" rx="14" fill="'+(ready?'#cceee0':absent?'none':'#fff1d9')+'" stroke="'+(ready?'#006957':'#985408')+'" '+(absent?'stroke-dasharray="6 4"':'')+'/><text y="-6" class="name">'+(absent?'빈 자리':'Pod '+(i===2&&step>2?'D':'ABC'[i]))+'</text><text y="23">'+(ready?'Ready':['','삭제됨','1개 부족','배치 대기','배정됨','준비 대기'][step])+'</text></g>'
+ }
+ s+='<path d="M64 363H616" stroke="#a5babb" stroke-width="3"/>'
+ stages.forEach((a,i)=>s+='<circle cx="'+(64+92*i)+'" cy="363" r="'+(i===step?13:7)+'" fill="'+(i<=step?'#006957':'#a5babb')+'"/>')
+ s+='<text x="340" y="426" class="name">'+(step+1)+' / 7　'+stages[step][1]+'</text>'
+ }
+ svg.innerHTML=s+'</g>';
+ if(innerWidth<=760){
+  svg.querySelectorAll('g[data-i] text').forEach(el=>{
+    if(el.getComputedTextLength()>268){el.setAttribute('textLength',268);el.setAttribute('lengthAdjust','spacingAndGlyphs')}
+  });
+ }
+ svg.setAttribute('viewBox',box.join(' '))
+}
+function stop(){clearInterval(timer);timer=null}
+function save(){if(!bookmark)bookmark=[box.slice(),step,aside.scrollTop]}
+function openMap(m){save();stop();map=m;sel=-1;step=0;box=[0,0,680,480];render()}
+function chapter(i,id=reading){stop();reading=id;use(id);read=map=i;step=0;sel=-1;bookmark=null;box=[0,0,680,480];render()}
+function back(){if(!bookmark)return;stop();use(reading);map=read;sel=-1;let y;[box,step,y]=bookmark;bookmark=null;render();aside.scrollTop=y}
+function render(){
+ q('.title').textContent=reading+'장　'+books[reading].title
+ q('#progress').textContent=reading+'장 '+(read+1)+'절'
+ q('#prev').disabled=read===0&&reading===1;q('#next').disabled=read===3&&reading===22
+ q('#next').textContent=read===3&&reading!==22?'다음 발췌 →':'다음 절 →'
+ q('#prev').textContent=read===0&&reading!==1?'← 이전 발췌':'← 이전 절'
+ q('#return').disabled=!bookmark
+ q('nav').innerHTML=text.slice(0,map+1).map(([n],i)=>'<button data-m="'+i+'" aria-current="'+(map===i)+'">L'+(i+1)+' '+n+'</button>').join(' › ')
+ draw()
+ const [n,h,p,t,a,cta]=text[map],node=items[map]?.[sel]
+ aside.innerHTML=(bookmark?'<button onclick="back()">↩ '+reading+'.'+(read+1)+' 본문 복귀</button>':'')+'<small>'+(bookmark?book+'장 지도 탐색':reading+'.'+(read+1)+' 본문')+'　 /　 L'+(map+1)+' '+n+'</small><h1>'+(node?node[0]:h)+'</h1>'+(node?'<p>'+node[4]+'</p>'+(node[5]?'<button class="solid" onclick="openMap('+node[5]+')">'+(node[5]===1&&map===2?'실행 구조로 이동':cta)+'</button>':''):'<p>'+p+'</p><p>'+t+'</p>'+(map===3?'<div class="note" aria-live="polite">'+stages[step].at(-1)+'</div>':'')+'<div class="note"><b>잠깐 생각해 보기</b><br>'+a+'</div>'+(cta?'<button class="solid" onclick="openMap('+(map+1)+')">'+cta+' →</button>':'<details><summary>답과 이유 보기</summary>'+books[book].answer+'</details>'))+'<hr><a href="https://kubernetes.io/docs/'+(map===1?'concepts/architecture/':books[book].url)+'" target="_blank" rel="noopener">공식 문서 읽기 ↗</a>'
+ if(book===22&&map===3)aside.querySelector('details').insertAdjacentHTML('beforebegin','<b>원인 후보를 고르세요</b><button onclick="diagnose(0)">DNS 조회 실패</button><button onclick="diagnose(1)">라벨 불일치</button><button onclick="diagnose(2)">Pod 준비 실패</button><p role="status" id="feedback"></p>')
+ aside.insertAdjacentHTML('beforeend','<hr><small>관련 지도 탐색 · 읽던 절 유지</small>'+order.filter(id=>id!==book).map(id=>'<button data-related="'+id+'" onclick="related('+id+')">'+id+'장　'+books[id].title+' ↗</button>').join(''))
+ aside.scrollTop=0;
+ q('#events').innerHTML=map===3?'<button onclick="move(-1)" '+(!step?'disabled':'')+'>이전 사건</button><button onclick="play()">'+(timer?'정지':step===stages.length-1?'다시 재생':'재생')+'</button><button onclick="move(1)" '+(step===stages.length-1?'disabled':'')+'>다음 사건</button><button onclick="move(-step)">초기화</button>':''
+if(book===22&&map===3){
+ q('#events').children[1].remove()
+ q('#events').children[0].textContent='이전 단서'
+ q('#events').children[1].textContent='다음 단서'
+}
+}
+function move(i){
+ const scroll=aside.scrollTop
+ stop();step+=i;render()
+ aside.scrollTop=scroll
+}
+function play(){if(timer)stop();else{if(step===stages.length-1)step=0;timer=setInterval(()=>{if(++step===stages.length-1)stop();render()},3500)}render()}
+q('#list').innerHTML=order.map(id=>'<b>'+id+'장 '+books[id].title+'</b>'+books[id].text.map((t,i)=>'<button onclick="chapter('+i+','+id+');this.closest(&quot;dialog&quot;).close()">'+id+'.'+(i+1)+'　'+t[1]+'</button>').join('')).join('')
+q('#toc').onclick=()=>q('dialog').showModal();q('#prev').onclick=()=>navigate(-1);q('#next').onclick=()=>navigate(1);q('#return').onclick=back
+q('nav').onclick=e=>{if(e.target.dataset.m!=null)openMap(+e.target.dataset.m)}
+function pick(el){const g=el.closest('[data-i]');if(g){save();sel=+g.dataset.i;render();svg.querySelector('[data-i="'+sel+'"]').focus({preventScroll:true})}}
+svg.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e.target)}}
+svg.onpointerdown=e=>{drag=[e.clientX,e.clientY,box.slice(),e.target];svg.setPointerCapture(e.pointerId)}
+svg.onpointermove=e=>{if(!drag)return;let [x,y,b]=drag,z=svg.getScreenCTM().a;box=[b[0]+(x-e.clientX)/z,b[1]+(y-e.clientY)/z,b[2],b[3]];svg.setAttribute('viewBox',box.join(' '))}
+svg.onpointerup=e=>{if(drag&&Math.hypot(drag[0]-e.clientX,drag[1]-e.clientY)<5)pick(drag[3]);drag=null}
+svg.onpointercancel=()=>drag=null
+function scale(f){let [x,y,w,h]=box;if(w*f<135||w*f>1400)return;box=[x+w*(1-f)/2,y+h*(1-f)/2,w*f,h*f];draw()}
+q('#minus').onclick=()=>scale(1.25);q('#plus').onclick=()=>scale(.8);q('#fit').onclick=()=>{box=[0,0,680,480];draw()}
+svg.onwheel=e=>{e.preventDefault();scale(e.deltaY>0?1.12:1/1.12)}
+chapter(0)
+</script></html>
