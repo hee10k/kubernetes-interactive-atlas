@@ -1,6 +1,7 @@
 export type Point = [number, number];
 export type Link = [string, string, string];
 export interface View {
+  svg?: string;
   id: string;
   title: string;
   typ: string;

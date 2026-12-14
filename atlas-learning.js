@@ -137,7 +137,7 @@ function paint(){
       }
       for(const label of el.querySelectorAll('.node-title,.node-value')){
         label.removeAttribute('textLength');
-        const width=label.classList.contains('node-title')?127:174;
+        const width=130;
         if(label.getComputedTextLength()>width){
           label.setAttribute('lengthAdjust','spacingAndGlyphs');
           label.setAttribute('textLength',width);

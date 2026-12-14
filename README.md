@@ -171,3 +171,18 @@ Default reference: public DNS → firewall DNAT → external L4 load balancer �
 - `engine/layout.ts`에서 실행 단위와 내부 기능의 위치를 지정합니다. 연결선은 기존 데이터의 출발점과 도착점을 따라 도형 사이로 배치합니다.
 - `engine/index.tsx`는 선택, 상황, 재생 단계와 모션 설정을 받아 도식을 그립니다. 기존 배치도, 보충 자료, 실습 화면은 각자의 렌더러를 유지합니다.
 - 엔진 소스를 변경한 경우 Node.js 환경에서 `cd engine && npm ci && npm run build`를 실행하고 `atlas-c4.js`도 함께 커밋합니다. 저장소 루트에서 `python scripts/build_learning.py`를 실행하면 번들과 라이선스를 포함한 오프라인 HTML이 생성됩니다. 일반 교재 빌드에는 Node.js나 CDN 연결이 필요하지 않습니다.
+
+### 참조 도식 관리
+
+본문 57장과 참조 도식의 수는 다릅니다. 기존 주소로 접근하는 보충 자료까지 포함해 그래프 62개, 시퀀스 20개, 배치도 11개가 있습니다. 개념 지도 10개는 일반 화면과 좁은 화면에서 각각 생성합니다.
+
+- 그래프의 행과 열, 짧은 설명, 8노드 인스턴스는 `content/diagram-layouts.json`에서 관리합니다. 점 하나는 빈 칸입니다.
+- 번호를 선택하면 해당 관계와 양 끝 요소를 확인할 수 있습니다. 시퀀스는 현재 단계의 참여자와 방향을 강조합니다.
+- 도식 데이터를 수정하면 다음 순서로 다시 생성하고 검증합니다. 마지막 명령은 개별 SVG 압축 파일과 오프라인 검수 화면을 지정한 폴더에 저장합니다.
+
+```sh
+python scripts/redraw.py --write
+python scripts/build_learning.py
+python tests/test_drawings.py
+python scripts/export_drawings.py ../drawings
+```

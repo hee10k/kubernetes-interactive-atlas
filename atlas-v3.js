@@ -904,43 +904,6 @@ function localizeGraph(){
   g.setAttribute('aria-label',r.labelKo+' · '+r.kind+' · '+eName(r.source)+' → '+eName(r.target));
  });
 }
-function deploymentSvg(v){
- // Explicit instance identity in the 8-node reference topology. No extra deployment view.
- const W=1320,H=920,blocks=[],out=['<svg xmlns="'+NS+'" viewBox="0 0 '+W+' '+H+'" class="v3-deployment"><rect width="100%" height="100%" fill="white"/><defs><marker id="dep-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="context-stroke"/></marker></defs>'];
- const rect=(x,y,w,h,fill,stroke,rx=6)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+rx+'" fill="'+fill+'" stroke="'+stroke+'"/>';
- const txt=(x,y,s,n=14,b=false,anchor='middle')=>'<text x="'+x+'" y="'+y+'" font-family="Arial, sans-serif" font-size="'+n+'" font-weight="'+(b?'bold':'normal')+'" text-anchor="'+anchor+'" fill="#172e45">'+esc(s)+'</text>';
- const route=(i,d,c,label,x,y,dash=false)=>'<g data-route="'+i+'"><title>'+esc(routes[i].name)+'</title><path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="2.5" '+(dash?'stroke-dasharray="6 4"':'')+' marker-end="url(#dep-arrow)"/><path d="'+d+'" fill="none" stroke="transparent" stroke-width="17"/>'+txt(x,y,label,12,true)+'</g>';
- out.push(rect(16,8,1288,49,'#f5f8fc','#c5d2e2'),txt(660,27,'kubeadm · stacked etcd · Calico VXLAN · iptables',16,true),txt(660,44,'3 Control Plane + 5 Worker · 예시 배치 (DB와 Gateway는 단일 인스턴스)',12));
- out.push(rect(42,70,330,44,'#e3f1fc','#235fa4'),txt(207,88,'관리 API LB 10.10.10.10:6443',15,true),txt(207,105,'운영자·노드 관리 프로그램',11));
- out.push(rect(948,70,330,44,'#e0f3ef','#168575'),txt(1113,88,'외부 L4 LB 10.10.1.10:443',15,true),txt(1113,105,'공인 203.0.113.10 → Firewall DNAT → LB',11));
- out.push(rect(18,142,1284,282,'#f4f7fc','#9bb1c3'),txt(35,161,'Control Plane · 공통 클러스터 상태 관리',15,true,'start'));
- out.push(rect(18,466,1284,336,'#f2f9f7','#9abbb1'),txt(35,488,'Worker pool · 클라이언트 프로그램 실행',15,true,'start'));
- const node=(i,x,y,w,h)=>{
-  let [name,items,kind]=v.layout[i],cp=kind==='cp';
-  let s=rect(x,y,w,h,'#fff',cp?'#235fa4':'#168575')+'<g data-deploy="'+i+':-1">'+rect(x+5,y+5,w-10,28,cp?'#e3f1fc':'#e0f3ef','#b3c6d7')+txt(x+w/2,y+24,name,15,true)+'</g>';
-  let yy=y+40;
-  for(const [j,item] of items.entries()){
-   const ks=deploymentKeys(item);if(!ks.length){s+='<g data-deploy="'+i+':'+j+'">'+rect(x+6,yy,w-12,19,'#f5f8fc','#dce4ee',3)+txt(x+w/2,yy+13,item.includes('static Pods')?'kube-system · Static Pod':item,10)+'</g>';yy+=22;continue;}
-   let ww=(w-16-(ks.length-1)*4)/ks.length;
-   for(let n=0;n<ks.length;n++){let k=ks[n],xx=x+8+n*(ww+4),label={api:'API Server',cm:'Controller Mgr',sched:'Scheduler',kl:'kubelet',ct:'containerd',felix:'calico-node',proxy:'kube-proxy',csic:'CSI Controller',csin:'CSI Node',gwc:'Gateway Ctrl',gwd:'Gateway Proxy',app:'Java API',pg:'PostgreSQL',web:'Nginx',dns:'CoreDNS'}[k]||eName(k);s+='<g data-deploy="'+i+':'+j+':'+k+'">'+rect(xx,yy,ww,24,['kl','ct'].includes(k)?'#edf1f5':k==='etcd'||k==='pg'?'#fbefd9':cp?'#e3f1fc':'#e0f3ef','#b6c9d7',3)+txt(xx+ww/2,yy+16,label,Math.min(12,(ww-8)/Math.max(5,label.length)*1.6),true)+'</g>';}
-   yy+=28;
-  }
-  return s;
- };
- // Dedicated routing lanes avoid lines pretending to pass through unrelated programs.
- out.push(route(0,'M207 114 V130 H228 V172 M207 130 H660 V172 M660 130 H1092 V172','#235fa4','관리 연결',436,126));
- out.push(route(1,'M228 411 V436 H1092 V411 M660 411 V436','#9b6522','etcd 피어 합의 (TCP 2380)',660,453,true));
- out.push(route(2,'M1113 114 H1310 V459 H914 V501','#168575','WK-04 10.10.20.14:30443 → Pod :8443',1100,454));
- out.push(route(3,'M142 501 V460 H21 V130 H207','#235fa4','노드 관리 경로 (대표)',170,454,true));
- out.push(route(4,'M394 762 V816 H910 V762 M650 762 V816','#168575','노드망 · Pod 간 통신 (대표 경로)',650,838,true));
- out.push(route(5,'M914 768 V782 H1168 V768','#9b6522','SQL :5432',1045,796));
- out.push(rect(1020,864,284,38,'#fbefd9','#9b6522'),txt(1162,887,'Storage backend · 영속 볼륨',13,true));
- out.push('<g data-route="6"><path d="M1168 768 V864" fill="none" stroke="#9b6522" stroke-width="2.5" stroke-dasharray="5 3" marker-end="url(#dep-arrow)"/><path d="M1168 768 V864" fill="none" stroke="transparent" stroke-width="17"/>'+txt(1240,848,'파일 / 볼륨 I/O',11,true)+'</g>');
- for(let i=0;i<3;i++)out.push(node(i,30+i*430,172,400,238));
- for(let i=0;i<5;i++)out.push(node(i+3,30+i*254,501,244,267));
- out.push('</svg>');return out.join('');
-}
-// Generate a lifeline for each real participant. Narrow canvases show the active exchange.
 const picker=$('c4-links');
 function measureDiagram(){
  const vb=world.querySelector('svg').viewBox.baseVal;
@@ -971,13 +934,13 @@ renderDiagram=function(){
   mini=null;$('minimap').replaceChildren();measureDiagram();return;
  }
  AtlasC4.release();
- let old=view.svg,custom=view.id==='DEP-09';if(custom)view.svg=deploymentSvg(view);
+ let old=view.svg,plate=old.includes('data-edition="atlas-4"');
  if(view.compactSvg && canvas.clientWidth<520)view.svg=view.compactSvg;
  try{B.diagram()}finally{view.svg=old}
- if(view.typ==='graph'&&!view.contextLayout)localizeGraph();
+ if(!plate&&view.typ==='graph'&&!view.contextLayout)localizeGraph();
  const svg=world.querySelector('svg');svg.querySelectorAll('[data-deploy]').forEach(g=>{let [i,j,k]=g.dataset.deploy.split(':'),row=view.layout[+i];g.setAttribute('aria-label',row[0]+' · '+(k?eName(k):+j<0?'노드':row[1][+j]));});
  // Detailed deployment views can pan across a wide cluster.
- if(innerWidth>720&&pos.z<.86&&!view.contextLayout&&view.typ==='deployment'){pos.z=.86;pos.x=Math.max(12,(canvas.clientWidth-size.w*pos.z)/2);pos.y=Math.max(16,(canvas.clientHeight-size.h*pos.z)/2);transform();}
+ if(!plate&&innerWidth>720&&pos.z<.86&&!view.contextLayout&&view.typ==='deployment'){pos.z=.86;pos.x=Math.max(12,(canvas.clientWidth-size.w*pos.z)/2);pos.y=Math.max(16,(canvas.clientHeight-size.h*pos.z)/2);transform();}
  $('legend').textContent=view.typ==='graph'?'실선: 동작·통신　점선: 관측·설정·논리·의존　선 선택: 상세 의미':view.typ==='sequence'?'번호 순서: 대표적인 인과관계 (실제는 비동기)':'노드와 내부 항목을 선택해 실행 위치 확인';
 };
 let navIndex=0,navMax=0;
@@ -1052,6 +1015,7 @@ results=function(q){
 };
 function restoreHash(hash=location.hash){
  const [id,type,key,st]=hash.slice(1).split('/');if(!V[id]&&!window.study?.alias(id))return null;if(!V[id])return {id};let d=null,k='';try{k=decodeURIComponent(key||type||'')}catch{return {id}}
+ if(id==='DEP-09'&&type==='deploy')k=k.replace(/^([012]):2:AUX-20_n1$/, '$1:2:sched');
  const v=V[id];if(type==='node'&&v.nodes.includes(k))d={type,key:k};else if(type==='edge'&&v.edges?.[+k]&&String(+k)===k)d={type,key:k};else if(type==='step'&&v.steps?.[+k]&&String(+k)===k)d={type,key:k};else if(type==='actor'&&v.participants?.[+k])d={type,key:k};else if(type==='deploy'&&v.layout?.[+k.split(':')[0]]&&/^\d+:-?\d+(?::[\w-]+)?$/.test(k)){let [i,j,instance]=k.split(':');i=+i;j=+j;if((j===-1||v.layout[i][1][j])&&(!instance||E[instance]))d={type,key:k}}else if(type==='route'&&v.typ==='deployment'&&/^\d+$/.test(k))d={type,key:k};else if(v.nodes.includes(k))d={type:'node',key:k};
  const stepValue=d?.type==='step'?+d.key:Number(st||0);
  return {id,selected:d,step:Number.isFinite(stepValue)?stepValue:0};

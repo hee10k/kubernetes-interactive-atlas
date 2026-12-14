@@ -1,0 +1,38 @@
+/* Reference drawings share a palette with the learning scenes. */
+svg.plate{font-family:Arial,"Noto Sans KR",sans-serif;color:var(--muted);--tone:var(--accent)}
+.plate .inside,.plate .volume,.plate .data,.plate .worker{--tone:var(--done)}
+.plate .object{--tone:#8053bc}
+.dark .plate .object{--tone:#c9acff}
+.plate .logic{--tone:var(--muted)}
+.plate text[text-anchor=start]{text-anchor:start}
+.plate text{fill:var(--ink);pointer-events:none}
+.plate .name,.plate .section,.plate .number{font-weight:700}
+.plate .detail,.plate .key-label{fill:var(--muted)}
+.plate .category,.plate .section{fill:var(--tone);font-weight:600}
+.plate .surface,.plate .module{fill:var(--panel);stroke:color-mix(in srgb,var(--tone) 50%,var(--line));stroke-width:1.5}
+.plate .module{fill:var(--canvas);stroke:var(--line)}
+.plate .pictogram{fill:none;stroke:var(--tone);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.plate .rack,.plate .boundary{fill:color-mix(in srgb,var(--tone) 5%,var(--canvas));stroke:var(--tone);stroke-width:1.5;stroke-dasharray:6 5}
+.plate .register{fill:var(--panel);stroke:var(--line)}
+.plate .thread{stroke:var(--tone);stroke-width:2;stroke-linejoin:round}
+.plate .logic .thread,.plate .life{stroke-dasharray:5 5}
+.plate .life{stroke:var(--muted);opacity:.5}
+.plate polygon{fill:var(--tone)}
+.plate .serial{fill:var(--panel);stroke:var(--tone);stroke-width:1.7}
+.plate .number{fill:var(--tone)}
+.plate .caption{paint-order:stroke;stroke:var(--canvas);stroke-width:5;stroke-linejoin:round}
+.plate .exchange .row{fill:transparent;stroke:none}
+.plate [role=button]{cursor:pointer}
+.plate :is(.lit,.selected,:focus-visible,[role=button]:hover) :is(.surface,.module,.serial){stroke:var(--tone);stroke-width:3;fill:var(--tint)}
+.plate :is(.lit,.selected,:focus-visible,[role=button]:hover) .thread{stroke-width:3.5}
+.plate .exchange:is(.lit,:hover,:focus-visible) .row{fill:var(--tint);fill-opacity:.72;stroke:var(--line);stroke-width:1}
+.plate .lit .caption{stroke:var(--tint)}
+.plate .lit .key-label{fill:var(--accent)}
+.plate [data-index]{cursor:pointer}
+.plate .index-hit{fill:transparent;stroke:none}
+.plate [data-index]:is(:hover,:focus-visible,.lit) .index-hit{fill:var(--tint);stroke:none}
+.concept-map .station .symbol-rail{fill:var(--tint);stroke:none}
+.concept-map .station .node-no{fill:var(--accent);font:600 13px monospace}
+.host-reference{padding:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.host-reference summary{cursor:pointer;font-weight:650}
+.host-reference svg{width:100%;height:auto;max-height:410px}

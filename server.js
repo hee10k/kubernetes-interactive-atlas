@@ -13,6 +13,7 @@ root.innerHTML=`<div class="server-switch" role="group" aria-label="실행 방�
 </div>
 <div class="takeaway"><b>핵심 차이</b><p>직접 실행할 때는 서버에 프로그램과 라이브러리를 설치합니다. 컨테이너는 필요한 파일을 이미지에 묶어 배포합니다. 두 경우 모두 서버 한 대가 멈추면 웹 앱도 중단됩니다.</p></div>
 <div class="inline-note" aria-live="polite"></div>
+<details class="host-reference"><summary>서버 안의 실행 항목과 저장 위치</summary><div></div></details>
 <div class="server-actions"><button data-cka="DEP-01">포트 실습 열기</button><button data-go="DEP-03">다음 장 · Kubernetes 1노드 →</button></div>`;
 const apps=[
  ['Nginx','웹 요청 수신',80,'클라이언트의 HTTP 요청을 받아 Java API에 전달합니다.','클라이언트가 접속하는 주소','lab-01:80','lab-01:80','Nginx가 서버의 80번 포트에서 직접 요청을 받습니다.','서버의 80번 포트를 웹 컨테이너의 80번 포트로 연결합니다. 이 예에서는 웹 포트만 외부에 공개합니다.'],
@@ -59,6 +60,13 @@ function mount(){
  root.hidden=!active;
  if(!active)return;
  boxed=view.id==='DEP-02';
+ const diagram=root.querySelector('.host-reference div');
+ diagram.innerHTML=view.svg;
+ diagram.querySelectorAll('[data-deploy]').forEach(g=>{
+   const activate=()=>select({type:'deploy',key:g.dataset.deploy});
+   g.onclick=activate;
+   g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();activate()}};
+ });
  paint();updateNote();
  root.scrollTop=0;
 }

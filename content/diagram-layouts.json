@@ -1,0 +1,661 @@
+{
+  "short": {
+    "user": "서비스 접속",
+    "ops": "배포·운영",
+    "lab": "웹·API·DB 업무 처리",
+    "k8s": "앱 배치·상태 관리",
+    "reg": "실행 이미지 저장·제공",
+    "extdns": "도메인 이름 해석",
+    "edgefw": "포트 차단·DNAT 변환",
+    "extlb": "클라이언트 연결 분산",
+    "apilb": "관리 API 연결 분산",
+    "nodeport": "노드 30443 포트 수신",
+    "ingressnode": "WK-04 호스트·커널",
+    "idp": "외부 인증 토큰 발급",
+    "ci": "빌드·검증·배포 자동화",
+    "store": "영속 데이터 저장",
+    "extdb": "외부 업무 DB",
+    "monitor": "메트릭·경보",
+    "backup": "복구 사본 저장",
+    "browser": "클라이언트 단말의 웹 프로그램",
+    "web": "웹 파일·API 요청 전달",
+    "app": "리소스·요청 처리",
+    "pg": "리소스·앱 데이터",
+    "redis": "선택적 캐시",
+    "api": "클러스터 상태 조회·변경",
+    "etcd": "클러스터 상태 저장",
+    "cm": "목표 상태에 맞게 조정",
+    "sched": "실행할 노드 선택",
+    "kl": "노드의 Pod 실행 관리",
+    "ct": "이미지·컨테이너 관리",
+    "shim": "태스크 실행 보조",
+    "runc": "격리된 프로세스 시작",
+    "kernel": "실제 프로세스·I/O 실행",
+    "proxy": "Service 전달 규칙 관리",
+    "cni": "Pod 주소·인터페이스 설정",
+    "felix": "노드 경로·정책 반영",
+    "calctrl": "Calico 상태 조정",
+    "rules": "커널 패킷 전달",
+    "dns": "서비스 이름 해석",
+    "updns": "외부 이름 조회",
+    "prov": "볼륨 생성 요청",
+    "attach": "노드 볼륨 연결 요청",
+    "csic": "저장소 공급·연결",
+    "csin": "노드 볼륨 사용 준비",
+    "registrar": "CSI 소켓 등록",
+    "gwc": "Gateway 설정 변환",
+    "gwd": "실제 HTTP/TLS 전달",
+    "metrics": "최근 자원 사용량 제공",
+    "ccm": "클라우드 인프라 연동",
+    "cloud": "외부 인프라 관리 API",
+    "obs": "로그·메트릭 수집",
+    "kubectl": "관리 명령을 API로 전송",
+    "C3-01_auth": "요청자 신원 확인",
+    "C3-01_az": "요청 권한 검사",
+    "C3-01_ad": "변경 정책·검증",
+    "C3-01_rest": "API 요청 분기",
+    "C3-01_storage": "객체 읽기·쓰기",
+    "C3-01_watch": "변경 관측용 캐시",
+    "C3-02_rpc": "KV·Watch 요청 수신",
+    "C3-02_raft": "과반수 로그 합의",
+    "C3-02_wal": "합의 로그 디스크 기록",
+    "C3-02_mvcc": "키별 변경 버전",
+    "C3-02_back": "실제 키·값 저장",
+    "C3-02_snap": "합의 로그 유지·복구",
+    "C3-02_backup": "외부 시점 스냅샷 사본",
+    "C3-03_inf": "객체 목록·변경 관측",
+    "C3-03_queue": "컨트롤러별 작업 대기",
+    "C3-03_dep": "ReplicaSet 관리",
+    "C3-03_rs": "Pod 수 조정",
+    "C3-03_end": "서비스 연결 대상 관리",
+    "C3-03_node": "Node 상태·taint 관리",
+    "C3-04_obs": "Deployment·RS 관측",
+    "C3-04_plan": "교체할 복제 수 계산",
+    "C3-04_mut": "ReplicaSet 생성·조정",
+    "C3-04_status": "가용·진행 상태 계산",
+    "C3-05_cache": "Pod·Node 로컬 상태",
+    "C3-05_queue": "미배정 Pod 대기",
+    "C3-05_filter": "필수 조건 검사",
+    "C3-05_score": "적격 후보 점수 평가",
+    "C3-05_reserve": "예약·승인 대기",
+    "C3-05_bind": "선택 노드 기록",
+    "C3-06_source": "배정·Static Pod 확인",
+    "C3-06_worker": "Pod별 실행 상태 조정",
+    "C3-06_runtime": "런타임 실행 호출",
+    "C3-06_probe": "시작·생존·준비 검사",
+    "C3-06_vol": "볼륨 마운트 준비",
+    "C3-06_status": "상태·생존 신호 보고",
+    "C3-07_cri": "kubelet CRI 요청 처리",
+    "C3-07_content": "이미지 콘텐츠 저장",
+    "C3-07_image": "이름·콘텐츠 참조",
+    "C3-07_snap": "파일시스템 준비",
+    "C3-07_runtime": "실행 태스크 관리",
+    "C3-08_watch": "Service·대상 관측",
+    "C3-08_cache": "로컬 연결 정보",
+    "C3-08_sync": "전달 규칙 계산",
+    "C3-08_ipt": "커널 iptables 갱신",
+    "C3-09_conf": "CNI 설정 해석",
+    "C3-09_ipam": "IP 할당·반납",
+    "C3-09_veth": "인터페이스·경로 설정",
+    "C3-09_end": "Pod 연결 정보 등록",
+    "C3-10_server": "DNS 53 질의 수신",
+    "C3-10_chain": "플러그인 처리 경로",
+    "C3-10_cache": "DNS 응답 임시 저장",
+    "C3-10_kube": "클러스터 이름 해석",
+    "C3-10_forward": "외부 이름 전달",
+    "C3-11_grpc": "CSI 관리 요청 수신",
+    "C3-11_create": "볼륨 생성·삭제",
+    "C3-11_publish": "선택적 연결·해제",
+    "C3-11_backend": "저장소 제품별 호출",
+    "C3-12_grpc": "CSI 노드 요청 수신",
+    "C3-12_stage": "공용 경로 준비",
+    "C3-12_publish": "Pod 경로 게시",
+    "C3-12_mount": "장치·파일시스템 준비",
+    "C3-13_watch": "Gateway·Route 관측",
+    "C3-13_validate": "참조·권한 확인",
+    "C3-13_translate": "프록시 설정 변환",
+    "C3-13_program": "실행 프록시에 적용",
+    "C3-13_status": "적용 결과 보고",
+    "C3-14_discover": "수집 대상 노드 검색",
+    "C3-14_scrape": "자원 메트릭 수집",
+    "C3-14_cache": "최근 측정값 보관",
+    "C3-14_serve": "메트릭 API 응답",
+    "C3-15_target": "현재 복제 수 읽기",
+    "C3-15_metric": "메트릭 읽기",
+    "C3-15_calc": "목표 복제 수 계산",
+    "C3-15_behavior": "안정화·한도 적용",
+    "C3-15_write": "목표 복제 수 기록",
+    "AUX-04_svc": "10.96.0.100 · 가상 접점",
+    "AUX-04_sel": "app: web",
+    "AUX-04_p1": "10.244.1.10 · Ready (전달)",
+    "AUX-04_p2": "10.244.2.10 · NotReady (제외)",
+    "AUX-04_ctrl": "대상 Pod를 관측·반영",
+    "AUX-04_es": "백엔드 IP·포트·준비 목록",
+    "AUX-01_o": "API 그룹·종류",
+    "AUX-01_m": "이름·UID·Namespace",
+    "AUX-01_s": "복제 수·셀렉터·Pod 틀",
+    "AUX-01_st": "현재 실행 수·상태 조건",
+    "AUX-01_rv": "동시 수정 충돌 방지 토큰",
+    "AUX-02_cluster": "Node·PV·SC·ClusterRole",
+    "AUX-02_sys": "시스템 Pod·Service",
+    "AUX-02_lease": "노드 생존 신호 Lease",
+    "AUX-02_pub": "공개 정보 (cluster-info)",
+    "AUX-02_labns": "업무 객체 (lab 예시)",
+    "AUX-02_cal": "Calico CNI Pod",
+    "AUX-02_other": "선택 확장 프로그램",
+    "AUX-03_d": "목표 복제 3개 선언",
+    "AUX-03_rs": "실제 Pod 개수 유지",
+    "AUX-03_p1": "Pod A · 고유 UID",
+    "AUX-03_p2": "Pod B · 고유 UID",
+    "AUX-03_p3": "Pod C · 고유 UID",
+    "AUX-05_pend": "배정·이미지 준비 대기",
+    "AUX-05_run": "배정 완료·컨테이너 기동",
+    "AUX-05_fail": "오류로 최종 종료",
+    "AUX-05_ok": "정상 완료 종료 (Job 등)",
+    "AUX-05_unk": "노드 통신 두절·상태 불명",
+    "AUX-06_w": "이미지 받기·재시작 대기",
+    "AUX-06_r": "프로세스 실행 중",
+    "AUX-06_t": "종료 코드·사유 기록",
+    "AUX-06_p": "Always·OnFailure·Never",
+    "AUX-07_pod": "volumes·volumeMounts 선언",
+    "AUX-07_pvc": "10Gi 저장 공간 요청",
+    "AUX-07_sc": "동적 공급 정책·드라이버",
+    "AUX-07_pv": "실제 볼륨·volumeHandle",
+    "AUX-08_pod": "serviceAccountName: api-sa",
+    "AUX-08_sa": "lab Namespace API 신원",
+    "AUX-08_rb": "주체와 Role 연결",
+    "AUX-08_role": "허용 동사·리소스 규칙",
+    "AUX-08_crb": "클러스터 전체 권한 연결",
+    "AUX-08_cr": "클러스터·전체 NS 규칙",
+    "AUX-09_a": "10.10.20.11",
+    "AUX-09_pa": "10.244.1.10",
+    "AUX-09_b": "10.10.20.12",
+    "AUX-09_pb": "10.244.2.10",
+    "AUX-09_vip": "10.96.0.100:8080",
+    "AUX-10_eth": "외부 MAC · 다음 홉 전달",
+    "AUX-10_ip": "Node A IP → Node B IP",
+    "AUX-10_udp": "외부 UDP 목적지 :4789",
+    "AUX-10_vx": "VNI · 오버레이 터널 식별",
+    "AUX-10_inner": "내부 MAC·Pod IP·TCP·데이터",
+    "AUX-11_leader": "리더 A · 변경 로그 제안",
+    "AUX-11_b": "멤버 B · 복제 응답(정상)",
+    "AUX-11_c": "멤버 C · 장애 가정",
+    "AUX-11_q": "과반 2/3 · 쓰기 합의 가능",
+    "AUX-11_bad": "1/3 · 과반 상실(쓰기 중단)",
+    "AUX-12_req": "요청 CPU 2 · 4Gi",
+    "AUX-12_a": "WK-01 · 여유 CPU 1 / RAM 4 (탈락)",
+    "AUX-12_b": "WK-02 · 여유 CPU 4 / RAM 8 (적격)",
+    "AUX-12_c": "WK-03 · 여유 CPU 3 / RAM 1 (탈락)",
+    "AUX-12_score": "통과 후보 점수 비교",
+    "AUX-14_cp": "제어 계층 3멤버·과반수",
+    "AUX-14_wk": "Worker 풀·복제 여유",
+    "AUX-14_edge": "DNS·LB·Gateway 진입",
+    "AUX-14_svc": "클라이언트 요청 종단 성공",
+    "AUX-14_db": "DB 복제·복구 전략",
+    "AUX-14_st": "영속 볼륨·백업 저장소",
+    "AUX-15_n1": "무상태 복제·롤링 배포",
+    "AUX-15_n2": "고정 이름·개별 PVC",
+    "AUX-15_n3": "모든 노드당 1개 실행",
+    "AUX-15_n4": "1회 완료 배치 작업",
+    "AUX-15_n5": "주기별 예약 Job 생성",
+    "AUX-15_n6": "최소 배포·실행 단위",
+    "AUX-16_n1": "Pod IP·공유 네트워크",
+    "AUX-16_n2": "선행 준비 후 종료",
+    "AUX-16_n3": "앱과 나란히 상시 실행",
+    "AUX-16_n4": "메인 앱·보안 컨텍스트",
+    "AUX-17_n1": "비민감 환경 설정 저장",
+    "AUX-17_n2": "비밀 정보(base64)",
+    "AUX-17_n3": "env·볼륨으로 값 주입",
+    "AUX-18_n1": "스케줄링 최소 보장량",
+    "AUX-18_n2": "커널 상한·OOM 기준",
+    "AUX-18_n3": "Guaranteed·Burstable",
+    "AUX-18_n4": "배정 가능 총량·Quota",
+    "AUX-19_n1": "고정 가상 IP·포트 매핑",
+    "AUX-19_n2": "내부·노드포트·외부 LB",
+    "AUX-19_n3": "개별 Pod DNS·별칭",
+    "AUX-19_n4": "L7 도메인·경로·TLS",
+    "AUX-20_n1": "Filter·Score·Bind 결정",
+    "AUX-20_n2": "노드 라벨 선호·필수",
+    "AUX-20_n3": "노드 진입 제한·허용",
+    "AUX-20_n4": "영역·노드 균등 분산",
+    "AUX-20_n5": "PriorityClass 우선 선점",
+    "AUX-21_n1": "mountPath로 디스크 사용",
+    "AUX-21_n2": "용량·모드 요청·확장",
+    "AUX-21_n3": "실제 볼륨·Retain/Delete",
+    "AUX-21_n4": "시점 스냅샷·복원(참고)",
+    "AUX-22_n1": "논리 구분(기본 통신 허용)",
+    "AUX-22_n2": "Ingress·Egress 방화벽",
+    "AUX-22_n3": "허용 라벨·DNS 53 확인",
+    "AUX-22_n4": "보호 대상 DB 포트 제한",
+    "AUX-23_n1": "CA 서명·x509 인증서",
+    "AUX-23_n2": "신원 확인(실패 시 401)",
+    "AUX-23_n3": "권한 검사(실패 시 403)",
+    "AUX-23_n4": "저장 전 최종 정책 검증",
+    "AUX-24_n1": "필드 소유권 추적(참고)",
+    "AUX-24_n2": "외부 정책·변환 훅",
+    "AUX-24_n3": "metadata 수명 필드",
+    "AUX-24_n4": "삭제 보류 잠금 키",
+    "AUX-24_n5": "ownerReferences 연쇄 삭제",
+    "AUX-25_n1": "MVCC 키-값 저장소",
+    "AUX-25_n2": "과거 리비전 압축",
+    "AUX-25_n3": "빈 디스크 공간 반환",
+    "AUX-25_n4": "시점 스냅샷 백업",
+    "AUX-26_n1": "API≥kubelet 버전 규칙",
+    "AUX-26_n2": "CP 먼저 upgrade apply",
+    "AUX-26_n3": "Drain→upgrade node",
+    "AUX-26_n4": "만료 점검·인증서 갱신",
+    "AUX-27_n1": "상태·Events 1차 확인",
+    "AUX-27_n2": "로그·종료 코드 추적",
+    "AUX-27_n3": "호스트·Static Pod 복구",
+    "AUX-27_n4": "Endpoint·DNS·PVC 확인",
+    "AUX-28_n1": "CPU·메모리 기반 Pod 확장",
+    "AUX-28_n2": "컨테이너 스펙 조정(별도)",
+    "AUX-28_n3": "자원 부족 시 Pending",
+    "AUX-28_n4": "클라우드 VM 노드 추가",
+    "AUX-29_n1": "새 API 리소스 스키마",
+    "AUX-29_n2": "사용자 정의 목표 객체",
+    "AUX-29_n3": "CR 감시·자동 운영 제어",
+    "AUX-29_n4": "확장 API 연결(심화 참고)",
+    "AUX-29_n5": "별도 API 서버(심화 참고)"
+  },
+  "types": {
+    "Person": "사람",
+    "System": "시스템",
+    "External system": "외부 시스템",
+    "Infrastructure": "인프라",
+    "Container": "독립 실행 단위",
+    "Data store": "저장소",
+    "Executable": "실행 파일",
+    "Execution environment": "실행 환경",
+    "Component / function": "내부 기능",
+    "Component": "내부 기능",
+    "API object": "API 객체",
+    "Field": "데이터 필드",
+    "Namespace": "논리적 이름 공간",
+    "Namespaces": "논리적 이름 공간",
+    "Scope": "논리 범위",
+    "Phase": "Pod 단계",
+    "Container state": "컨테이너 상태",
+    "Identity": "API 신원",
+    "Host": "서버 / VM",
+    "Pod": "Pod 실행 단위",
+    "Virtual address": "가상 주소",
+    "Packet": "패킷",
+    "Header": "헤더",
+    "Frame": "프레임",
+    "Condition": "조건",
+    "Decision": "판단",
+    "Leader (example)": "리더 예시",
+    "Follower": "복제 멤버",
+    "Input": "입력",
+    "Filter fail": "후보 제외",
+    "Filter pass": "조건 통과",
+    "Old / New": "복제 수 변화",
+    "Fault domain": "장애 영역",
+    "Outcome": "결과",
+    "Configuration": "설정 방식"
+  },
+  "rows": {
+    "C2-01": [
+      "ops cm etcd sched gwc",
+      "dns proxy api felix gwd",
+      "reg ct kl csin .",
+      ". metrics . store csic"
+    ],
+    "C2-02": [
+      ". cm sched",
+      "kubectl api etcd",
+      ". kl ."
+    ],
+    "C2-03": [
+      "api kl ct reg",
+      "kernel runc shim cni"
+    ],
+    "C2-04": [
+      "updns dns api calctrl",
+      "web proxy felix cni",
+      "app rules kernel ct"
+    ],
+    "C2-05": [
+      "attach api prov registrar",
+      ". csic store csin",
+      "pg kernel . kl"
+    ],
+    "C2-06": [
+      "user browser gwd web",
+      ". pg app redis"
+    ],
+    "C2-07": [
+      "idp api cm .",
+      "cloud ccm metrics kl",
+      ". monitor obs ."
+    ],
+    "C3-01": [
+      "kubectl . cm",
+      "auth az rest",
+      "storage ad watch",
+      "etcd . ."
+    ],
+    "C3-02": [
+      "api . .",
+      "rpc raft wal",
+      "back mvcc snap",
+      "backup . ."
+    ],
+    "C3-03": [
+      ". api .",
+      "inf queue dep",
+      "node end rs"
+    ],
+    "C3-04": [
+      "api .",
+      "obs plan",
+      "status mut"
+    ],
+    "C3-05": [
+      "api . .",
+      "cache queue filter",
+      "bind reserve score"
+    ],
+    "C3-06": [
+      "api . .",
+      "source worker probe",
+      "status runtime vol",
+      ". ct csin"
+    ],
+    "C3-07": [
+      "kl . reg",
+      "cri image content",
+      "runtime snap .",
+      "shim cni ."
+    ],
+    "C3-08": [
+      "api .",
+      "watch cache",
+      "ipt sync",
+      "rules ."
+    ],
+    "C3-09": [
+      "ct api",
+      "conf ipam",
+      "veth end",
+      "kernel felix"
+    ],
+    "C3-10": [
+      "web .",
+      "server chain",
+      "cache kube",
+      "forward .",
+      "updns api"
+    ],
+    "C3-11": [
+      "prov attach",
+      "grpc create",
+      "publish backend",
+      ". store"
+    ],
+    "C3-12": [
+      "kl registrar",
+      "grpc stage",
+      "mount publish",
+      "store ."
+    ],
+    "C3-13": [
+      "api . .",
+      "watch validate translate",
+      "status program .",
+      ". gwd ."
+    ],
+    "C3-14": [
+      "api kl",
+      "discover scrape",
+      "serve cache"
+    ],
+    "C3-15": [
+      "api . .",
+      "target metric calc",
+      "write behavior ."
+    ],
+    "C1-01": [
+      "extdns user edgefw extlb gwd",
+      "monitor ops apilb k8s lab",
+      "backup ci reg . store"
+    ],
+    "C1-02": [
+      "extdns user edgefw extlb",
+      "lab k8s gwd nodeport",
+      "store pg app web"
+    ],
+    "SL-01": [
+      "ops apilb ci reg .",
+      "monitor k8s lab store backup",
+      "extdns user edgefw extlb gwd"
+    ],
+    "DEP-12": [
+      "extdns browser edgefw extlb",
+      "ops apilb api nodeport",
+      "store lab . gwd"
+    ],
+    "DEP-13": [
+      "extdns browser edgefw",
+      "proxy nodeport extlb",
+      "lab gwd ingressnode"
+    ],
+    "DEP-14": [
+      "extdns browser edgefw router switch",
+      "ippool mlbctrl lbsvc mlbspeaker ingressnode",
+      "ingressnode2 mlbspeaker2 l2adv lab gwd"
+    ],
+    "DEP-15": [
+      "extdns browser edgefw router ingressnode2",
+      "bgppeer mlbspeaker2 bgpadv mlbspeaker ingressnode",
+      "ippool mlbctrl lbsvc lab gwd"
+    ],
+    "DEP-16": [
+      "extdns browser cloudl4 cloudpolicy",
+      "lbsvc cloudctrl insttarget cloudnode",
+      ". iptarget gwd lab"
+    ],
+    "DEP-17": [
+      "extdns browser cloudpolicy",
+      "httpconfig cloudctrl cloudl7",
+      "pg app web"
+    ],
+    "AUX-01": [
+      "AUX-01_rv AUX-01_m .",
+      "AUX-01_s AUX-01_o AUX-01_st"
+    ],
+    "AUX-02": [
+      "AUX-02_sys AUX-02_lease AUX-02_pub",
+      ". AUX-02_cluster .",
+      "AUX-02_labns AUX-02_cal AUX-02_other"
+    ],
+    "AUX-03": [
+      ". AUX-03_d .",
+      ". AUX-03_rs .",
+      "AUX-03_p1 AUX-03_p2 AUX-03_p3"
+    ],
+    "AUX-04": [
+      "AUX-04_svc AUX-04_sel AUX-04_p1",
+      "AUX-04_es AUX-04_ctrl AUX-04_p2"
+    ],
+    "AUX-05": [
+      "AUX-05_pend AUX-05_run AUX-05_ok",
+      "AUX-05_fail AUX-05_unk ."
+    ],
+    "AUX-06": [
+      "AUX-06_w AUX-06_r",
+      "AUX-06_p AUX-06_t"
+    ],
+    "AUX-07": [
+      "AUX-07_pod AUX-07_pvc AUX-07_sc",
+      "store AUX-07_pv prov"
+    ],
+    "AUX-08": [
+      "AUX-08_role AUX-08_rb .",
+      "AUX-08_pod AUX-08_sa .",
+      "AUX-08_cr AUX-08_crb ."
+    ],
+    "AUX-09": [
+      "AUX-09_a . AUX-09_b",
+      "AUX-09_pa AUX-09_vip AUX-09_pb"
+    ],
+    "AUX-10": [
+      "AUX-10_eth AUX-10_ip AUX-10_udp",
+      ". AUX-10_inner AUX-10_vx"
+    ],
+    "AUX-11": [
+      "AUX-11_c AUX-11_leader AUX-11_b",
+      "AUX-11_bad AUX-11_q ."
+    ],
+    "AUX-12": [
+      "AUX-12_a AUX-12_req AUX-12_c",
+      "AUX-12_score AUX-12_b ."
+    ],
+    "AUX-13": [
+      "AUX-13_t0 AUX-13_t1 AUX-13_t2 AUX-13_t3",
+      ". AUX-13_t6 AUX-13_t5 AUX-13_t4"
+    ],
+    "AUX-14": [
+      "AUX-14_cp AUX-14_wk AUX-14_edge",
+      "AUX-14_st AUX-14_db AUX-14_svc"
+    ],
+    "AUX-15": [
+      "AUX-15_n1 AUX-15_n2 AUX-15_n3",
+      "AUX-15_n5 AUX-15_n4 AUX-15_n6"
+    ],
+    "AUX-16": [
+      "AUX-16_n1 AUX-16_n2",
+      "AUX-16_n3 AUX-16_n4"
+    ],
+    "AUX-17": [
+      "AUX-17_n1 AUX-17_n2 AUX-17_n3"
+    ],
+    "AUX-18": [
+      "AUX-18_n1 AUX-18_n3",
+      "AUX-18_n4 AUX-18_n2"
+    ],
+    "AUX-19": [
+      "AUX-19_n4 AUX-19_n1 AUX-19_n2",
+      ". AUX-19_n3 ."
+    ],
+    "AUX-20": [
+      "AUX-20_n2 AUX-20_n1 AUX-20_n4",
+      ". AUX-20_n3 AUX-20_n5"
+    ],
+    "AUX-21": [
+      "AUX-21_n1 AUX-21_n2 AUX-21_n3",
+      ". AUX-21_n4 ."
+    ],
+    "AUX-22": [
+      "AUX-22_n1 AUX-22_n2",
+      "AUX-22_n3 AUX-22_n4"
+    ],
+    "AUX-23": [
+      "AUX-23_n1 AUX-23_n2",
+      "AUX-23_n4 AUX-23_n3"
+    ],
+    "AUX-24": [
+      "AUX-24_n1 AUX-24_n3 AUX-24_n4",
+      "AUX-24_n2 AUX-24_n5 ."
+    ],
+    "AUX-25": [
+      "AUX-25_n1 AUX-25_n2 AUX-25_n3",
+      "AUX-25_n4 . ."
+    ],
+    "AUX-26": [
+      "AUX-26_n1 AUX-26_n2 AUX-26_n3",
+      ". AUX-26_n4 ."
+    ],
+    "AUX-27": [
+      "AUX-27_n1 AUX-27_n2",
+      "AUX-27_n3 AUX-27_n4"
+    ],
+    "AUX-28": [
+      "AUX-28_n1 AUX-28_n3 AUX-28_n2",
+      ". AUX-28_n4 ."
+    ],
+    "AUX-29": [
+      "AUX-29_n1 AUX-29_n2 AUX-29_n3",
+      "AUX-29_n4 AUX-29_n5 ."
+    ],
+    "AUX-30": [
+      "AUX-30_n1 AUX-30_n4",
+      "AUX-30_n2 AUX-30_n3"
+    ],
+    "AUX-31": [
+      "AUX-31_n2 AUX-31_n1 AUX-31_n3",
+      ". AUX-31_n4 ."
+    ]
+  },
+  "deployKeys": [
+    "0:-1",
+    "0:0:AUX-02_sys",
+    "0:1:api",
+    "0:1:etcd",
+    "0:2:sched",
+    "0:2:cm",
+    "0:3:kl",
+    "0:3:ct",
+    "0:4:proxy",
+    "0:5:felix",
+    "1:-1",
+    "1:0:AUX-02_sys",
+    "1:1:api",
+    "1:1:etcd",
+    "1:2:sched",
+    "1:2:cm",
+    "1:3:kl",
+    "1:3:ct",
+    "1:4:proxy",
+    "1:5:felix",
+    "2:-1",
+    "2:0:AUX-02_sys",
+    "2:1:api",
+    "2:1:etcd",
+    "2:2:sched",
+    "2:2:cm",
+    "2:3:kl",
+    "2:3:ct",
+    "2:4:proxy",
+    "2:5:felix",
+    "3:-1",
+    "3:0:kl",
+    "3:0:ct",
+    "3:1:proxy",
+    "3:2:felix",
+    "3:3:dns",
+    "3:4:web",
+    "4:-1",
+    "4:0:kl",
+    "4:0:ct",
+    "4:1:proxy",
+    "4:2:felix",
+    "4:3:dns",
+    "4:4:web",
+    "4:4:app",
+    "5:-1",
+    "5:0:kl",
+    "5:0:ct",
+    "5:1:proxy",
+    "5:2:felix",
+    "5:3:csic",
+    "5:4:app",
+    "6:-1",
+    "6:0:kl",
+    "6:0:ct",
+    "6:1:proxy",
+    "6:2:felix",
+    "6:3:gwc",
+    "6:3:gwd",
+    "6:4:app",
+    "7:-1",
+    "7:0:kl",
+    "7:0:ct",
+    "7:1:proxy",
+    "7:2:felix",
+    "7:3:csin",
+    "7:4:pg",
+    "7:5"
+  ]
+}

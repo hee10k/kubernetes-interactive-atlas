@@ -28,7 +28,7 @@ POSITIONS = [
  [(1,1),(0,0),(1,0),(2,0),(0,2),(2,2)]
 ]
 HEADINGS = [
- ('클라이언트과 웹 앱','클러스터 안의 워커'),('목표 상태 · 제어 평면','실행 상태 · 노드'),
+ ('클라이언트와 웹 앱','클러스터 안의 워커'),('목표 상태 · 제어 평면','실행 상태 · 노드'),
  ('제어와 운영','진단과 데이터'),('버전 관리','실행 중인 복제본'),
  ('선언과 배치 조건','실행 결과'),('이름 조회','요청을 받을 대상'),
  ('앱과 저장 공간 요청','연결된 저장소'),('API 요청 검사','저장과 실행'),
@@ -76,7 +76,7 @@ def render(vid, lesson, narrow=False):
     else:
         pts=[(124+232*x,91+169*y) for x,y in POSITIONS[idx]]
         w,h=712,504
-    buf=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" class="concept-map" data-context-layout="concept">']
+    buf=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" class="concept-map" data-edition="atlas-4" data-view="{vid}" data-context-layout="concept">']
     buf.append('<defs><marker id="atlas-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#55857c"/></marker></defs>')
     def label(x,y,s,cls):
         buf.append(f'<text x="{x}" y="{y}" class="{cls}" text-anchor="middle">{escape(s)}</text>')
@@ -106,10 +106,11 @@ def render(vid, lesson, narrow=False):
     for i,n in enumerate(lesson['nodes']):
         x,y=pts[i]
         k=f'{vid}_{i}'
-        buf.append(f'<g data-node="{k}" class="station" transform="translate({x} {y})"><rect x="-95" y="-43" width="190" height="86" rx="14"/>')
-        buf.append(f'<path d="{ICONS[n["icon"]]}" transform="translate(-78 -27)" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>')
-        label(14,-7,n['name'],'node-title')
-        label(0,24,n['sub'],'node-value')
+        buf.append(f'<g data-node="{k}" class="station" transform="translate({x} {y})"><rect x="-95" y="-43" width="190" height="86" rx="10"/><rect class="symbol-rail" x="-89" y="-37" width="36" height="74" rx="6"/>')
+        buf.append(f'<path d="{ICONS[n["icon"]]}" transform="translate(-83 -24)" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/>')
+        label(-71,24,str(i+1).zfill(2),'node-no')
+        label(20,-7,n['name'],'node-title')
+        label(20,23,n['sub'],'node-value')
         buf.append('</g>')
     return ''.join(buf)+'</svg>'
 

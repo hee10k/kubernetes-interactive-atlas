@@ -206,7 +206,7 @@ function Frame({
 }) {
   return (
     <svg
-      className="c4"
+      className="c4" data-edition={v.id==="SYS" ? undefined : "atlas-4"}
       data-context-layout="true"
       data-view={v.id}
       aria-label={v.title}
@@ -372,8 +372,8 @@ function Pair({ v, items, relations, selected, live, focus }: Props) {
             className={selected?.key === k ? "lit" : "internal"}
             {...button(name + " · " + desc)}
           >
-            <rect x="-168" y="-54" width="336" height="108" rx="7" />
-            <Text max={318} y={-27} size={17} value={role} style="category" />
+            <rect x="-168" y="-54" width="336" height="108" rx="16" />
+            <Text max={318} y={-27} size={17} value={(j ? "02   도착   /   " : "01   출발   /   ")+role} style="category" />
             <Text max={318} y={5} size={23} value={name} style="strong" />
             <Text max={318} y={34} size={19} value={desc} />
           </g>
@@ -503,6 +503,52 @@ function Sequence({ v, compact, step, live, relations, selected }: Props) {
     </Frame>
   );
 }
+// Keep the same SVG tree across playback ticks and keyboard selection.
+function Plate({v, selected, step, live, focus}: Props) {
+  const ref = useRef<SVGSVGElement>(null);
+  useLayoutEffect(() => {
+    const source = new DOMParser().parseFromString(v.svg!, "image/svg+xml").documentElement;
+    const svg = ref.current!;
+    for (const name of ["width","height","viewBox","aria-label","data-view"]) {
+      svg.setAttribute(name, source.getAttribute(name)!);
+    }
+    svg.replaceChildren(...Array.from(source.children, el => document.importNode(el,true)));
+  }, [v]);
+  useLayoutEffect(() => {
+    const svg = ref.current!;
+    const edges = v.edges || [];
+    const both = edges.some(([a,b]) => focus.includes(a) && focus.includes(b));
+    const active = edges.map(([a,b],i) => {
+      if (selected?.type === "edge") return i === +selected.key;
+      if (selected?.type === "node") return a === selected.key || b === selected.key;
+      return both ? focus.includes(a) && focus.includes(b) : focus.includes(a) || focus.includes(b);
+    });
+    const nodes = new Set(edges.flatMap(([a,b],i) => active[i] ? [a,b] : []));
+    svg.querySelectorAll<SVGGElement>("g").forEach(g => {
+      const d = g.dataset;
+      const lit = d.node !== undefined ? nodes.has(d.node) || selected?.key === d.node :
+        d.actor !== undefined ? v.steps[step].slice(0,2).map(String).includes(d.actor) || (selected?.type === "actor" && selected.key === d.actor) :
+        d.step !== undefined ? step === +d.step : active[Number(d.edge ?? d.index)];
+      g.classList.toggle("lit", !!lit);
+      g.classList.toggle("faded", !!nodes.size && !lit);
+    });
+    const path = svg.querySelector(".lit[data-step] .thread,.lit[data-edge]:not(.logic) .thread");
+    if (!live || !path) return;
+    const ns = "http://www.w3.org/2000/svg";
+    const token = document.createElementNS(ns,"circle");
+    const motion = document.createElementNS(ns,"animateMotion");
+    token.setAttribute("r","5");
+    token.setAttribute("class","c4-token");
+    motion.setAttribute("path",path.getAttribute("d")!);
+    motion.setAttribute("dur","1.9s");
+    motion.setAttribute("repeatCount","indefinite");
+    token.append(motion);
+    svg.append(token);
+    motion.beginElement();
+    return () => token.remove();
+  }, [v,selected,step,live,focus]);
+  return <svg ref={ref} className={"c4 plate plate-"+v.typ} data-edition="atlas-4" data-context-layout="true" />;
+}
 let root: Root | null = null,
   model: Input,
   state: State;
@@ -510,7 +556,9 @@ function draw() {
   const Diagram =
     model.v.id === "SYS"
       ? Context
-      : model.v.typ === "sequence"
+      : model.v.svg?.includes('data-edition="atlas-4"') && (!model.compact || state.overview)
+        ? Plate
+        : model.v.typ === "sequence"
         ? Sequence
         : model.compact && !state.overview
           ? Pair
