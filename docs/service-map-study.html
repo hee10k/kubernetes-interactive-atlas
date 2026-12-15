@@ -1,0 +1,80 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Service의 연결 대상 찾기 · 지도 설계 시안</title>
+<style>
+@font-face{font-family:Pretendard;src:url(../assets/PretendardVariable.woff2)}
+*{box-sizing:border-box}body{margin:0;background:#f6f6f1;color:#17373c;font:16px/1.55 Pretendard,system-ui,sans-serif;word-break:keep-all}
+header{padding:16px 5%;background:#11363c;color:white}header span{float:right;color:#89e6cf}
+main{max-width:1440px;padding:3% 4%;margin:auto}h1{font-size:clamp(23px,3vw,36px);margin:6px 0 20px;letter-spacing:-.045em}small{font-weight:700;color:#107464;letter-spacing:.04em}
+section{display:grid;grid-template-columns:minmax(0,1fr) 310px;background:white;border:1px solid #cdd9d7;border-radius:16px;overflow:hidden}
+article{min-width:0;background:radial-gradient(#ccd8d680 .85px,transparent 1px) 0 0/16px 16px}nav,footer{background:white;padding:14px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+nav{border-bottom:1px solid #dce3df}footer{border-top:1px solid #dce3df}button{background:white;border:1px solid #baccc8;border-radius:9px;padding:9px 13px;color:inherit;font:inherit;font-size:14px;font-weight:650;cursor:pointer}button[aria-pressed=true]{background:#056858;color:white;border-color:#056858}
+aside{border-left:1px solid #dae3df;padding:24px}h2{font-size:21px;line-height:1.35;margin:10px 0}p{margin:10px 0 20px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#11363c;color:#d8fbeb;padding:14px;font:13px/1.6 monospace;border-radius:9px}
+svg{width:100%;display:block}text{fill:#15353b;text-anchor:middle;font-size:15px}text.name{font-size:17px;font-weight:bold}
+g[role]{cursor:pointer;outline:none}g[role]:is(:hover,:focus) rect{stroke-width:3;stroke:#007462}path{fill:none;stroke:#48626a;stroke-width:1.8}strong{color:#09695a}
+@media(max-width:950px){section{display:block}aside{border:0;border-top:1px solid #dae3df}nav,footer{padding:9px}button{padding:9px}}
+@media(max-width:600px){article>div{overflow:auto}svg{min-width:660px}}
+</style>
+<header><b>Kubernetes Atlas</b><span>설계 시안 · 22장</span></header>
+<main><small>네트워킹　/　Service와 EndpointSlice　/　모의 관찰</small>
+<h1>이름은 맞는데 왜 연결할 Pod가 없을까?</h1>
+<section><article><nav aria-label="확대 범위"><button>L1 맥락</button><button>L2 실행 구조</button><button>L3 대상 선택</button><button>L4 변경 추적</button></nav>
+<div tabindex="0" aria-label="지도 영역 · 작은 화면에서는 좌우로 이동"><svg viewBox="0 0 820 460" role="group" aria-label="Service 진단 지도"></svg></div>
+<footer aria-label="관찰 시점"><button>01　정상</button><button>02　라벨 변경</button><button>03　조건 수정</button><button>04　응답 검증</button></footer></article>
+<aside aria-live="polite"></aside></section>
+<p>상자를 눌러 설명을 확인하세요. 테두리가 두꺼운 상자를 열면 해당 범위를 확대합니다. 아래에서 관찰 시점을 바꿔 보세요.</p></main>
+<script>
+let l=1,t=1,pick=''
+const q=s=>document.querySelector(s),buttons=s=>[...document.querySelectorAll(s+' button')]
+function draw(){
+ const bad=t===1,n=bad?0:3,sel=t<2?'api':'backend',lab=t?'backend':'api'
+ const desc=['변경 전에는 Service의 선택 조건과 Pod 세 개의 라벨이 일치합니다.','Pod 라벨만 바뀌었습니다. 이름과 IP는 유지되지만 조건에 맞는 Pod가 없습니다.','대상이 맞는지 확인한 후 Service의 선택 조건을 수정했습니다. 주소가 돌아왔습니다. HTTP는 아직 검사하지 않았습니다.','같은 클라이언트에서 새 연결로 HTTP 200을 확인했습니다. 주소 목록과 실제 응답을 각각 검증했습니다.'][t]
+ const detail={},green='#d6f4e7',blue='#dceafa',amber='#ffebc7',purple='#eee7fc',warn='#ffdbcd'
+ let art='<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><polygon points="0,0 10,5 0,10" fill="#48626a"/></marker></defs>'
+ function box(x,y,w,title,sub,c,note,open=''){
+  detail[title]=note
+  art+='<g role="button" tabindex="0" data-open="'+open+'" data-title="'+title+'" aria-label="'+title+' '+sub+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="68" rx="11" fill="'+c+'" stroke="'+(open!==''?'#167360':'#89a6a4')+'" stroke-width="'+(open!==''?2.5:1)+'"/><text class="name" x="'+(x+w/2)+'" y="'+(y+28)+'">'+title+(open!==''?' ↗':'')+'</text><text x="'+(x+w/2)+'" y="'+(y+50)+'">'+sub+'</text></g>'
+ }
+ function line(x,y,u,v,word,dx=0,dy=0){
+  let a=(x+u)/2+dx,b=(y+v)/2+dy,w=word.length*14+16
+  art+='<path d="M'+x+' '+y+' L'+u+' '+v+'" marker-end="url(#a)"/><rect x="'+(a-w/2)+'" y="'+(b-12)+'" width="'+w+'" height="24" rx="7" fill="white"/><text x="'+a+'" y="'+(b+5)+'">'+word+'</text>'
+ }
+ const focus=['Kubernetes','클러스터에서 협력하는 프로그램','kube-controller-manager 내부 · 기능별 확대','조건 변경에 따른 관찰 결과'][l]
+ art+='<rect x="205" y="25" width="410" height="389" rx="18" fill="#edeee8" stroke="#a3b6af"/><text class="name" x="410" y="59">'+focus+'</text>'
+ box(10,97,144,'운영자',l===1?'kubectl':'선택 조건 관리',amber,'Service의 selector와 같은 네임스페이스의 Pod 라벨을 비교합니다.')
+ if(l<2)box(10,292,144,'호출 앱','DNS 조회 성공',blue,'일반 ClusterIP Service의 DNS 응답은 백엔드 상태를 보증하지 않습니다.')
+ if(l===0){
+ box(301,97,218,'Kubernetes','연결 대상 관리',green,'관리 요청을 처리하는 프로그램을 펼칩니다.',1)
+ box(301,292,218,'앱 접근 주소','api · 10.96.0.10',purple,'일반 ClusterIP Service가 제공하는 주소입니다. 별도 프록시 프로세스가 아닙니다.')
+ line(154,131,301,131,'조건 선언');line(410,165,410,292,'전달 설정 반영')
+ }else if(l===1){
+ box(250,97,155,'API 서버','객체 변경 저장',blue,'Service와 Pod 변경을 구독하는 컨트롤러에 API로 변경 내용을 제공합니다.')
+ box(250,292,155,'노드 커널','전달 규칙 적용',green,'kube-proxy가 구성한 규칙으로 새 연결을 전달하는 예시입니다.')
+ box(465,187,141,'kube-proxy','규칙 동기화',amber,'API에서 Service와 EndpointSlice를 감시합니다. HTTP 요청의 경유지가 아닙니다.')
+ box(455,79,150,'조정 관리자','대상 목록 갱신',purple,'kube-controller-manager의 EndpointSlice 조정 과정을 엽니다.',2)
+ line(154,131,250,131,'선언');line(327,97,530,79,'변경 통지',-6,-11);line(455,141,405,141,'갱신',0,11)
+ line(405,165,465,214,'변경 통지',-14,5);line(535,255,405,321,'규칙 설치')
+ }else{
+ box(295,82,230,'Service 조건','app='+sel,blue,'관찰한 Service의 spec.selector 값입니다.')
+ box(295,190,230,'라벨 비교','Pod · app='+lab,bad?warn:green,'같은 네임스페이스의 Pod 라벨과 비교합니다.',l===2?3:'')
+ box(295,292,230,'EndpointSlice','일치 주소 '+n+'개',bad?warn:green,'컨트롤러가 API에 기록하는 결과입니다. HTTP 경로에 포함되지 않습니다.')
+ line(154,131,295,116,'API로 선언');line(410,150,410,190,'선택 기준');line(410,258,410,292,bad?'불일치':'일치')
+ }
+ if(l<2){
+ box(661,292,149,'백엔드 Pod','Ready 3개',blue,'준비된 Pod도 Service 조건에 맞지 않으면 이 Service의 대상으로 선택되지 않습니다.')
+ line(154,326,l?250:301,326,'HTTP')
+ if(!bad)line(l?405:519,326,661,326,t===2?'전달 가능':'새 연결')
+ else art+='<text x="'+(l?528:586)+'" y="331" style="fill:#a33">× 대상 없음</text>'
+ }else{
+ box(659,292,153,'API 서버','목록 저장',purple,'kube-proxy는 API를 통해 목록의 변경을 확인합니다.')
+ line(525,326,659,326,'기록')
+ }
+ art+='<text x="410" y="393">ClusterIP 유지　·　선택 '+n+'개　·　'+['HTTP 200','연결 실패','HTTP 미검증','HTTP 200'][t]+'</text>'
+ q('svg').innerHTML=art
+ q('aside').innerHTML='<small>관찰 '+(t+1)+' / 4　·　lab</small><h2>'+(pick||['정상 연결','Ready 3개, 대상 0개','주소 3개 복원','HTTP 200 확인'][t])+'</h2><p>'+(detail[pick]||desc)+'</p><strong>모의 출력 · 요약</strong><pre>Service   app='+sel+'\nPod       app='+lab+'\nReady     3/3\nEndpoints '+n+'\nClusterIP 10.96.0.10</pre><strong>다음 확인</strong><p>'+['Pod 라벨이 바뀌면 어떤 값이 유지될까요?','이 라벨이 의도한 앱만 고르는지 확인하세요.','호출 앱에서 api로 새 HTTP 요청을 보내세요.','준비 검사만 실패해도 주소 자체가 없어질까요?'][t]+'</p>'
+ for(const [s,i] of [['nav',l],['footer',t]])buttons(s).forEach((b,j)=>b.setAttribute('aria-pressed',j===i))
+}
+for(const s of ['nav','footer'])buttons(s).forEach((b,i)=>b.onclick=()=>{if(s==='nav')l=i;else t=i;pick='';draw()})
+q('svg').onclick=e=>{let g=e.target.closest('[data-title]');if(!g)return;pick=g.dataset.title;if(g.dataset.open){l=+g.dataset.open;pick=''}draw();if(pick)[...q('svg').querySelectorAll('g')].find(v=>v.dataset.title===pick).focus();else buttons('nav')[l].focus()}
+q('svg').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}}
+draw()
+</script></html>
