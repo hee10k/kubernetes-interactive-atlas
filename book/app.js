@@ -36,7 +36,7 @@ function go(r){
 }
 function explore(k,l,p=-1){
  saveURL();stop();trail.push(snap());if(trail.length>20)trail.splice(1,1)
- state={...start(state.r),k,l,p,box:p>=0?state.box:startBox()}
+ state={...start(state.r),k,l,p,trace:k===state.k?state.trace:undefined,box:p>=0?state.box:startBox()}
  render();saveURL(true)
 }
 function restore(all){
@@ -237,6 +237,11 @@ function explain(){
   }else body+=btn('level',l+1,nextLabels[l]+' →','primary')
 
  }
+ if(l<3){
+  const trial=k==='AUX-04'?RelationMap.repair:D.maps[k][0].trial
+  body+='<h2>'+(k==='AUX-04'?'22장 · 연결 복구':trial.compare?'조건 비교':'모의 관찰')+'</h2><div class="rm-strip">'+trial.states.map(([name],j)=>'<button data-observe="'+j+'" aria-pressed="'+(state.trace===j)+'">'+esc(name)+'</button>').join('')+'</div>'
+  if(state.trace!=null)body+=RelationMap.delta(trial,state.trace)+para(trial.notes?.[state.trace])
+ }
  if(l<3)body+='<h2>상호작용</h2><div class="rm-list">'+RelationMap.make(D,k,l).list+'</div>'+btn('clear',1,'전체 관계')
  if(cards.length)body+=details('지도 요소와 관계',cards.map((a,j)=>btn('pick',j,a.name+' · '+a.body)).join(''))
  body+='<hr><small>공식 자료</small><br>'+links
@@ -250,12 +255,16 @@ function explain(){
  side.innerHTML=lead+position+body
  side.querySelectorAll('details').forEach((d,j)=>d.open=state.opened.includes(j))
  if(l<3&&p>=0)highlight(p,true)
+ else if(l<3&&state.trace!=null){
+  const edge=k==='AUX-04'?[[2,3,1,2],[0,3,3,5],[0,2,3,3]][l][state.trace]:D.maps[k][l].trace[state.trace]
+  highlight(edge)
+ }
  side.scrollTop=state.scroll
 }
 function clock(){
  const c=D.chapters[state.k],i=state.i,n=c.states.length
- const noun=state.k==='AUX-04'?'단서':c.visual==='comparison'&&state.k!=='AUX-03'?'조건':'사건'
- $('#clock').innerHTML=state.l===3?`<button data-delta="-1" ${i===0?'disabled':''}>이전 ${noun}</button><b>${i+1} / ${n}</b>${noun==='단서'?'':btn('play',1,timer?'정지':i===n-1?'다시 재생':'재생')}${btn('reset',0,'초기화')}<button data-delta="1" ${i===n-1?'disabled':''}>다음 ${noun}</button>`:''
+ const noun=state.k==='AUX-04'?'단서':D.maps[state.k][0].trial.compare&&state.k!=='C1-01'?'조건':'사건'
+ $('#clock').innerHTML=state.l===3?`<button data-delta="-1" ${i===0?'disabled':''}>이전 ${noun}</button><b>${i+1} / ${n}</b>${noun!=='사건'?'':btn('play',1,timer?'정지':i===n-1?'다시 재생':'재생')}${btn('reset',0,'초기화')}<button data-delta="1" ${i===n-1?'disabled':''}>다음 ${noun}</button>`:''
 }
 function render(){
  const {r,l,k}=state
@@ -299,8 +308,13 @@ function big(on){document.body.classList.toggle('large',on);$('#large').textCont
 $('#large').onclick=()=>big(!document.body.classList.contains('large'))
 function pick(j){big(false);explore(state.k,state.l,j);side.focus({preventScroll:true})}
 document.addEventListener('click',e=>{
+ const observation=e.target.closest('aside [data-observe]')
+ if(observation){
+  state=snap();state.trace=+observation.dataset.observe;state.p=-1
+  explain();saveURL();side.querySelector('[data-observe="'+state.trace+'"]').focus({preventScroll:true});return
+ }
  const link=e.target.closest('aside [data-rel],aside [data-clear]')
- if(link){highlight(Number(link.dataset.rel??-1));return}
+ if(link){if(link.hasAttribute('data-clear')){state=snap();delete state.trace;explain();saveURL()}highlight(Number(link.dataset.rel??-1));return}
  const b=e.target.closest('button[data-level],button[data-map],button[data-topic],button[data-pick],button[data-read],button[data-restore],button[data-answer],button[data-delta],button[data-reset],button[data-play],button[data-done]')
  if(!b)return
  const [a,v]=Object.entries(b.dataset)[0],j=Number(v)

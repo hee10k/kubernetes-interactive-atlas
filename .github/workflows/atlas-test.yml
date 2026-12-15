@@ -21,6 +21,8 @@ jobs:
       - run: git diff --exit-code -- book.html
       - run: python tests/test_book.py
       - run: python tests/test_interactions.py
+      - run: python tests/test_map_layout.py
+      - run: python tests/test_map_traces.py
   chromium:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

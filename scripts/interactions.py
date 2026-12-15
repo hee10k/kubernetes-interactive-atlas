@@ -1,28 +1,9 @@
 """Build per-topic relationship maps shared by the atlas and the book."""
-from itertools import permutations
-from functools import lru_cache
+from map_layout import layout
 from pathlib import Path
+import json
 
 ROOT=Path(__file__).resolve().parents[1]
-
-@lru_cache(None)
-def positions(n,pairs):
-    # Two banks keep every connection in a clear central channel or an outer lane.
-    def score(order):
-        total=0
-        runs=[]
-        for i,j in pairs:
-            a,b=order[i],order[j]
-            gap=abs(a//2-b//2)
-            if a%2==b%2:
-                total+=5+9*gap
-            else:
-                total+=gap*3
-                l,r=(a,b) if a%2==0 else (b,a)
-                total+=sum(9 for x,y in runs if (x-l)*(y-r)<0)
-                runs.append((l,r))
-        return total
-    return min(permutations(range(n)),key=score)
 
 def graph(edges,focus,parts=()):
     names=list(dict.fromkeys(x for a,_,b in edges for x in (a,b)))
@@ -30,8 +11,7 @@ def graph(edges,focus,parts=()):
         raise ValueError((focus,names,edges))
     links=[(names.index(a),v,names.index(b)) for a,v,b in edges]
     if any(a==b or not v for a,v,b in links):raise ValueError(edges)
-    order=positions(len(names),tuple((a,b) for a,v,b in links))
-    return dict(nodes=names,edges=links,order=order,focus=names.index(focus))
+    return dict(nodes=names,edges=links,focus=names.index(focus))
 
 def internal(k,c,s):
     p=c['parts']
@@ -65,6 +45,7 @@ def internal(k,c,s):
 
 def compile_maps(model):
     result={}
+    traces=json.loads((ROOT/'content/map-traces.json').read_text(encoding='utf8'))
     for line in (ROOT/'content/interactions.txt').read_text(encoding='utf8').splitlines():
         if not line or line.startswith('#'):continue
         k,ctx,run=line.split('|')
@@ -76,5 +57,17 @@ def compile_maps(model):
         def parse(raw):
             return [(names.get(a,a),v,names.get(b,b)) for a,v,b in (x.split('>') for x in raw.split(';'))]
         result[k]=[graph(parse(ctx),'Kubernetes'),graph(parse(run),c['unit']),internal(k,c,s)]
+        for l,g in enumerate(result[k]):
+            layout(g,k,l,c)
+            g['trace']=[]
+            labels=[' → '.join((g['nodes'][a],verb,g['nodes'][b])) for a,verb,b in g['edges']]
+            for i,state in enumerate(c['states']):
+                if l<2:
+                    g['trace'].append(labels.index(traces[k][state[0]][l]))
+                else:
+                    part=g['nodes'].index(c['parts'][c['signals'][i]])
+                    g['trace'].append(next(j for j,(a,_,b) in enumerate(g['edges']) if a==part or b==part))
+            g['trial']=dict(fields=c['fields'],states=c['states'],
+                            compare=c['visual']=='comparison' or k in ('DYN-05','AUX-04','C2-03')) if l==0 else None
     if result.keys()!=model['course'].keys():raise ValueError('Missing interaction maps')
     return result

@@ -159,7 +159,7 @@ window.chapterScenes=(()=>{
   return $('motion').getAttribute('aria-pressed')==='true'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  }
  function playControl(){
-  return allowed()?'<button data-cycle="play">'+(timer?'일시정지':'▶ 조건 재생')+'</button>':'';
+  return allowed()&&!M.maps[chapterId(owner)][0].trial.compare?'<button data-cycle="play">'+(timer?'일시정지':'▶ 과정 재생')+'</button>':'';
  }
  function reasoning(c,row){
   const p=c.signals[index];
@@ -223,31 +223,31 @@ window.chapterScenes=(()=>{
   if(allowed())animate();
  }
  function experiment(){
-  const c=chapter,row=c.states[index],matrix=c.visual==='comparison';
+  const alternate=architecture.repairPanel(chapterId(owner))
+  if(alternate)return alternate;
+  const c=chapter,row=c.states[index],trial=M.maps[chapterId(owner)][0].trial,matrix=trial.compare;
   return '<small>모의 관찰 · '+esc(c.unit)+(chosen?' / '+esc(chosen):'')+'</small><h2>'+esc(c.experiment)+'</h2>'+'<div class="ch-controls"><button data-cycle="prev" '+(!index?'disabled':'')+'>← 이전 조건</button><span>'+ (index+1)+' / '+c.states.length+'</span><button data-cycle="next">'+(index===c.states.length-1?'첫 조건':'다음 조건 →')+'</button>'+
     '<span class="cycle-play">'+playControl()+'</span>'+'</div>'+(matrix?comparison(c):choices(c.states))+
-   observations(chapterId(owner),c,index)+special()+
+   RelationMap.delta(trial,index)+observations(chapterId(owner),c,index)+special()+
    mechanisms.experiment(owner,index)+
     reasoning(c,row)+'<p class="story-proof">확인할 증거　'+esc(M.course[chapterId(owner)].proof)+'</p><details class="story-reveal"><summary>판단 근거와 정답 확인</summary><p class="ch-answer">'+esc(c.answer)+'</p></details>'+architecture.sources(chapterId(owner));
  }
  function render(){
   const n=scenes.indexOf(active),compareMode=active==='compare',c=chapter;
   const names=[M.course[chapterId(owner)].focus,c.primary==='runtime'?chapterTitle(owner):c.unit,c.unit+' 내부',c.experiment];
-  const notes=['',
-   '각 연결을 선택해 요청과 응답을 확인하세요. 아래에서 내부 구성으로 이동할 수 있습니다.',
-   '기능을 선택해 협력 대상을 확인하고, 조건 보기에서 동작을 비교하세요.'];
   panel.innerHTML='<div class="ch-wrap"><div class="ch-heading"><small>'+esc(compareMode?'보조 보기 · 배치 비교':'L'+(n+1)+'　'+labels[n])+'</small>'+button('','장 대표 도식 · '+(reference[c.primary]||'L'+(scenes.indexOf(c.primary)+1)+' '+stageLabels[scenes.indexOf(c.primary)]))+'</div>'+
-   (compareMode?(owner==='DEP-03'?compare():'')+mechanisms.topology():n===3?experiment():(n===0?'':'<h2>'+esc(names[n])+'</h2><p class="ch-note">'+esc(notes[n])+'</p>')+diagram(n))+
+   (compareMode?(owner==='DEP-03'?compare():'')+mechanisms.topology():n===3?experiment():diagram(n))+
    (compareMode?'':'<div class="ch-continue">'+(n<3?button(scenes[n+1],'L'+(n+2)+' · '+(n===0?'실행 구조 보기':names[n+1])+' →'):chapters.indexOf(study.anchor)<chapters.length-1?'<button data-walk="1">다음 장 · '+esc(chapterTitle(chapters[chapters.indexOf(study.anchor)+1]))+' →</button>':button('','마지막 장 본문으로'))+'</div>')+'</div>';
  }
  function open(name,at=0,restorePoint=null){
   if(!chapter||!valid(owner,name))return;
+
   cancel();stop();
   if(!active)home=restorePoint||{selected,step,tab,pos:{...pos},scroll:$('main').scrollTop,detail:$('detail-content').scrollTop,server:$('server-view').scrollTop,focus:name};
   active=name;index=Math.max(0,Math.min(Number.isInteger(at)?at:0,(active==='compare'?3:chapter.states.length)-1));
   document.body.classList.add('chapter-open');panel.hidden=false;
   $('parent').disabled=false;$('parent').title='이 장에서 한 단계 위로';
-  toolbar();render();animate();panel.scrollTop=0;$('main').scrollTop=0;
+  toolbar();render();architecture.sync();animate();panel.scrollTop=0;$('main').scrollTop=0;
  }
  function back(){
   if(!active)return;
@@ -272,24 +272,31 @@ window.chapterScenes=(()=>{
  function move(name,replace=false){
   if(chapterId(view.id)!==study.anchor||!chapter){go(study.anchor);replace=true}
   if(!name&&!active)return;
+  architecture.remember();
   if(name!=='experiment')chosen='';
   if(!name||name===keyOf(chapter))back();
-  else open(name,cases.get(owner+'/'+name)||0);
+  else {
+   const reading=architecture.snapshot()?.s
+   if(name==='experiment'&&reading?.at>=0&&!reading.repair)open(name,reading.at)
+   else open(name,cases.get(owner+'/'+name)||0)
+  }
 
   if(name==='context'&&view.id==='C1-01'&&$('platform-map').hidden){
    select(null,false);
    mechanisms.mount(view.id);
   }
-  atlasV3.sceneHistory(!replace);
+  architecture.sync();architecture.animateOpen();atlasV3.sceneHistory(!replace);
   if(active)(nav.querySelector('[aria-current]')||panel.querySelector('.ch-heading button')).focus({preventScroll:true});
  }
- function experimentView(){
+ function experimentView(at){
   if(!chapter)return;
-  open('experiment',cases.get(owner+'/experiment')||0);
+  const saved=architecture.snapshot()?.s
+  open('experiment',at??(saved?.at>=0&&!saved.repair?saved.at:cases.get(owner+'/experiment')||0));
   atlasV3.sceneHistory(true);
  }
  function choose(i,focus){
   const previous=chapter.states[index];
+  if(active==="experiment")architecture.setCase(chapterId(owner),i);
   index=i;cases.set(owner+'/'+active,i);
   render();animate(previous);atlasV3.sceneHistory(false);
   const el=panel.querySelector(focus);
@@ -310,7 +317,7 @@ window.chapterScenes=(()=>{
    chosen=chapter.parts[i];
    const scenario=chapter.trace?.[i]??chapter.signals.indexOf(i);
    if(scenario>=0)cases.set(owner+'/experiment',scenario);
-   experimentView();return;
+   experimentView(scenario>=0?scenario:0);return;
   }
   if(openScene!==undefined){move(openScene);return}
   if(b.dataset.case!=null){chosen='';cancel();choose(+b.dataset.case,'[data-case="'+b.dataset.case+'"]');return}

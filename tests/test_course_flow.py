@@ -63,6 +63,9 @@ with sync_playwright() as p:
         assert page.locator('#player').is_visible()
         page.locator('[data-lab-view]').click()
         assert '900m' in page.inner_text('.causal')
+        # Independent CPU request values cannot be played as successive events.
+        assert not page.locator('[data-cycle=play]').count()
+        page.evaluate("go('C2-01');chapterScenes.experimentView()")
         page.locator('[data-cycle=play]').click()
         page.locator('#motion').click()
         assert not page.locator('[data-cycle=play]').count()

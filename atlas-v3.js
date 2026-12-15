@@ -1030,7 +1030,7 @@ function buildHash(){
  return '#'+view.id+(d?'/'+d.type+'/'+encodeURIComponent(d.key):'')+(view.typ==='sequence'&&d?.type!=='step'&&d?'/'+step:'');
 }
 function historySnapshot(){
- return {atlas:true,chapterPath:window.chapterScenes?.hash,chapterHome:window.chapterScenes?.home,id:view.id,selected:selected?{...selected}:null,step,course:window.study?.state(),mapDomain:window.learning?.domain,scene:window.learning?.scene,trail:[...trail],tab,histIndex:cursor,navIndex};
+ return {atlas:true,reading:typeof architecture==='undefined'?null:architecture.snapshot(),chapterPath:window.chapterScenes?.hash,chapterHome:window.chapterScenes?.home,id:view.id,selected:selected?{...selected}:null,step,course:window.study?.state(),mapDomain:window.learning?.domain,scene:window.learning?.scene,trail:[...trail],tab,histIndex:cursor,navIndex};
 }
 function updateDocTitle(){
  const selLabel=selected?.type==='node'?' · '+eName(selected.key):selected?.type==='step'?' · '+(step+1)+'단계':'';
@@ -1120,6 +1120,8 @@ if(initial){
 }else {renderNav();renderHeader();renderDiagram();applySelection();renderDetail();syncHash(false);}
 renderState();
 function restoreFromBrowser(st){
+ architecture.restore(st?.reading,st?.course?.anchor||st?.id||study.anchor);
+ queueMicrotask(()=>architecture.sync());
  const path=location.hash;
  const same=path.split('/')[0]==='#'+view.id;
  if(same&&(window.chapterScenes?.hash||path.includes('/scene/'))){

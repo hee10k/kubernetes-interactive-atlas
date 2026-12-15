@@ -1,0 +1,856 @@
+{
+  "C1-01": {
+    "활성 부족": [
+      "CI/CD → 배포 요청 → Kubernetes",
+      "kube-controller-manager → 변경 구독 → API 서버"
+    ],
+    "하나 준비 중": [
+      "Kubernetes → 실행 관리 → 배포된 앱",
+      "노드 에이전트 → 실행 요청 → 런타임"
+    ],
+    "모두 준비": [
+      "운영자 → 상태 조회 → Kubernetes",
+      "노드 에이전트 → 배정 관찰 → API 서버"
+    ]
+  },
+  "DEP-01": {
+    "시작": [
+      "배포 도구 → 버전 지정 → Kubernetes",
+      "kubelet → 이미지 가져오기 → containerd"
+    ],
+    "A에 파일 쓰기": [
+      "Kubernetes → 앱 실행 → 실행 환경",
+      "shim → 프로세스 생성 → runc"
+    ],
+    "A 삭제 후 재생성": [
+      "Kubernetes → 앱 실행 → 실행 환경",
+      "kubelet → 컨테이너 시작 → containerd"
+    ]
+  },
+  "DEP-03": {
+    "정상": [
+      "Kubernetes → 앱 배치 → 실행 서버",
+      "kube-scheduler → 배정 기록 → API 서버"
+    ],
+    "컨테이너 종료": [
+      "실행 서버 → 상태 보고 → Kubernetes",
+      "kubelet → 실행 요청 → 런타임"
+    ],
+    "노드 정지": [
+      "실행 서버 → 상태 보고 → Kubernetes",
+      "kubelet → 노드 등록 → API 서버"
+    ]
+  },
+  "C2-01": {
+    "평형": [
+      "개발자 → 복제 수 변경 → CI/CD",
+      "kube-controller-manager → 변경 관찰 → API 서버"
+    ],
+    "한 개 손실": [
+      "Kubernetes → 부족분 보충 → 배포된 앱",
+      "kubelet → 상태 갱신 → API 서버"
+    ],
+    "생성 후": [
+      "Kubernetes → 부족분 보충 → 배포된 앱",
+      "kube-controller-manager → Pod 생성 요청 → API 서버"
+    ],
+    "준비 완료": [
+      "운영자 → 수량 확인 → Kubernetes",
+      "kubelet → 상태 갱신 → API 서버"
+    ]
+  },
+  "AUX-01": {
+    "초기": [
+      "배포 도구 → 목표 제출 → Kubernetes",
+      "API 서버 → 객체 저장 → etcd"
+    ],
+    "선언 수정": [
+      "Kubernetes → 실행 조정 → 관리 대상 앱",
+      "kubectl → 객체 제출 → API 서버"
+    ],
+    "준비 완료": [
+      "배포 도구 → 현재 상태 조회 → Kubernetes",
+      "kubelet → 실행 결과 보고 → API 서버"
+    ]
+  },
+  "AUX-02": {
+    "다른 팀": [
+      "팀 A → 개발 환경에 등록 → Kubernetes",
+      "API 서버 → 경로별 저장 → etcd"
+    ],
+    "같은 팀": [
+      "팀 B → 검증 환경에 등록 → Kubernetes",
+      "배포 도구 → 같은 이름 제출 → API 서버"
+    ],
+    "클러스터": [
+      "팀 A → 개발 환경에 등록 → Kubernetes",
+      "kubectl → 범위 지정 → API 서버"
+    ]
+  },
+  "AUX-16": {
+    "초기화": [
+      "Kubernetes → 시작 순서 관리 → 앱 프로세스",
+      "kubelet → 샌드박스 생성 → 런타임"
+    ],
+    "보조 기능": [
+      "Kubernetes → 보조 기능 관리 → 로그 수집기",
+      "kubelet → 컨테이너 시작 → 런타임"
+    ],
+    "서비스": [
+      "Kubernetes → 시작 순서 관리 → 앱 프로세스",
+      "kubelet → 상태 보고 → API 서버"
+    ]
+  },
+  "AUX-15": {
+    "Deployment": [
+      "작업 작성자 → 완료 조건 제출 → Kubernetes",
+      "kube-controller-manager → 하위 객체 생성 → API 서버"
+    ],
+    "StatefulSet": [
+      "작업 작성자 → 완료 조건 제출 → Kubernetes",
+      "kube-controller-manager → 하위 객체 생성 → API 서버"
+    ],
+    "DaemonSet": [
+      "플랫폼 운영자 → 노드별 작업 요청 → Kubernetes",
+      "kube-scheduler → 배정 기록 → API 서버"
+    ],
+    "Job": [
+      "Kubernetes → 일괄 작업 실행 → 처리 프로그램",
+      "kube-controller-manager → 하위 객체 생성 → API 서버"
+    ],
+    "CronJob": [
+      "작업 작성자 → 완료 조건 제출 → Kubernetes",
+      "kube-controller-manager → 작업 관찰 → API 서버"
+    ]
+  },
+  "AUX-03": {
+    "정상": [
+      "릴리스 담당자 → 버전과 수량 선언 → Kubernetes",
+      "kube-controller-manager → ReplicaSet 갱신 → API 서버"
+    ],
+    "B 삭제": [
+      "Kubernetes → 복제 수 유지 → 배포된 앱",
+      "kube-controller-manager → Pod 생성 요청 → API 서버"
+    ],
+    "대체 준비": [
+      "Kubernetes → 복제 수 유지 → 배포된 앱",
+      "kubelet → 배정 확인 → API 서버"
+    ],
+    "대체 완료": [
+      "앱 이용자 → 준비된 앱 호출 → 배포된 앱",
+      "kubelet → 상태 보고 → API 서버"
+    ],
+    "목표 2로 축소": [
+      "릴리스 담당자 → 버전과 수량 선언 → Kubernetes",
+      "kube-controller-manager → ReplicaSet 갱신 → API 서버"
+    ]
+  },
+  "AUX-17": {
+    "처음": [
+      "Kubernetes → 환경 변수 또는 파일 제공 → 실행 앱",
+      "kubelet → 설정 조회 → API 서버"
+    ],
+    "원본 변경": [
+      "설정 관리자 → 설정 변경 → Kubernetes",
+      "kubectl → 설정 저장 → API 서버"
+    ],
+    "투영 갱신": [
+      "Kubernetes → 환경 변수 또는 파일 제공 → 실행 앱",
+      "kubelet → 파일 갱신 → 볼륨"
+    ],
+    "Pod 교체": [
+      "Kubernetes → 환경 변수 또는 파일 제공 → 실행 앱",
+      "kubelet → 환경 변수 전달 → 런타임"
+    ]
+  },
+  "AUX-18": {
+    "배치": [
+      "Kubernetes → 실행 배치 → 서버",
+      "kube-scheduler → 요청량 조회 → API 서버"
+    ],
+    "CPU 초과": [
+      "앱 → 자원 사용 → 서버",
+      "런타임 → cgroup 설정 → 노드 커널"
+    ],
+    "메모리 압박": [
+      "앱 → 자원 사용 → 서버",
+      "앱 → CPU와 메모리 사용 → 노드 커널"
+    ]
+  },
+  "C2-02": {
+    "변경 전": [
+      "배포 도구 → 변경 제출 → Kubernetes",
+      "kubectl → 변경 제출 → API 서버"
+    ],
+    "기록 직후": [
+      "Kubernetes → 상태 반영 → 실행 환경",
+      "API 서버 → 영속화 → etcd"
+    ],
+    "관측 후": [
+      "관측 도구 → 변경 구독 → Kubernetes",
+      "kube-controller-manager → 객체 관찰 → API 서버"
+    ]
+  },
+  "DYN-03": {
+    "제출": [
+      "자동화 도구 → 변경 요청 → Kubernetes",
+      "kubectl → PATCH 요청 → API 서버"
+    ],
+    "성공 응답": [
+      "Kubernetes → 접수 응답 → 자동화 도구",
+      "API 서버 → 객체 응답 → kubectl"
+    ],
+    "후속 조정": [
+      "Kubernetes → 목표 반영 → 실행 앱",
+      "kube-controller-manager → 변경 구독 → API 서버"
+    ]
+  },
+  "DYN-04": {
+    "목표 등록": [
+      "릴리스 도구 → 배포 선언 → Kubernetes",
+      "kubectl → 배포 생성 → API 서버"
+    ],
+    "RS 등록": [
+      "Kubernetes → 인스턴스 유지 → 앱",
+      "kube-controller-manager → ReplicaSet 작성 → API 서버"
+    ],
+    "Pod 생성": [
+      "Kubernetes → 인스턴스 유지 → 앱",
+      "kube-controller-manager → Pod 작성 → API 서버"
+    ]
+  },
+  "AUX-12": {
+    "노드 A": [
+      "서버 관리자 → 실행 용량 제공 → Kubernetes",
+      "kube-scheduler → 노드와 요청량 확인 → API 서버"
+    ],
+    "노드 B": [
+      "Kubernetes → 적합한 서버 선택 → 실행 환경",
+      "kube-scheduler → 노드와 요청량 확인 → API 서버"
+    ],
+    "노드 C": [
+      "앱 팀 → 대기 이유 확인 → Kubernetes",
+      "kube-scheduler → 노드와 요청량 확인 → API 서버"
+    ]
+  },
+  "AUX-20": {
+    "미허용": [
+      "운영팀 → 전용 서버 조건 등록 → Kubernetes",
+      "kube-scheduler → 조건 관찰 → API 서버"
+    ],
+    "라벨 불일치": [
+      "앱 팀 → 선호 조건 전달 → Kubernetes",
+      "kube-scheduler → 조건 관찰 → API 서버"
+    ],
+    "조건 충족": [
+      "Kubernetes → 조건에 따라 배치 → 서버 풀",
+      "kube-scheduler → 배정 또는 이벤트 기록 → API 서버"
+    ]
+  },
+  "DYN-05": {
+    "300m": [
+      "Kubernetes → 실행 위치 결정 → 서버 풀",
+      "kube-scheduler → 후보 정보 구독 → API 서버"
+    ],
+    "600m": [
+      "Kubernetes → 실행 위치 결정 → 서버 풀",
+      "kube-scheduler → 바인딩 기록 → API 서버"
+    ],
+    "900m": [
+      "운영자 → 보류 이유 조회 → Kubernetes",
+      "kube-scheduler → 후보 정보 구독 → API 서버"
+    ]
+  },
+  "C2-03": {
+    "캐시 있음": [
+      "Kubernetes → 앱 실행 지시 → 노드",
+      "kubelet → CRI 호출 → containerd"
+    ],
+    "캐시 없음": [
+      "노드 → 이미지 요청 → 이미지 저장소",
+      "containerd → 이미지 가져오기 → 레지스트리"
+    ],
+    "인증 실패": [
+      "노드 → 이미지 요청 → 이미지 저장소",
+      "containerd → 이미지 가져오기 → 레지스트리"
+    ]
+  },
+  "DYN-06": {
+    "배정 직후": [
+      "Kubernetes → 앱 실행 요청 → 노드",
+      "kubelet → 할당 관찰 → API 서버"
+    ],
+    "일반 Pod 준비": [
+      "Kubernetes → 앱 실행 요청 → 노드",
+      "런타임 → 망 구성 → CNI 플러그인"
+    ],
+    "시작": [
+      "노드 → 실행 결과 보고 → Kubernetes",
+      "kubelet → 상태 보고 → API 서버"
+    ]
+  },
+  "AUX-05": {
+    "기동 직후": [
+      "Kubernetes → 준비 검사 → 앱",
+      "kubelet → 조건 보고 → API 서버"
+    ],
+    "검사 통과": [
+      "Kubernetes → 대상 갱신 → 서비스 경로",
+      "kube-proxy → 전달 규칙 반영 → 커널"
+    ],
+    "검사 실패": [
+      "Kubernetes → 준비 검사 → 앱",
+      "kubelet → 준비 검사 → 앱"
+    ]
+  },
+  "AUX-06": {
+    "성공": [
+      "Kubernetes → 실행과 재시작 → 앱",
+      "런타임 → 종료 상태 전달 → kubelet"
+    ],
+    "오류": [
+      "Kubernetes → 실행과 재시작 → 앱",
+      "kubelet → 재시작 요청 → 런타임"
+    ],
+    "반복 오류": [
+      "운영자 → 종료 이유 조회 → Kubernetes",
+      "kubectl → 이전 로그 요청 → API 서버"
+    ],
+    "일회 실행": [
+      "Kubernetes → 실행과 재시작 → 앱",
+      "런타임 → 종료 상태 전달 → kubelet"
+    ]
+  },
+  "DYN-14": {
+    "단독 Pod": [
+      "운영자 → 삭제 요청 → Kubernetes",
+      "kubectl → Pod 삭제 요청 → API 서버"
+    ],
+    "관리 Pod": [
+      "Kubernetes → 대체 앱 관리 → 새 실행 환경",
+      "kube-controller-manager → 새 Pod 생성 → API 서버"
+    ],
+    "목표도 축소": [
+      "배포자 → 유지 수량 지정 → Kubernetes",
+      "kube-controller-manager → 삭제 관찰 → API 서버"
+    ]
+  },
+  "DYN-13": {
+    "시작": [
+      "배포 담당자 → 새 버전 지정 → Kubernetes",
+      "배포 도구 → 이미지 변경 → API 서버"
+    ],
+    "새 버전 준비 실패": [
+      "Kubernetes → 신규 복제본 증설 → 새 버전",
+      "kubelet → 준비 결과 보고 → API 서버"
+    ],
+    "준비 성공": [
+      "접속 경로 → 준비 후 전달 → 새 버전",
+      "kube-controller-manager → 가용 수 관찰 → API 서버"
+    ],
+    "하나 축소": [
+      "Kubernetes → 기존 복제본 축소 → 이전 버전",
+      "kube-controller-manager → 기존 ReplicaSet 축소 → API 서버"
+    ]
+  },
+  "AUX-09": {
+    "교체 전": [
+      "호출 앱 → 고정 주소 호출 → 서비스",
+      "kube-proxy → 서비스 정보 구독 → API 서버"
+    ],
+    "같은 노드": [
+      "배포자 → 대상 교체 → Kubernetes",
+      "kube-controller-manager → 대상 주소 등록 → API 서버"
+    ],
+    "다른 노드": [
+      "Kubernetes → 주소 목록 갱신 → 서비스",
+      "kube-proxy → 규칙 설치 → 커널"
+    ]
+  },
+  "DYN-11": {
+    "내부 주소": [
+      "송신 앱 → 대상 주소 호출 → 송신 서버",
+      "송신 앱 → 패킷 송신 → Linux 커널"
+    ],
+    "외부 주소": [
+      "송신 서버 → 원격 전송 → 수신 서버",
+      "Linux 커널 → VXLAN 캡슐화 → 상대 노드 커널"
+    ]
+  },
+  "AUX-04": {
+    "둘 다 일치": [
+      "Kubernetes → 대상 목록 관리 → 서비스",
+      "kube-controller-manager → EndpointSlice 갱신 → API 서버"
+    ],
+    "B 라벨 변경": [
+      "Kubernetes → 대상 목록 관리 → 서비스",
+      "kube-controller-manager → Service와 Pod 관찰 → API 서버"
+    ],
+    "B 준비 실패만": [
+      "Kubernetes → 대상 목록 관리 → 서비스",
+      "kubelet → Ready 보고 → API 서버"
+    ]
+  },
+  "DYN-07": {
+    "정상": [
+      "Kubernetes → 상태 확인 → 실행 앱",
+      "kubelet → HTTP 준비 검사 → 앱"
+    ],
+    "검사 실패 누적": [
+      "Kubernetes → 상태 확인 → 실행 앱",
+      "kubelet → 상태 보고 → API 서버"
+    ],
+    "동기화 후": [
+      "Kubernetes → 가용 대상 갱신 → 서비스",
+      "kube-proxy → 규칙 재계산 → 커널"
+    ]
+  },
+  "DYN-08": {
+    "일반 Service": [
+      "호출 앱 → 이름 조회 → 이름 서비스",
+      "CoreDNS → 주소 응답 → 리졸버"
+    ],
+    "헤드리스": [
+      "Kubernetes → 서비스 정보 공급 → 이름 서비스",
+      "CoreDNS → 주소 응답 → 리졸버"
+    ],
+    "없는 이름": [
+      "호출 앱 → 이름 조회 → 이름 서비스",
+      "CoreDNS → 주소 응답 → 리졸버"
+    ]
+  },
+  "C2-04": {
+    "제어": [
+      "Kubernetes → 전달 설정 배포 → 노드 네트워크",
+      "kube-proxy → 전달 규칙 설정 → 커널"
+    ],
+    "데이터": [
+      "노드 네트워크 → 실제 요청 전달 → 앱",
+      "커널 → 패킷 전달 → 백엔드"
+    ]
+  },
+  "DYN-09": {
+    "첫 패킷": [
+      "서비스 경로 → 대상 주소로 전달 → 백엔드 앱",
+      "Linux 커널 → 목적지 변환 → 대상 앱"
+    ],
+    "후속 패킷": [
+      "서비스 경로 → 대상 주소로 전달 → 백엔드 앱",
+      "Linux 커널 → 목적지 변환 → 대상 앱"
+    ],
+    "새 연결": [
+      "서비스 경로 → 대상 주소로 전달 → 백엔드 앱",
+      "호출 앱 → ClusterIP 접속 → Linux 커널"
+    ]
+  },
+  "AUX-19": {
+    "NodePort": [
+      "외부 사용자 → 도메인 접속 → 외부 진입점",
+      "외부 LB → HTTPS 전달 → 게이트웨이 프록시"
+    ],
+    "LoadBalancer": [
+      "외부 LB 제공자 → 주소 할당 → 외부 진입점",
+      "외부 LB → HTTPS 전달 → 게이트웨이 프록시"
+    ],
+    "HTTPRoute": [
+      "외부 진입점 → 경로별 전달 → 내부 앱",
+      "게이트웨이 프록시 → 백엔드 요청 → 웹 서버"
+    ]
+  },
+  "DEP-13": {
+    "전체": [
+      "노드 → 백엔드 선택 → 앱",
+      "노드 커널 → 대상 포트로 전달 → 백엔드"
+    ],
+    "로컬만": [
+      "Kubernetes → 전달 대상 관리 → 노드",
+      "kube-proxy → Service 조회 → API 서버"
+    ],
+    "로컬 준비": [
+      "노드 → 백엔드 선택 → 앱",
+      "노드 커널 → 대상 포트로 전달 → 백엔드"
+    ]
+  },
+  "C3-13": {
+    "오류": [
+      "앱 팀 → 라우팅 규칙 제출 → Kubernetes",
+      "Gateway 컨트롤러 → 참조 확인 → API 서버"
+    ],
+    "수정": [
+      "Kubernetes → 경로 설정 → 게이트웨이",
+      "kubectl → Gateway와 Route 등록 → API 서버"
+    ],
+    "반영": [
+      "Kubernetes → 경로 설정 → 게이트웨이",
+      "Gateway 컨트롤러 → 조건 보고 → API 서버"
+    ]
+  },
+  "AUX-22": {
+    "격리 전": [
+      "송신 앱 → 연결 시도 → 노드 네트워크",
+      "송신 앱 → 연결 요청 → 노드 데이터 경로"
+    ],
+    "수신 제한": [
+      "Kubernetes → 정책 적용 → 노드 네트워크",
+      "정책 에이전트 → 허용 규칙 반영 → 노드 데이터 경로"
+    ],
+    "송신도 차단": [
+      "노드 네트워크 → 허용한 연결만 전달 → 수신 앱",
+      "노드 데이터 경로 → 허용 시 전달 → 수신 앱"
+    ]
+  },
+  "AUX-07": {
+    "후보 A": [
+      "앱 팀 → 저장 공간 요청 → Kubernetes",
+      "kube-controller-manager → 클레임 관찰 → API 서버"
+    ],
+    "후보 B": [
+      "앱 팀 → 저장 공간 요청 → Kubernetes",
+      "kube-controller-manager → 클레임 관찰 → API 서버"
+    ],
+    "후보 C": [
+      "Kubernetes → 볼륨 공급 요청 → 저장소 제공자",
+      "kube-controller-manager → 바인딩 기록 → API 서버"
+    ]
+  },
+  "C2-05": {
+    "접수": [
+      "앱 팀 → 저장소 요청 → Kubernetes",
+      "외부 프로비저너 → PVC 관찰 → API 서버"
+    ],
+    "공급": [
+      "Kubernetes → 공간 생성 요청 → 스토리지 시스템",
+      "CSI 컨트롤러 드라이버 → 볼륨 생성 → 저장소 API"
+    ],
+    "기록": [
+      "스토리지 시스템 → 할당 결과 보고 → Kubernetes",
+      "외부 프로비저너 → PV 생성 → API 서버"
+    ]
+  },
+  "DYN-12": {
+    "바인딩": [
+      "Kubernetes → 볼륨 연결 지시 → 노드",
+      "kubelet → 볼륨 정보 조회 → API 서버"
+    ],
+    "노드 준비": [
+      "노드 → 저장소 연결 → 저장소 제공자",
+      "CSI 노드 드라이버 → 마운트 요청 → 커널"
+    ],
+    "게시": [
+      "데이터 앱 → 파일 읽기 → 노드",
+      "kubelet → NodePublishVolume → CSI 노드 드라이버"
+    ],
+    "마운트 실패": [
+      "노드 → 저장소 연결 → 저장소 제공자",
+      "CSI 노드 드라이버 → 마운트 요청 → 커널"
+    ]
+  },
+  "AUX-21": {
+    "Pod만": [
+      "데이터 소유자 → 사용 종료 요청 → Kubernetes",
+      "kube-controller-manager → PV 상태 확인 → API 서버"
+    ],
+    "Retain": [
+      "Kubernetes → 회수 정책 적용 → 스토리지 제공자",
+      "kube-controller-manager → 회수 상태 갱신 → API 서버"
+    ],
+    "Delete": [
+      "스토리지 제공자 → 보존 또는 해제 → 저장 장치",
+      "외부 프로비저너 → DeleteVolume → CSI 드라이버"
+    ]
+  },
+  "AUX-08": {
+    "같은 팀": [
+      "Kubernetes → 허용 여부 응답 → 사용자·자동화 앱",
+      "API 서버 → 응답 또는 거절 → 앱"
+    ],
+    "다른 팀": [
+      "Kubernetes → 허용 여부 응답 → 사용자·자동화 앱",
+      "API 서버 → 응답 또는 거절 → 앱"
+    ],
+    "다른 동사": [
+      "사용자·자동화 앱 → 자격 증명 제출 → Kubernetes",
+      "앱 → 토큰으로 조회 → API 서버"
+    ]
+  },
+  "C3-01": {
+    "일반 조회": [
+      "관리 도구 → 객체 변경 요청 → Kubernetes",
+      "kubectl → 변경 요청 → API 서버"
+    ],
+    "객체 생성": [
+      "정책 서비스 → 허용 또는 거부 → Kubernetes",
+      "API 서버 → 허용된 객체 저장 → etcd"
+    ],
+    "권한 거부": [
+      "Kubernetes → 처리 결과 반환 → 관리 도구",
+      "kubectl → 변경 요청 → API 서버"
+    ]
+  },
+  "AUX-23": {
+    "토큰 오류": [
+      "Kubernetes → 거절 이유 회신 → 배포자",
+      "kubectl → 인증 정보와 요청 → API 서버"
+    ],
+    "권한 부족": [
+      "Kubernetes → 거절 이유 회신 → 배포자",
+      "API 서버 → 접근 판정 응답 → kubectl"
+    ],
+    "정책 위반": [
+      "Kubernetes → 거절 이유 회신 → 배포자",
+      "API 서버 → 감사 기록 전송 → 감사 백엔드"
+    ]
+  },
+  "DYN-01": {
+    "초기화": [
+      "설치 관리자 → 서버 준비 → 제어 서버",
+      "kubelet → 명세 읽기 → 호스트 파일"
+    ],
+    "실행": [
+      "제어 서버 → 관리 기능 기동 → Kubernetes",
+      "kubelet → 프로세스 시작 → 런타임"
+    ],
+    "응답": [
+      "설치 관리자 → 응답 확인 → Kubernetes",
+      "kubeadm → API 준비 확인 → API 서버"
+    ]
+  },
+  "DYN-02": {
+    "발견": [
+      "클러스터 관리자 → 신뢰 정보 전달 → 새 서버 관리자",
+      "kubeadm → 클러스터 탐색 → API 서버"
+    ],
+    "승인·발급": [
+      "Kubernetes → 자격 확인 → 새 서버",
+      "kubelet → 인증서 요청 → API 서버"
+    ],
+    "등록": [
+      "새 서버 → 등록 요청 → Kubernetes",
+      "kubelet → 노드 상태 등록 → API 서버"
+    ],
+    "준비": [
+      "클러스터 관리자 → 등록 결과 확인 → Kubernetes",
+      "kubelet → 노드 상태 등록 → API 서버"
+    ]
+  },
+  "AUX-11": {
+    "3대 중 1대 장애": [
+      "제어 환경 → 기록 결과 반환 → Kubernetes",
+      "etcd → 로그 복제 → etcd 동료 B"
+    ],
+    "3대 중 2대 장애": [
+      "제어 환경 → 기록 결과 반환 → Kubernetes",
+      "etcd → 로그 복제 → etcd 동료 C"
+    ],
+    "5대 중 2대 장애": [
+      "제어 환경 → 기록 결과 반환 → Kubernetes",
+      "etcd 동료 B → 복제 확인 → etcd"
+    ],
+    "5대 중 3대 장애": [
+      "제어 환경 → 기록 결과 반환 → Kubernetes",
+      "etcd → 로그 복제 → etcd 동료 B"
+    ]
+  },
+  "DEP-09": {
+    "정상": [
+      "외부 LB → 정상 접점 선택 → Kubernetes",
+      "API LB → 정상 서버 전달 → API 서버"
+    ],
+    "워커 1대 중단": [
+      "사용자 → 서비스 접속 → 실행 앱",
+      "API LB → 정상 서버 전달 → API 서버"
+    ],
+    "제어 1대 중단": [
+      "Kubernetes → 상태 보존 → 제어 환경",
+      "etcd → 로그 복제 → etcd 동료 B"
+    ],
+    "제어 2대 중단": [
+      "Kubernetes → 상태 보존 → 제어 환경",
+      "etcd → 로그 복제 → etcd 동료 C"
+    ]
+  },
+  "DYN-20": {
+    "백업 시점": [
+      "복구 담당자 → 보관본 조회 → 백업 저장소",
+      "etcdutl → 스냅샷 읽기 → 백업 저장소"
+    ],
+    "변경 후": [
+      "실행 앱 → 데이터 조회 → 외부 데이터베이스",
+      "etcd → 복원 데이터 읽기 → 디스크"
+    ],
+    "etcd만 복원": [
+      "복구 담당자 → 상태 복구 → Kubernetes",
+      "etcdutl → 데이터 디렉터리 생성 → 디스크"
+    ]
+  },
+  "DYN-18": {
+    "여유 있음": [
+      "유지보수 담당자 → 노드 점검 요청 → Kubernetes",
+      "kubectl → 퇴거 요청 → API 서버"
+    ],
+    "여유 없음": [
+      "서비스 팀 → 최소 가용 수 지정 → Kubernetes",
+      "API 서버 → 예산 상태 기록 → etcd"
+    ],
+    "준비 회복": [
+      "Kubernetes → 허용된 대상 대피 → 점검 노드",
+      "kube-controller-manager → 복제 수 조정 → API 서버"
+    ]
+  },
+  "AUX-26": {
+    "비호환": [
+      "운영자 → 지원 버전 조회 → 패키지 저장소",
+      "kubeadm → 현재 버전 조회 → API 서버"
+    ],
+    "대피 불가": [
+      "운영자 → 점검과 갱신 요청 → Kubernetes",
+      "운영자 → 계획 확인 → kubeadm"
+    ],
+    "준비": [
+      "운영자 → 점검과 갱신 요청 → Kubernetes",
+      "kubeadm → 새 명세 기록 → 로컬 파일"
+    ]
+  },
+  "C2-07": {
+    "수집 전": [
+      "Kubernetes → 측정값 요청 → 노드",
+      "Metrics Server → 표본 수집 → kubelet"
+    ],
+    "정상": [
+      "노드 → 최근 자원 사용량 반환 → Kubernetes",
+      "kubelet → 사용량 조회 → 런타임"
+    ],
+    "수집 지연": [
+      "Kubernetes → 측정값 요청 → 노드",
+      "Metrics Server → 표본 수집 → kubelet"
+    ],
+    "API 오류": [
+      "모니터링 도구 → 최근 표본 조회 → Kubernetes",
+      "API 서버 → 집계 API 요청 → Metrics Server"
+    ]
+  },
+  "AUX-28": {
+    "요청 처리": [
+      "Kubernetes → 앱 수 조정 → 실행 환경",
+      "kube-controller-manager → scale 변경 → API 서버"
+    ],
+    "Pod 자원": [
+      "실행 환경 → 사용량 보고 → Kubernetes",
+      "API 서버 → 지표 요청 → Metrics Server"
+    ],
+    "노드 여유": [
+      "서버 제공자 → 노드 용량 제공 → 실행 환경",
+      "kube-scheduler → 새 Pod 배정 → API 서버"
+    ]
+  },
+  "DYN-17": {
+    "초기": [
+      "관측 시스템 → 사용량 제공 → Kubernetes",
+      "kube-controller-manager → 지표 읽기 → API 서버"
+    ],
+    "증가": [
+      "Kubernetes → 복제 수 변경 → 실행 앱",
+      "kube-controller-manager → scale 변경 → API 서버"
+    ],
+    "감소 직후": [
+      "관측 시스템 → 사용량 제공 → Kubernetes",
+      "kube-controller-manager → 지표 읽기 → API 서버"
+    ],
+    "안정화 후": [
+      "Kubernetes → 복제 수 변경 → 실행 앱",
+      "kube-controller-manager → scale 변경 → API 서버"
+    ]
+  },
+  "AUX-29": {
+    "CRD 등록": [
+      "확장 개발자 → 새 종류 등록 → Kubernetes",
+      "kubectl → CRD와 객체 등록 → API 서버"
+    ],
+    "객체 생성": [
+      "사용자 → 자원 요청 → Kubernetes",
+      "사용자 컨트롤러 → 객체 구독 → API 서버"
+    ],
+    "컨트롤러 작동": [
+      "Kubernetes → 실제 자원 조정 → 외부 서비스",
+      "사용자 컨트롤러 → 외부 자원 생성 → 외부 API"
+    ]
+  },
+  "AUX-27": {
+    "미배정": [
+      "당직 운영자 → 상태 조회 → Kubernetes",
+      "kubectl → 상태와 이벤트 조회 → API 서버"
+    ],
+    "재시작": [
+      "당직 운영자 → 로그 조회 → 관측 시스템",
+      "API 서버 → 컨테이너 로그 요청 → kubelet"
+    ],
+    "연결 실패": [
+      "당직 운영자 → 응답 확인 → 대상 앱",
+      "kubectl → 상태와 이벤트 조회 → API 서버"
+    ]
+  },
+  "DYN-19": {
+    "시작": [
+      "운영자 → 종료 요청 → Kubernetes",
+      "API 서버 → 삭제 시각 전달 → kubelet"
+    ],
+    "정상 종료": [
+      "Kubernetes → 종료 유예 → 앱",
+      "kubelet → 정지 요청 → 런타임"
+    ],
+    "시간 초과": [
+      "Kubernetes → 종료 유예 → 앱",
+      "런타임 → 종료 신호 → 앱"
+    ]
+  },
+  "AUX-24": {
+    "요청 전": [
+      "리소스 소유자 → 삭제 요청 → Kubernetes",
+      "kubectl → 삭제 요청 → API 서버"
+    ],
+    "삭제 요청": [
+      "리소스 소유자 → 삭제 요청 → Kubernetes",
+      "API 서버 → 삭제 시각 기록 → etcd"
+    ],
+    "처리자 부재": [
+      "Kubernetes → 외부 정리 요청 → 외부 자산 제공자",
+      "정리 컨트롤러 → 삭제 관찰 → API 서버"
+    ],
+    "정리 완료 가정": [
+      "Kubernetes → 최종 삭제 확인 → 리소스 소유자",
+      "API 서버 → 객체 제거 → etcd"
+    ]
+  },
+  "DYN-15": {
+    "정상": [
+      "실행 서버 → 정상 시 신호 전달 → Kubernetes",
+      "kubelet → Lease 갱신 → API 서버"
+    ],
+    "단절": [
+      "서비스 담당자 → 가용성 조회 → Kubernetes",
+      "kube-controller-manager → 신호 관찰 → API 서버"
+    ],
+    "축출 후": [
+      "Kubernetes → 대체 배치 → 다른 서버",
+      "kube-controller-manager → 대체 요청 → API 서버"
+    ],
+    "여유 없음": [
+      "Kubernetes → 대체 배치 → 다른 서버",
+      "kube-scheduler → 노드 배정 → API 서버"
+    ]
+  },
+  "DYN-16": {
+    "정상": [
+      "Kubernetes → 저장 요청 → 상태 저장소",
+      "etcd → 합의 요청 → etcd 동료"
+    ],
+    "API 접점 장애": [
+      "배포 담당자 → 변경 요청 → Kubernetes",
+      "kubectl → 변경 요청 → API 서버"
+    ],
+    "정족수 상실": [
+      "Kubernetes → 저장 요청 → 상태 저장소",
+      "etcd → 합의 요청 → etcd 동료"
+    ]
+  }
+}
